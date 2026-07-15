@@ -34,16 +34,17 @@
   ],
 
   "whiteListMode": {
-    "enable": false,
-    "whiteListIds": [],
-    "notes": "if you enable this feature, only the ids in the whiteListIds section can use the bot"
-  },
-
-  "whiteListModeThread": {
-    "enable": false,
-    "whiteListThreadIds": [],
-    "notes": "if you enable this feature, only the thread in the whiteListThreadIds list can use the bot"
-  },
+  "enable": false,
+  "whiteListIds": [],
+  "notes": "Only thread whitelist is used"
+},
+"whiteListModeThread": {
+  "enable": true,
+  "whiteListThreadIds": [
+    "1531461634821854"
+  ],
+  "notes": "Only these groups can use the bot"
+},
 
   "nickNameBot": "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀",
   "prefix": ".",
@@ -169,4 +170,4 @@
     "autoMarkDelivery": true,
     "autoReconnect": true
   }
-}
+  }
