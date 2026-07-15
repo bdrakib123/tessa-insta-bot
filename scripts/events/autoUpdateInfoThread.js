@@ -1,9 +1,67 @@
+const { writeFileSync } = require("fs-extra");
+const { config } = global.GoatBot;
+
+async function updateWhitelist(threadID, api) {
+	const { config } = global.GoatBot;
+
+	if (!config.whiteListModeThread)
+		return;
+
+	try {
+		const info = await api.getThreadInfo(threadID);
+
+		// config.adminBot-এর সব আইডিকে স্ট্রিং-এ রূপান্তর
+		const adminBot = (config.adminBot || []).map(String);
+
+		// গ্রুপের সব মেম্বার আইডির মধ্যে কোনো বট অ্যাডমিন আছে কি না তা চেক করা
+		const hasBotAdmin = (info.participantIDs || [])
+			.map(String)
+			.some(uid => adminBot.includes(uid));
+
+		const list = config.whiteListModeThread.whiteListThreadIds;
+		const tid = String(threadID);
+
+		if (hasBotAdmin) {
+			if (!list.includes(tid))
+				list.push(tid);
+		}
+		else {
+			config.whiteListModeThread.whiteListThreadIds =
+				list.filter(id => id !== tid);
+		}
+
+		writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2));
+	}
+	catch (e) {
+		console.log("Auto whitelist error:", e);
+	}
+}
+
 module.exports = {
 	config: {
 		name: "autoUpdateThreadInfo",
-		version: "1.4",
-		author: "NTKhang",
+		version: "1.7",
+		author: "NTKhang & Rakib",
 		category: "events"
+	},
+
+	onLoad: async ({ api }) => {
+		try {
+			// বটের সচল সব থ্রেড বা গ্রুপের লিস্ট নিয়ে আসা
+			const listThread = await api.getThreadList(100, null, ["INBOX"]);
+			// শুধুমাত্র গ্রুপ চ্যাট ফিল্টার করা
+			const groupThreads = listThread.filter(thread => thread.isGroup && thread.isSubscribed);
+
+			console.log(`[Whitelist AutoCheck] Scanning ${groupThreads.length} groups...`);
+			
+			for (const thread of groupThreads) {
+				await updateWhitelist(thread.threadID, api);
+			}
+			
+			console.log("[Whitelist AutoCheck] Scan completed successfully.");
+		} catch (error) {
+			console.log("[Whitelist AutoCheck Error]:", error);
+		}
 	},
 
 	onStart: async ({ threadsData, event, api }) => {
@@ -44,6 +102,7 @@ module.exports = {
 						}
 					}
 					await threadsData.set(threadID, members, "members");
+					await updateWhitelist(threadID, api);
 				};
 
 			case "log:unsubscribe":
@@ -52,6 +111,7 @@ module.exports = {
 					if (oldData) {
 						oldData.inGroup = false;
 						await threadsData.set(threadID, members, "members");
+						await updateWhitelist(threadID, api);
 					}
 				};
 
@@ -63,6 +123,7 @@ module.exports = {
 						adminIDs = adminIDs.filter(uid => uid != logMessageData.TARGET_ID);
 					adminIDs = [...new Set(adminIDs)];
 					await threadsData.set(threadID, adminIDs, "adminIDs");
+					await updateWhitelist(threadID, api);
 				};
 
 			case "log:thread-name":
