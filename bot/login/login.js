@@ -2,6 +2,8 @@
 process.stdout.write("\x1b]2;Goat Bot V2 - Made by NTKhang Fixed by Rakib \x1b\x5c");
 const defaultRequire = require;
 
+global.notifiedThreads = global.notifiedThreads || {};
+
 function decode(text) {
 	text = Buffer.from(text, 'hex').toString('utf-8');
 	text = Buffer.from(text, 'hex').toString('utf-8');
@@ -1015,12 +1017,37 @@ async function startBot(loginWithEmail) {
 				)
 					return;
 				else if (
-					global.GoatBot.config.whiteListModeThread?.enable == true
-					&& !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(event.threadID)
-					// admin
-					&& !global.GoatBot.config.adminBot.includes(event.senderID)
-				)
-					return;
+					global.GoatBot.config.whiteListModeThread?.enable == true &&
+					!global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(event.threadID) &&
+					!global.GoatBot.config.adminBot.includes(event.senderID)
+				) {
+					// নিজের পাঠানো মেসেজ হলে কিছুই করবে না
+					if (event.senderID == api.getCurrentUserID())
+						return;
+
+					// শুধু কমান্ডে নোটিশ দেবে
+					if (!event.body || !event.body.startsWith(getPrefix(event.threadID)))
+						return;
+
+					const last = global.notifiedThreads[event.threadID] || 0;
+
+					if (Date.now() - last < 30 * 60 * 1000)
+						return;
+
+					global.notifiedThreads[event.threadID] = Date.now();
+
+					return api.sendMessage(
+`⚠️ | This group is not authorized to use this bot.
+
+To activate the bot in this group, please contact the bot administrator.
+
+👤 Admin:
+https://fb.com/profile.php?id=61581351693349
+
+After approval, the bot will be activated automatically.`,
+						event.threadID
+					);
+				}
 
 				// check if listenMqtt loop
 				if (event.messageID && event.type == "message") {
