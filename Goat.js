@@ -1,298 +1,264 @@
 /**
  * @author NTKhang
- * Modified & optimized by Rakib
+ * ! The source code is written by NTKhang, please don't change the author's name everywhere. Thank you for using
+ * ! Official source code: https://github.com/ntkhang03/Goat-Bot-V2
+ * ! If you do not download the source code from the above address, you are using an unknown version and at risk of having your account hacked
  */
 
-const mongoose = require("mongoose");
-mongoose.set("strictQuery", true);
+process.on('unhandledRejection', error => console.log(error));
+process.on('uncaughtException', error => console.log(error));
 
-// ===============================
-// ERROR HANDLING
-// ===============================
-process.on("unhandledRejection", error => {
-	console.log("[ UNHANDLED_REJECTION ]", error);
-});
-
-process.on("uncaughtException", error => {
-	console.log("[ UNCAUGHT_EXCEPTION ]", error);
-});
-
+const axios = require("axios");
 const fs = require("fs-extra");
 const google = require("googleapis").google;
 const nodemailer = require("nodemailer");
-const log = require("./logger/log.js");
+const { execSync } = require('child_process');
+const log = require('./logger/log.js');
 const path = require("path");
 
-process.env.BLUEBIRD_W_FORGOTTEN_RETURN = 0;
+process.env.BLUEBIRD_W_FORGOTTEN_RETURN = 0; 
 
-// ===============================
-// VALID JSON (NO jsonlint)
-// ===============================
 function validJSON(pathDir) {
 	try {
 		if (!fs.existsSync(pathDir))
 			throw new Error(`File "${pathDir}" not found`);
-
-		JSON.parse(fs.readFileSync(pathDir, "utf-8"));
+		execSync(`npx jsonlint "${pathDir}"`, { stdio: 'pipe' });
 		return true;
 	}
 	catch (err) {
-		throw new Error(err.message);
+		let msgError = err.message;
+		msgError = msgError.split("\n").slice(1).join("\n");
+		const indexPos = msgError.indexOf("    at");
+		msgError = msgError.slice(0, indexPos != -1 ? indexPos - 1 : msgError.length);
+		throw new Error(msgError);
 	}
 }
 
-// ===============================
-// ENV
-// ===============================
-const { NODE_ENV } = process.env;
+// Fixed to always use standard file names regardless of NODE_ENV
+const dirConfig = path.normalize(`${__dirname}/config.json`);
+const dirConfigCommands = path.normalize(`${__dirname}/configCommands.json`);
+const dirAccount = path.normalize(`${__dirname}/account.txt`);
 
-const dirConfig = path.normalize(
-	`${__dirname}/config${NODE_ENV === "development" ? ".dev.json" : ".json"}`
-);
-
-const dirConfigCommands = path.normalize(
-	`${__dirname}/configCommands${NODE_ENV === "development" ? ".dev.json" : ".json"}`
-);
-
-const dirAccount = path.normalize(
-	`${__dirname}/account${NODE_ENV === "development" ? ".dev.txt" : ".txt"}`
-);
-
-// ===============================
-// VALIDATE CONFIG
-// ===============================
 for (const pathDir of [dirConfig, dirConfigCommands]) {
 	try {
 		validJSON(pathDir);
 	}
 	catch (err) {
-		log.error(
-			"CONFIG",
-			`Invalid JSON "${pathDir}":\n${err.message}`
-		);
-		process.exit(1); // FIXED
+		log.error("CONFIG", `Invalid JSON file "${pathDir.replace(__dirname, "")}":\n${err.message.split("\n").map(line => `  ${line}`).join("\n")}\nPlease fix it and restart bot`);
+		process.exit(0);
 	}
 }
 
-// ===============================
-// LOAD CONFIG
-// ===============================
 const config = require(dirConfig);
-
-if (Array.isArray(config.whiteListMode?.whiteListIds)) {
-	config.whiteListMode.whiteListIds =
-		config.whiteListMode.whiteListIds.map(id => id.toString());
-}
-
+if (config.whiteListMode?.whiteListIds && Array.isArray(config.whiteListMode.whiteListIds))
+	config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(id => id.toString());
 const configCommands = require(dirConfigCommands);
 
-// ===============================
-// GLOBAL
-// ===============================
 global.GoatBot = {
-	startTime: Date.now() - process.uptime() * 1000,
-
-	commands: new Map(),
-	eventCommands: new Map(),
-
-	commandFilesPath: [],
-	eventCommandsFilesPath: [],
-
-	aliases: new Map(),
-
-	onFirstChat: [],
-	onChat: [],
-	onEvent: [],
-	onReply: new Map(),
-	onReaction: new Map(),
-	onAnyEvent: [],
-
-	config,
-	configCommands,
-
-	envCommands: {},
-	envEvents: {},
-	envGlobal: {},
-
-	// reLoginBot removed (useless)
-
-	Listening: null,
-	oldListening: [],
-	callbackListenTime: {},
-
-	storage5Message: [],
-
-	fcaApi: null,
-	botID: null
+	startTime: Date.now() - process.uptime() * 1000, 
+	commands: new Map(), 
+	eventCommands: new Map(), 
+	commandFilesPath: [], 
+	eventCommandsFilesPath: [], 
+	aliases: new Map(), 
+	onFirstChat: [], 
+	onChat: [], 
+	onEvent: [], 
+	onReply: new Map(), 
+	onReaction: new Map(), 
+	onAnyEvent: [], 
+	config, 
+	configCommands, 
+	envCommands: {}, 
+	envEvents: {}, 
+	envGlobal: {}, 
+	reLoginBot: function () { }, 
+	Listening: null, 
+	oldListening: [], 
+	callbackListenTime: {}, 
+	storage5Message: [], 
+	fcaApi: null, 
+	botID: null 
 };
 
-// ===============================
-// DATABASE
-// ===============================
 global.db = {
 	allThreadData: [],
 	allUserData: [],
 	allDashBoardData: [],
 	allGlobalData: [],
-
 	threadModel: null,
 	userModel: null,
 	dashboardModel: null,
 	globalModel: null,
-
 	threadsData: null,
 	usersData: null,
 	dashBoardData: null,
 	globalData: null,
-
 	receivedTheFirstMessage: {}
 };
 
-// ===============================
 global.client = {
 	dirConfig,
 	dirConfigCommands,
 	dirAccount,
-
 	countDown: {},
 	cache: {},
-
 	database: {
 		creatingThreadData: [],
 		creatingUserData: [],
 		creatingDashBoardData: [],
 		creatingGlobalData: []
 	},
-
 	commandBanned: configCommands.commandBanned
 };
 
-// ===============================
 const utils = require("./utils.js");
 global.utils = utils;
+const { colors } = utils;
 
-// ===============================
 global.temp = {
 	createThreadData: [],
 	createUserData: [],
-	createThreadDataError: [],
-
+	createThreadDataError: [], 
 	filesOfGoogleDrive: {
 		arraybuffer: {},
 		stream: {},
 		fileNames: {}
 	},
-
 	contentScripts: {
 		cmds: {},
 		events: {}
 	}
 };
 
-// ===============================
-// STABLE WATCH (FIXED)
-// ===============================
-const watchAndReloadConfig = (dir, prop, logName) => {
-	fs.watchFile(dir, { interval: 500 }, () => {
-		try {
-			const newData = JSON.parse(fs.readFileSync(dir, "utf-8"));
-			global.GoatBot[prop] = newData;
+const watchAndReloadConfig = (dir, type, prop, logName) => {
+	let lastModified = fs.statSync(dir).mtimeMs;
+	let isFirstModified = true;
 
-			log.success(logName, `Reloaded ${dir}`);
-		}
-		catch (err) {
-			log.warn(logName, `Reload failed: ${err.message}`);
+	fs.watch(dir, (eventType) => {
+		if (eventType === type) {
+			const oldConfig = global.GoatBot[prop];
+			setTimeout(() => {
+				try {
+					if (isFirstModified) {
+						isFirstModified = false;
+						return;
+					}
+					if (lastModified === fs.statSync(dir).mtimeMs) {
+						return;
+					}
+					global.GoatBot[prop] = JSON.parse(fs.readFileSync(dir, 'utf-8'));
+					log.success(logName, `Reloaded ${dir.replace(process.cwd(), "")}`);
+				}
+				catch (err) {
+					log.warn(logName, `Can't reload ${dir.replace(process.cwd(), "")}`);
+					global.GoatBot[prop] = oldConfig;
+				}
+				finally {
+					lastModified = fs.statSync(dir).mtimeMs;
+				}
+			}, 200);
 		}
 	});
 };
 
-watchAndReloadConfig(dirConfigCommands, "configCommands", "CONFIG COMMANDS");
-watchAndReloadConfig(dirConfig, "config", "CONFIG");
+watchAndReloadConfig(dirConfigCommands, 'change', 'configCommands', 'CONFIG COMMANDS');
+watchAndReloadConfig(dirConfig, 'change', 'config', 'CONFIG');
 
-// ===============================
-global.GoatBot.envGlobal = configCommands.envGlobal;
-global.GoatBot.envCommands = configCommands.envCommands;
-global.GoatBot.envEvents = configCommands.envEvents;
+global.GoatBot.envGlobal = global.GoatBot.configCommands.envGlobal;
+global.GoatBot.envCommands = global.GoatBot.configCommands.envCommands;
+global.GoatBot.envEvents = global.GoatBot.configCommands.envEvents;
 
 const getText = global.utils.getText;
 
-// ===============================
-// AUTO RESTART
-// ===============================
-if (config.autoRestart?.time > 0) {
-	setTimeout(() => {
-		utils.log.info("AUTO RESTART", "Restarting...");
-		process.exit(2);
-	}, config.autoRestart.time);
+if (config.autoRestart) {
+	const time = config.autoRestart.time;
+	if (!isNaN(time) && time > 0) {
+		utils.log.info("AUTO RESTART", getText("Goat", "autoRestart1", utils.convertTime(time, true)));
+		setTimeout(() => {
+			utils.log.info("AUTO RESTART", "Restarting...");
+			process.exit(2);
+		}, time);
+	}
+	else if (typeof time == "string" && time.match(/^((((\d+,)+\d+|(\d+(\/|-|#)\d+)|\d+L?|\*(\/\d+)?|L(-\d+)?|\?|[A-Z]{3}(-[A-Z]{3})?) ?){5,7})$/gmi)) {
+		utils.log.info("AUTO RESTART", getText("Goat", "autoRestart2", time));
+		const cron = require("node-cron");
+		cron.schedule(time, () => {
+			utils.log.info("AUTO RESTART", "Restarting...");
+			process.exit(2);
+		});
+	}
 }
 
-// ===============================
-// MAIN
-// ===============================
 (async () => {
 	const { gmailAccount } = config.credentials;
 	const { email, clientId, clientSecret, refreshToken } = gmailAccount;
-
 	const OAuth2 = google.auth.OAuth2;
 	const OAuth2_client = new OAuth2(clientId, clientSecret);
-
-	OAuth2_client.setCredentials({
-		refresh_token: refreshToken
-	});
-
-	let accessToken = null;
-
+	OAuth2_client.setCredentials({ refresh_token: refreshToken });
+	let accessToken;
 	try {
 		accessToken = await OAuth2_client.getAccessToken();
 	}
 	catch (err) {
-		log.warn("GMAIL", "Token expired");
-		console.log(err); // FIXED debug
+		throw new Error(getText("Goat", "googleApiTokenExpired"));
+	}
+	
+	const transporter = nodemailer.createTransport({
+		host: 'smtp.gmail.com',
+		service: 'Gmail',
+		auth: {
+			type: 'OAuth2',
+			user: email,
+			clientId,
+			clientSecret,
+			refreshToken,
+			accessToken
+		}
+	});
+
+	async function sendMail({ to, subject, text, html, attachments }) {
+		const mailOptions = {
+			from: email,
+			to,
+			subject,
+			text,
+			html,
+			attachments
+		};
+		const info = await transporter.sendMail(mailOptions);
+		return info;
 	}
 
-	let transporter = null;
-
-	if (accessToken) {
-		transporter = nodemailer.createTransport({
-			service: "Gmail",
-			auth: {
-				type: "OAuth2",
-				user: email,
-				clientId,
-				clientSecret,
-				refreshToken,
-				accessToken
-			}
-		});
-	}
-
-	global.utils.sendMail = async function (options) {
-		if (!transporter) return null;
-		return transporter.sendMail(options);
-	};
-
+	global.utils.sendMail = sendMail;
 	global.utils.transporter = transporter;
 
-	// GOOGLE DRIVE
-	try {
-		const parentId = await utils.drive.checkAndCreateParentFolder("GoatBot");
-		utils.drive.parentID = parentId;
-	}
-	catch (err) {
-		log.warn("GOOGLE_DRIVE", "Setup failed");
-	}
+	const { data: { version } } = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2/main/package.json");
+	const currentVersion = require("./package.json").version;
+	if (compareVersion(version, currentVersion) === 1)
+		utils.log.master("NEW VERSION", getText(
+			"Goat",
+			"newVersionDetected",
+			colors.gray(currentVersion),
+			colors.hex("#eb6a07", version),
+			colors.hex("#eb6a07", "node update")
+		));
 
-	// LOGIN
-	require(
-		`./bot/login/login${
-			NODE_ENV === "development" ? ".dev.js" : ".js"
-		}`
-	);
+	const parentIdGoogleDrive = await utils.drive.checkAndCreateParentFolder("GoatBot");
+	utils.drive.parentID = parentIdGoogleDrive;
+
+	// Always require the standard login.js
+	require(`./bot/login/login.js`);
 })();
 
-// ===============================
-// HEARTBEAT (OPTIMIZED)
-// ===============================
-setInterval(() => {
-	if (process.send) process.send("heartbeat");
-}, 1000 * 30);
+function compareVersion(version1, version2) {
+	const v1 = version1.split(".");
+	const v2 = version2.split(".");
+	for (let i = 0; i < 3; i++) {
+		if (parseInt(v1[i]) > parseInt(v2[i]))
+			return 1; 
+		if (parseInt(v1[i]) < parseInt(v2[i]))
+			return -1; 
+	}
+	return 0; 
+}
