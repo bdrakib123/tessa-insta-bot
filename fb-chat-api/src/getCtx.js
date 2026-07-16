@@ -1,5 +1,5 @@
 "use strict";
 
-module.exports = function (defaultFuncs, api, ctx) {
-  return (str) => ctx[str];
+module.exports = (defaultFuncs, api, ctx) => {
+  return (str) => ctx?.[str];
 };
