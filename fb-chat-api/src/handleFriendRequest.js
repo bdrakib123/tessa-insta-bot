@@ -1,7 +1,6 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function handleFriendRequest(userID, accept, callback) {
@@ -11,19 +10,19 @@ module.exports = function (defaultFuncs, api, ctx) {
       };
     }
 
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = (err, data) => {
         if (err) {
           return rejectFunc(err);
         }
-        resolveFunc(friendList);
+        resolveFunc(data);
       };
     }
 
@@ -38,16 +37,16 @@ module.exports = function (defaultFuncs, api, ctx) {
     defaultFuncs
       .post("https://www.facebook.com/requests/friends/ajax/", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        if (resData.err) {
-          throw {
-            err: resData.err
-          };
+      .then(resData => {
+        // এরর চেকিং ফিক্স করা হলো (error এবং err দুটোই কভার করা হয়েছে)
+        const error = resData?.error || resData?.err;
+        if (error) {
+          throw { error };
         }
 
-        return callback();
+        return callback(null, true);
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("handleFriendRequest", err);
         return callback(err);
       });
