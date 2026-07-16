@@ -1,24 +1,21 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
-  // muteSecond: -1=permanent mute, 0=unmute, 60=one minute, 3600=one hour, etc.
+  // muteSeconds: -1 (permanent), 0 (unmute), 60 (1 min), 3600 (1 hour), etc.
   return function muteThread(threadID, muteSeconds, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
       };
     }
 
@@ -35,14 +32,14 @@ module.exports = function (defaultFuncs, api, ctx) {
       )
       .then(utils.saveCookies(ctx.jar))
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        if (resData.error) {
+      .then(resData => {
+        if (resData?.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, true);
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("muteThread", err);
         return callback(err);
       });
