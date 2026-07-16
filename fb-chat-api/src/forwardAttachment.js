@@ -1,21 +1,19 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function forwardAttachment(attachmentID, userOrUsers, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
+
     if (!callback) {
       callback = function (err) {
-        if (err) {
-          return rejectFunc(err);
-        }
+        if (err) return rejectFunc(err);
         resolveFunc();
       };
     }
@@ -24,30 +22,29 @@ module.exports = function (defaultFuncs, api, ctx) {
       attachment_id: attachmentID,
     };
 
-    if (utils.getType(userOrUsers) !== "Array") {
-      userOrUsers = [userOrUsers];
-    }
+    // ইনপুট অ্যারে না হলে সেটিকে অ্যারেতে রূপান্তর করা হচ্ছে
+    const recipients = utils.getType(userOrUsers) !== "Array" 
+      ? [userOrUsers] 
+      : userOrUsers;
 
     const timestamp = Math.floor(Date.now() / 1000);
 
-    for (let i = 0; i < userOrUsers.length; i++) {
-      //That's good, the key of the array is really timestmap in seconds + index
-      //Probably time when the attachment will be sent?
-      form["recipient_map[" + (timestamp + i) + "]"] = userOrUsers[i];
-    }
+    // মডার্ন লুপ ব্যবহার করে রিসিপিয়েন্ট ম্যাপ অবজেক্ট জেনারেট করা হচ্ছে
+    recipients.forEach((userID, index) => {
+      form[`recipient_map[${timestamp + index}]`] = userID;
+    });
 
     defaultFuncs
       .post(
         "https://www.facebook.com/mercury/attachments/forward/",
         ctx.jar,
-        form,
+        form
       )
-      .then(utils.parseAndCheckLogin(ctx.jar, defaultFuncs))
+      .then(utils.parseAndCheckLogin(ctx, defaultFuncs)) // ক্র্যাশ বাগটি এখানে ফিক্স করা হয়েছে (ctx.jar -> ctx)
       .then(function (resData) {
         if (resData.error) {
           throw resData;
         }
-
         return callback();
       })
       .catch(function (err) {
