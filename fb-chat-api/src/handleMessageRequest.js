@@ -1,7 +1,6 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function handleMessageRequest(threadID, accept, callback) {
@@ -11,15 +10,15 @@ module.exports = function (defaultFuncs, api, ctx) {
       };
     }
 
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = (err, friendList) => {
         if (err) {
           return rejectFunc(err);
         }
@@ -37,9 +36,10 @@ module.exports = function (defaultFuncs, api, ctx) {
 
     const messageBox = accept ? "inbox" : "other";
 
-    for (let i = 0; i < threadID.length; i++) {
-      form[messageBox + "[" + i + "]"] = threadID[i];
-    }
+    // ওল্ড-স্কুল for লুপের জায়গায় মডার্ন forEach ব্যবহার করা হলো
+    threadID.forEach((id, index) => {
+      form[`${messageBox}[${index}]`] = id;
+    });
 
     defaultFuncs
       .post(
@@ -48,14 +48,14 @@ module.exports = function (defaultFuncs, api, ctx) {
         form,
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
+      .then(resData => {
         if (resData.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, true);
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("handleMessageRequest", err);
         return callback(err);
       });
