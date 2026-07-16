@@ -1,13 +1,24 @@
 "use strict";
 
-
-
 var utils = require("../utils");
 // @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
+	let count_req = 0;
+
 	return async function sendTypingIndicatorV2(sendTyping, threadID, callback) {
-		let count_req = 0
+		if (typeof callback !== "function") {
+			callback = function () {};
+		}
+
+		if (!threadID) {
+			return callback({ error: "ThreadID is required." });
+		}
+
+		if (!ctx.mqttClient) {
+			return callback({ error: "MQTT Client is not initialized." });
+		}
+
 		var wsContent = {
 			app_id: 2220391788200892,
 			payload: JSON.stringify({
@@ -23,6 +34,21 @@ module.exports = function (defaultFuncs, api, ctx) {
 			request_id: ++count_req,
 			type: 4
 		};
-			await new Promise((resolve, reject) => ctx.mqttClient.publish('/ls_req', JSON.stringify(wsContent), {}, (err, _packet) => err ? reject(err) : resolve()));
+
+		try {
+			await new Promise((resolve, reject) => {
+				ctx.mqttClient.publish('/ls_req', JSON.stringify(wsContent), { qos: 1, retain: false }, (err, _packet) => {
+					if (err) {
+						reject(err);
+					} else {
+						resolve();
+					}
+				});
+			});
+			callback(null);
+		} catch (err) {
+			utils.error("sendTypingIndicatorV2", err);
+			callback(err);
+		}
 	};
 };
