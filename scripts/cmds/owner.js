@@ -15,7 +15,7 @@ module.exports = {
 
     const msg =
 `╭━━━━━━━━━━━━━━━╮
-     👑 𝐎𝐖𝐍𝐄𝐑 𝐈𝐍𝐅𝐎 👑
+   👑 𝐎𝐖𝐍𝐄𝐑 𝐈𝐍𝐅𝐎 👑
 ╰━━━━━━━━━━━━━━━╯
 
 👤 𝐍𝐚𝐦𝐞
@@ -44,7 +44,7 @@ module.exports = {
 ➤ github.com/bdrakib6t9
 
 🌍 𝐖𝐞𝐛𝐬𝐢𝐭𝐞
-➤ https://bdrakib6t9.vercel.app/
+➤ https://cexyrakib.site.je
 
 ━━━━━━━━━━━━━━━━
 ✨ 𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐛𝐲 𝐑𝐀𝐊𝐈𝐁 ✨`;
