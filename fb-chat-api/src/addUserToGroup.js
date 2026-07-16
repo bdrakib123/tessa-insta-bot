@@ -1,22 +1,19 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function addUserToGroup(userID, threadID, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
-    if (
-      !callback &&
-      (utils.getType(threadID) === "Function" ||
-        utils.getType(threadID) === "AsyncFunction")
-    ) {
+    const threadIDType = utils.getType(threadID);
+
+    if (!callback && (threadIDType === "Function" || threadIDType === "AsyncFunction")) {
       throw new utils.CustomError({
         error: "please pass a threadID as a second argument.",
       });
@@ -24,25 +21,18 @@ module.exports = function (defaultFuncs, api, ctx) {
 
     if (!callback) {
       callback = function (err) {
-        if (err) {
-          return rejectFunc(err);
-        }
+        if (err) return rejectFunc(err);
         resolveFunc();
       };
     }
 
-    if (
-      utils.getType(threadID) !== "Number" &&
-      utils.getType(threadID) !== "String"
-    ) {
+    if (threadIDType !== "Number" && threadIDType !== "String") {
       throw new utils.CustomError({
-        error:
-          "ThreadID should be of type Number or String and not " +
-          utils.getType(threadID) +
-          ".",
+        error: `ThreadID should be of type Number or String and not ${threadIDType}.`,
       });
     }
 
+    // userID অ্যারে না হলে অ্যারেতে কনভার্ট করা হচ্ছে
     if (utils.getType(userID) !== "Array") {
       userID = [userID];
     }
@@ -51,7 +41,7 @@ module.exports = function (defaultFuncs, api, ctx) {
     const form = {
       client: "mercury",
       action_type: "ma-type:log-message",
-      author: "fbid:" + (ctx.userID),
+      author: "fbid:" + ctx.userID,
       thread_id: "",
       timestamp: Date.now(),
       timestamp_absolute: "Today",
@@ -75,22 +65,16 @@ module.exports = function (defaultFuncs, api, ctx) {
       thread_fbid: threadID,
     };
 
-    for (let i = 0; i < userID.length; i++) {
-      if (
-        utils.getType(userID[i]) !== "Number" &&
-        utils.getType(userID[i]) !== "String"
-      ) {
+    // userID ভ্যালিডেশন এবং ফর্ম ডেটা বিল্ড
+    userID.forEach((id, index) => {
+      const idType = utils.getType(id);
+      if (idType !== "Number" && idType !== "String") {
         throw new utils.CustomError({
-          error:
-            "Elements of userID should be of type Number or String and not " +
-            utils.getType(userID[i]) +
-            ".",
+          error: `Elements of userID should be of type Number or String and not ${idType}.`,
         });
       }
-
-      form["log_message_data[added_participants][" + i + "]"] =
-        "fbid:" + userID[i];
-    }
+      form[`log_message_data[added_participants][${index}]`] = "fbid:" + id;
+    });
 
     defaultFuncs
       .post("https://www.facebook.com/messaging/send/", ctx.jar, form)
@@ -102,7 +86,6 @@ module.exports = function (defaultFuncs, api, ctx) {
         if (resData.error) {
           throw new utils.CustomError(resData);
         }
-
         return callback();
       })
       .catch(function (err) {
