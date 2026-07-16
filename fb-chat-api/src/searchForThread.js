@@ -4,19 +4,17 @@ const utils = require("../utils");
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function searchForThread(name, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
       };
     }
 
@@ -35,17 +33,21 @@ module.exports = function (defaultFuncs, api, ctx) {
         tmpForm,
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        if (resData.error) {
+      .then(resData => {
+        if (resData?.error) {
           throw resData;
         }
-        if (!resData.payload.mercury_payload.threads) {
-          return callback({ error: "Could not find thread `" + name + "`." });
+        
+        const threads = resData?.payload?.mercury_payload?.threads;
+        if (!threads || threads.length === 0) {
+          return callback({ error: `Could not find thread named: ${name}` });
         }
-        return callback(
-          null,
-          resData.payload.mercury_payload.threads.map(utils.formatThread),
-        );
+        
+        return callback(null, threads.map(utils.formatThread));
+      })
+      .catch(err => {
+        utils.error("searchForThread", err);
+        return callback(err);
       });
 
     return returnPromise;
