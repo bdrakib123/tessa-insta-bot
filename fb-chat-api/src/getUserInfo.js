@@ -1,7 +1,6 @@
 "use strict";
 
 const utils = require("../utils");
-// Fixed by @NethWs3Dev
 
 module.exports = (defaultFuncs, api, ctx) => {
   return (id, callback) => {
@@ -11,6 +10,7 @@ module.exports = (defaultFuncs, api, ctx) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
+
     if (!callback) {
       callback = (err, data) => {
         if (err) {
@@ -19,24 +19,30 @@ module.exports = (defaultFuncs, api, ctx) => {
         resolveFunc(data);
       };
     }
+
     if (utils.getType(id) !== "Array") {
       id = [id];
     }
+
     const form = {};
-    id.map((v, i) => {
+    // বাগ ফিক্স: .map() এর পরিবর্তে standard .forEach() ব্যবহার করা হলো
+    id.forEach((v, i) => {
       form[`ids[${i}]`] = v;
     });
+
     defaultFuncs
       .post("https://www.facebook.com/chat/user_info/", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(resData => {
         if (resData?.error && resData?.error !== 3252001) throw resData;
+        
         const retObj = {};
         const profiles = resData?.payload?.profiles;
+        
         if (profiles) {
           for (const prop in profiles) {
             // eslint-disable-next-line no-prototype-builtins
-            if (profiles.hasOwnProperty(prop)) {
+            if (Object.prototype.hasOwnProperty.call(profiles, prop)) {
               const innerObj = profiles[prop];
               retObj[prop] = {
                 name: innerObj.name,
@@ -54,6 +60,7 @@ module.exports = (defaultFuncs, api, ctx) => {
             }
           }
         } else {
+          // কোনো কারণে ডাটা না পাওয়া গেলে ফলব্যাক প্রোফাইল জেনারেট করা হচ্ছে
           for (const prop of id) {
             retObj[prop] = {
               name: "Facebook User",
@@ -67,7 +74,7 @@ module.exports = (defaultFuncs, api, ctx) => {
               isBirthday: false,
               searchTokens: ["User", "Facebook"],
               alternateName: ""
-            }
+            };
           }
         }
         return callback(null, retObj);
@@ -78,5 +85,5 @@ module.exports = (defaultFuncs, api, ctx) => {
       });
 
     return returnPromise;
-  }
+  };
 };
