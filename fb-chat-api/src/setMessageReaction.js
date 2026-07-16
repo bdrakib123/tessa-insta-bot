@@ -18,12 +18,16 @@ module.exports = function (defaultFuncs, api, ctx) {
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = function (err, data) {
         if (err) {
           return rejectFunc(err);
         }
-        resolveFunc(friendList);
+        resolveFunc(data);
       };
+    }
+
+    if (!messageID) {
+      return callback({ error: "MessageID is required." });
     }
 
     switch (reaction) {
@@ -102,7 +106,7 @@ module.exports = function (defaultFuncs, api, ctx) {
         {},
         qs,
       )
-      .then(utils.parseAndCheckLogin(ctx.jar, defaultFuncs))
+      .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
         if (!resData) {
           throw { error: "setReaction returned empty object." };
