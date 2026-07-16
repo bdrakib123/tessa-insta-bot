@@ -1,40 +1,20 @@
 "use strict";
 
 module.exports = function (_defaultFuncs, _api, _ctx) {
-  // Currently the only colors that can be passed to api.changeThreadColor(); may change if Facebook adds more
-  return {
-    //Old hex colors.
-    ////MessengerBlue: null,
-    ////Viking: "#44bec7",
-    ////GoldenPoppy: "#ffc300",
-    ////RadicalRed: "#fa3c4c",
-    ////Shocking: "#d696bb",
-    ////PictonBlue: "#6699cc",
-    ////FreeSpeechGreen: "#13cf13",
-    ////Pumpkin: "#ff7e29",
-    ////LightCoral: "#e68585",
-    ////MediumSlateBlue: "#7646ff",
-    ////DeepSkyBlue: "#20cef5",
-    ////Fern: "#67b868",
-    ////Cameo: "#d4a88c",
-    ////BrilliantRose: "#ff5ca1",
-    ////BilobaFlower: "#a695c7"
-
-    //#region This part is for backward compatibly
-    //trying to match the color one-by-one. kill me plz
-    MessengerBlue: "196241301102133", //DefaultBlue
-    Viking: "1928399724138152", //TealBlue
-    GoldenPoppy: "174636906462322", //Yellow
-    RadicalRed: "2129984390566328", //Red
-    Shocking: "2058653964378557", //LavenderPurple
-    FreeSpeechGreen: "2136751179887052", //Green
-    Pumpkin: "175615189761153", //Orange
-    LightCoral: "980963458735625", //CoralPink
-    MediumSlateBlue: "234137870477637", //BrightPurple
-    DeepSkyBlue: "2442142322678320", //AquaBlue
-    BrilliantRose: "169463077092846", //HotPink
-    //i've tried my best, everything else can't be mapped. (or is it?) -UIRI 2020
-    //#endregion
+  const themes = {
+    // #region Backward compatibility mapping
+    MessengerBlue: "196241301102133", // DefaultBlue
+    Viking: "1928399724138152", // TealBlue
+    GoldenPoppy: "174636906462322", // Yellow
+    RadicalRed: "2129984390566328", // Red
+    Shocking: "2058653964378557", // LavenderPurple
+    FreeSpeechGreen: "2136751179887052", // Green
+    Pumpkin: "175615189761153", // Orange
+    LightCoral: "980963458735625", // CoralPink
+    MediumSlateBlue: "234137870477637", // BrightPurple
+    DeepSkyBlue: "2442142322678320", // AquaBlue
+    BrilliantRose: "169463077092846", // HotPink
+    // #endregion
 
     DefaultBlue: "196241301102133",
     HotPink: "169463077092846",
@@ -53,10 +33,6 @@ module.exports = function (_defaultFuncs, _api, _ctx) {
     Citrus: "370940413392601",
     Candy: "205488546921017",
 
-    /**
-     * July 06, 2022
-     * added by @NTKhang
-     */
     Earth: "1833559466821043",
     Support: "365557122117011",
     Music: "339021464972092",
@@ -98,16 +74,8 @@ module.exports = function (_defaultFuncs, _api, _ctx) {
     Kiwi: "3151463484918004",
     Grape: "193497045377796",
 
-    /**
-     * July 15, 2022
-     * added by @NTKhang
-     */
     NonBinary: "737761000603635",
 
-    /**
-     * November 25, 2022
-     * added by @NTKhang
-     */
     ThankfulForFriends: "1318983195536293",
     Transgender: "504518465021637",
     TaylorSwift: "769129927636836",
@@ -115,9 +83,6 @@ module.exports = function (_defaultFuncs, _api, _ctx) {
     Autumn: "822549609168155",
     Cyberpunk2077: "780962576430091",
 
-    /**
-     * May 13, 2023
-     */
     MothersDay: "1288506208402340",
     APAHM: "121771470870245",
     Parenthood: "810978360551741",
@@ -126,6 +91,29 @@ module.exports = function (_defaultFuncs, _api, _ctx) {
     Bloom: "158263147151440",
     BubbleTea: "195296273246380",
     Basketball: "6026716157422736",
-    ElephantsAndFlowers: "693996545771691",
+    ElephantsAndFlowers: "693996545771691"
   };
+
+  // কেস-ইনসেনসিটিভ সার্চ বা ফলব্যাকের সুবিধাসহ অবজেক্টটি রিটার্ন করা হচ্ছে
+  const themeMap = { ...themes };
+
+  // ডাইনামিকালি আইডি বের করার একটি হেল্পার মেথড
+  themeMap.getThemeID = function (name) {
+    if (!name) return themes.DefaultBlue;
+    const searchName = name.toString().toLowerCase().replace(/\s+/g, "");
+    
+    // থিমের অবজেক্ট থেকে মিলিয়ে দেখা হচ্ছে
+    for (const key of Object.keys(themes)) {
+      if (key.toLowerCase() === searchName) {
+        return themes[key];
+      }
+    }
+    // যদি আইডি সরাসরি পাস করা হয়, সেটিই ফেরত যাবে
+    if (/^\d+$/.test(name)) {
+      return name.toString();
+    }
+    return themes.DefaultBlue;
+  };
+
+  return themeMap;
 };
