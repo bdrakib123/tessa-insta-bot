@@ -1,9 +1,8 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
-// [almost] copy pasted from one of FB's minified file (GenderConst)
+// ফেসবুকের জেন্ডার কনস্ট্যান্টস ম্যাপিং
 const GENDERS = {
   0: "unknown",
   1: "female_singular",
@@ -19,15 +18,16 @@ const GENDERS = {
   11: "unknown_plural",
 };
 
+// ফ্রেন্ড লিস্টের ডেটা ফরম্যাট করার হেল্পার ফাংশন
 function formatData(obj) {
-  return Object.keys(obj).map(function (key) {
+  return Object.keys(obj).map(key => {
     const user = obj[key];
     return {
       alternateName: user.alternateName,
       firstName: user.firstName,
-      gender: GENDERS[user.gender],
+      gender: GENDERS[user.gender] || "unknown",
       userID: utils.formatID(user.id.toString()),
-      isFriend: user.is_friend != null && user.is_friend ? true : false,
+      isFriend: !!user.is_friend, // ডাবল নেগেশন ব্যবহার করে ক্লিন ট্রু/ফলস কনভার্সন
       fullName: user.name,
       profilePicture: user.thumbSrc,
       type: user.type,
@@ -40,18 +40,16 @@ function formatData(obj) {
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function getFriendsList(callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
+      callback = (err, friendList) => {
+        if (err) return rejectFunc(err);
         resolveFunc(friendList);
       };
     }
@@ -61,19 +59,19 @@ module.exports = function (defaultFuncs, api, ctx) {
         "https://www.facebook.com/chat/user_info_all",
         ctx.jar,
         {},
-        { viewer: ctx.userID },
+        { viewer: ctx.userID }
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
+      .then(resData => {
         if (!resData) {
           throw { error: "getFriendsList returned empty object." };
         }
         if (resData.error) {
           throw resData;
         }
-        callback(null, formatData(resData.payload));
+        return callback(null, formatData(resData.payload));
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("getFriendsList", err);
         return callback(err);
       });
