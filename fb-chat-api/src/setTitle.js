@@ -1,18 +1,9 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function setTitle(newTitle, threadID, callback) {
-    if (
-      !callback &&
-      (utils.getType(threadID) === "Function" ||
-        utils.getType(threadID) === "AsyncFunction")
-    ) {
-      throw { error: "please pass a threadID as a second argument." };
-    }
-
     let resolveFunc = function () {};
     let rejectFunc = function () {};
     const returnPromise = new Promise(function (resolve, reject) {
@@ -21,15 +12,30 @@ module.exports = function (defaultFuncs, api, ctx) {
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
-      };
+      if (
+        utils.getType(threadID) === "Function" ||
+        utils.getType(threadID) === "AsyncFunction"
+      ) {
+        callback = threadID;
+        threadID = undefined;
+      } else {
+        callback = function (err, data) {
+          if (err) {
+            return rejectFunc(err);
+          }
+          resolveFunc(data);
+        };
+      }
     }
 
+    if (!threadID) {
+      return callback({ error: "Please pass a threadID as a second argument." });
+    }
+
+    const titleStr = newTitle !== null && newTitle !== undefined ? newTitle.toString() : "";
+    const threadIDStr = threadID.toString();
     const messageAndOTID = utils.generateOfflineThreadingID();
+
     const form = {
       client: "mercury",
       action_type: "ma-type:log-message",
@@ -52,9 +58,9 @@ module.exports = function (defaultFuncs, api, ctx) {
       message_id: messageAndOTID,
       threading_id: utils.generateThreadingID(ctx.clientID),
       manual_retry_cnt: "0",
-      thread_fbid: threadID,
-      thread_name: newTitle,
-      thread_id: threadID,
+      thread_fbid: threadIDStr,
+      thread_name: titleStr,
+      thread_id: threadIDStr,
       log_message_type: "log:thread-name",
     };
 
@@ -66,6 +72,10 @@ module.exports = function (defaultFuncs, api, ctx) {
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
+        if (!resData) {
+          throw { error: "setTitle returned empty response." };
+        }
+
         if (resData.error && resData.error === 1545012) {
           throw { error: "Cannot change chat title: Not member of chat." };
         }
@@ -78,7 +88,7 @@ module.exports = function (defaultFuncs, api, ctx) {
           throw resData;
         }
 
-        return callback();
+        return callback(null);
       })
       .catch(function (err) {
         utils.error("setTitle", err);
