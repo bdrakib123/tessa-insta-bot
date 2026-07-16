@@ -64,11 +64,11 @@ module.exports = {
 ➤ github.com/bdrakib6t9
 
 🌍 𝐖𝐞𝐛𝐬𝐢𝐭𝐞
-➤ https://bdrakib6t9.vercel.app/`;
+➤ https://cexyrakib.site.je/`;
 
     api.sendMessage(
 `╭━━━━━━━━━━━━━━━╮
-        🤖 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎
+     🤖 𝐁𝐎𝐓 𝐈𝐍𝐅𝐎
 ╰━━━━━━━━━━━━━━━╯
 
 🔹 𝐍𝐚𝐦𝐞      : ${botName}
