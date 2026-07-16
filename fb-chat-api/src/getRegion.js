@@ -1,6 +1,6 @@
 "use strict";
 
-module.exports = function (defaultFuncs, api, ctx) {
+module.exports = (defaultFuncs, api, ctx) => {
   return function getRegion() {
     return ctx?.region;
   };
