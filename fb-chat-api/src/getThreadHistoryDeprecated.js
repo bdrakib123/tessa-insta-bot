@@ -1,19 +1,20 @@
 "use strict";
 
-var utils = require("../utils");
-// @NethWs3Dev
+const utils = require("../utils");
 
-module.exports = function(defaultFuncs, api, ctx) {
+module.exports = function (defaultFuncs, api, ctx) {
   return function getThreadHistory(threadID, amount, timestamp, callback) {
-    var resolveFunc = function(){};
-    var rejectFunc = function(){};
-    var returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
+    // কলব্যাক না থাকলে প্রমিজ হ্যান্ডলার সেট করা হচ্ছে
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = (err, friendList) => {
         if (err) {
           return rejectFunc(err);
         }
@@ -21,25 +22,24 @@ module.exports = function(defaultFuncs, api, ctx) {
       };
     }
 
-    if (!callback) {
-      throw { error: "getThreadHistory: need callback" };
-    }
-
-    var form = {
+    const form = {
       client: "mercury"
     };
 
-    api.getUserInfo(threadID, function(err, res) {
+    // ইউজার নাকি পেজ/গ্রুপ থ্রেড তা যাচাই করার জন্য ইউজার ইনফো ফেচ করা হচ্ছে
+    api.getUserInfo(threadID, (err, res) => {
       if (err) {
         return callback(err);
       }
-      var key = Object.keys(res).length > 0 ? "user_ids" : "thread_fbids";
-      form["messages[" + key + "][" + threadID + "][offset]"] = 0;
-      form["messages[" + key + "][" + threadID + "][timestamp]"] = timestamp;
-      form["messages[" + key + "][" + threadID + "][limit]"] = amount;
+      
+      const key = Object.keys(res).length > 0 ? "user_ids" : "thread_fbids";
+      form[`messages[${key}][${threadID}][offset]`] = 0;
+      form[`messages[${key}][${threadID}][timestamp]`] = timestamp;
+      form[`messages[${key}][${threadID}][limit]`] = amount;
 
-      if (ctx.globalOptions.pageID)
+      if (ctx.globalOptions.pageID) {
         form.request_user_id = ctx.globalOptions.pageID;
+      }
 
       defaultFuncs
         .post(
@@ -48,31 +48,32 @@ module.exports = function(defaultFuncs, api, ctx) {
           form
         )
         .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-        .then(function(resData) {
+        .then(resData => {
           if (resData.error) {
             throw resData;
           } else if (!resData.payload) {
             throw { error: "Could not retrieve thread history." };
           }
 
-          // Asking for message history from a thread with no message history
-          // will return undefined for actions here
+          // কোনো মেসেজ হিস্ট্রি না থাকলে খালি অ্যারে দিয়ে ক্র্যাশ আটকানো হচ্ছে
           if (!resData.payload.actions) {
             resData.payload.actions = [];
           }
 
-          var userIDs = {};
-          resData.payload.actions.forEach(function(v) {
+          const userIDs = {};
+          resData.payload.actions.forEach(v => {
             userIDs[v.author.split(":").pop()] = "";
           });
 
-          api.getUserInfo(Object.keys(userIDs), function(err, data) {
-            if (err) return callback(err); //callback({error: "Could not retrieve user information in getThreadHistory."});
+          // মেসেজদাতাদের নাম বের করার জন্য সবার ইউজার ইনফো ফেচ করা হচ্ছে
+          api.getUserInfo(Object.keys(userIDs), (err, data) => {
+            if (err) return callback(err);
 
-            resData.payload.actions.forEach(function(v) {
-              var sender = data[v.author.split(":").pop()];
-              if (sender) v.sender_name = sender.name;
-              else v.sender_name = "Facebook User";
+            resData.payload.actions.forEach(v => {
+              const senderID = v.author.split(":").pop();
+              const sender = data[senderID];
+              
+              v.sender_name = sender ? sender.name : "Facebook User";
               v.sender_fbid = v.author;
               delete v.author;
             });
@@ -83,11 +84,12 @@ module.exports = function(defaultFuncs, api, ctx) {
             );
           });
         })
-        .catch(function(err) {
+        .catch(err => {
           utils.error("getThreadHistory", err);
           return callback(err);
         });
     });
+
     return returnPromise;
   };
 };
