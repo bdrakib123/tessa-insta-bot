@@ -1,79 +1,54 @@
-'use strict';
+"use strict";
 
-var utils = require('../utils.js');
+const utils = require("../utils.js");
 
 module.exports = function (defaultFuncs, api, ctx) {
+  
+  // অ্যাটাচমেন্ট আপলোড করার ফাংশন
   function handleUpload(msg, form) {
-    var cb;
-    var uploads = [];
-    var returnPromise = new Promise(function (resolve, reject) {
-      cb = error => error ? reject(error) : resolve();
-    });
+    if (!msg.attachments || msg.attachments.length === 0) return Promise.resolve();
 
-    for (let item of msg.attachments) {
-      if (!utils.isReadableStream(item))
-        return cb({ error: 'image should be a readable stream and not ' + utils.getType(image) });
+    const uploads = msg.attachments.map(item => {
+      if (!utils.isReadableStream(item)) {
+        return Promise.reject({ error: "image should be a readable stream and not " + utils.getType(item) });
+      }
 
-      var httpData = defaultFuncs
-        .postFormData('https://www.facebook.com/ajax/ufi/upload/', ctx.jar, {
+      return defaultFuncs
+        .postFormData("https://www.facebook.com/ajax/ufi/upload/", ctx.jar, {
           profile_id: ctx.userID,
           source: 19,
           target_id: ctx.userID,
           file: item
         })
         .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-        .then(function (res) {
-          if (res.errors || res.error || !res.payload) 
-            throw res;
+        .then(res => {
+          if (res.errors || res.error || !res.payload) throw res;
+          return { media: { id: res.payload.fbid } };
+        });
+    });
 
-          return {
-            media: {
-              id: res.payload.fbid
-            }
-          }
-        })
-        .catch(cb);
-      
-      uploads.push(httpData);
-    }
-
-    Promise
-      .all(uploads)
-      .then(function (main) {
-        main.forEach(item => form.input.attachments.push(item));
-
-        return cb();
-      })
-      .catch(cb);
-
-    return returnPromise;
+    return Promise.all(uploads).then(results => {
+      results.forEach(item => form.input.attachments.push(item));
+    });
   }
 
   function handleURL(msg, form) {
-    if (typeof msg.url == 'string') {
-      form.input.attachments = [
-        {
-          link: {
-            external: {
-              url: msg.url
-            }
-          }
-        }
-      ];
+    if (typeof msg.url === "string") {
+      form.input.attachments = [{ link: { external: { url: msg.url } } }];
     }
   }
 
   function handleMentions(msg, form) {
-    for (let item of msg.mentions) {
-      var { tag, id, fromIndex } = item;
+    if (!msg.mentions) return;
+    for (const item of msg.mentions) {
+      const { tag, id, fromIndex } = item;
 
-      if (typeof tag != 'string')
-        throw 'Mention tag must be string';
-      if (!id)
-        throw 'id must be string';
-      var offset = msg.body.indexOf(tag, fromIndex || 0);
-      if (offset < 0)
-        throw 'Mention for "' + tag + '" not found in message string.';
+      if (typeof tag !== "string") throw new Error("Mention tag must be string");
+      if (!id) throw new Error("id must be string");
+      
+      const offset = msg.body.indexOf(tag, fromIndex || 0);
+      if (offset < 0) throw new Error(`Mention for "${tag}" not found in message string.`);
+      
       form.input.message.ranges.push({
         entity: { id },
         length: tag.length,
@@ -84,146 +59,138 @@ module.exports = function (defaultFuncs, api, ctx) {
 
   function handleSticker(msg, form) {
     if (msg.sticker) {
-      form.input.attachments = [
-        {
-          media: {
-            id: msg.sticker
-          }
-        }
-      ];
+      form.input.attachments = [{ media: { id: msg.sticker } }];
     }
   }
-  
-  function createContent(form) {
-    var cb;
-    var returnPromise = new Promise(function (resolve, reject) {
-      cb = (error, info) => info ? resolve(info) : reject(error);
-    });
 
-    defaultFuncs
-      .post('https://www.facebook.com/api/graphql/', ctx.jar, {
-        fb_api_caller_class: 'RelayModern',
-        fb_api_req_friendly_name: 'useCometUFICreateCommentMutation',
+  // গ্রাফকিউএল রিকোয়েস্ট সাবমিট করার ফাংশন
+  function createContent(form) {
+    return defaultFuncs
+      .post("https://www.facebook.com/api/graphql/", ctx.jar, {
+        fb_api_caller_class: "RelayModern",
+        fb_api_req_friendly_name: "useCometUFICreateCommentMutation",
         variables: JSON.stringify(form),
-        server_timestamps: !0,
+        server_timestamps: true,
         doc_id: 6993516810709754
       })
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (res) {
-        if (res.errors) 
-          throw res;
-        
-        var res = res.data.comment_create;
-        var info = {
-          id: res.feedback_comment_edge.node.id,
-          url: res.feedback_comment_edge.node.feedback.url,
-          count: res.feedback.total_comment_count
-        }
-        return cb(null, info);
-      })
-      .catch(cb);
-    
-    return returnPromise;
+      .then(res => {
+        if (res.errors) throw res;
+        const node = res.data.comment_create;
+        return {
+          id: node.feedback_comment_edge.node.id,
+          url: node.feedback_comment_edge.node.feedback.url,
+          count: node.feedback.total_comment_count
+        };
+      });
   }
-  
+
   return function createCommentPost(msg, postID, callback, replyCommentID) {
-    var cb;
-    var returnPromise = new Promise(function (resolve, reject) {
-      cb = (error, info) => info ? resolve(info) : reject(error);
+    let cb;
+    const returnPromise = new Promise((resolve, reject) => {
+      cb = (error, info) => (info ? resolve(info) : reject(error));
     });
 
-    if (typeof msg == 'function') {
-      var error = 'Message must be a string or object!!';
-      utils.error('createCommentPost', error);
-      return msg(error);
+    // ইনপুট ভ্যালিডেশন
+    if (typeof msg === "function") {
+      const error = "Message must be a string or object!!";
+      utils.error("createCommentPost", error);
+      msg(error);
+      return returnPromise;
     }
-    if (typeof postID == 'function') {
-      var error = 'postID must be a string!!';
-      utils.error('createCommentPost', error);
-      return postID(error);
+    if (typeof postID === "function") {
+      const error = "postID must be a string!!";
+      utils.error("createCommentPost", error);
+      postID(error);
+      return returnPromise;
     }
-    if (typeof callback == 'string') {
+    if (typeof callback === "string") {
       replyCommentID = callback;
       callback = null;
     }
-    if (typeof callback == 'function') 
-      cb = calback;
+    if (typeof callback === "function") {
+      cb = callback;
+    }
 
-    var MessageType = utils.getType(msg);
+    const messageType = utils.getType(msg);
 
-    if (MessageType == 'String') 
-      msg = { 
+    if (messageType === "String") {
+      msg = {
         body: msg,
         attachments: [],
         mentions: [],
         sticker: null,
         url: null
-      }
-    else if (MessageType == 'Object') {
-      msg.mentions ? !Array.isArray(msg.mentions) ? msg.mentions = [msg.mentions] : null : msg.mentions = [];
-      msg.attachments ? !Array.isArray(msg.attachments) ? msg.attachments = [msg.attachments] : null : msg.attachments = [];
-      isNaN(msg.sticker) ? msg.sticker = null : null;
-      msg.body ? typeof msg.body == 'object' ? msg.body = JSON.stringify(msg.body) : null : msg.body = '';
+      };
+    } else if (messageType === "Object") {
+      msg.mentions = msg.mentions ? (Array.isArray(msg.mentions) ? msg.mentions : [msg.mentions]) : [];
+      msg.attachments = msg.attachments ? (Array.isArray(msg.attachments) ? msg.attachments : [msg.attachments]) : [];
+      if (isNaN(msg.sticker)) msg.sticker = null;
+      if (msg.body && typeof msg.body === "object") msg.body = JSON.stringify(msg.body);
+      if (!msg.body) msg.body = "";
     } else {
-      var error = 'Message must be a string or object!!';
-      utils.error('createCommentPost', error);
-      return cb(error);
-    }
-    if (typeof postID != 'string') {
-      var error = 'postID must be a string!!';
-      utils.error('createCommentPost', error);
-      return cb(error);
+      const error = "Message must be a string or object!!";
+      utils.error("createCommentPost", error);
+      cb(error);
+      return returnPromise;
     }
 
-    if (typeof replyCommentID != 'string') 
-      replyCommentID = null;
+    if (typeof postID !== "string") {
+      const error = "postID must be a string!!";
+      utils.error("createCommentPost", error);
+      cb(error);
+      return returnPromise;
+    }
 
-    var form = {
-      feedLocation: 'NEWSFEED',
+    if (typeof replyCommentID !== "string") replyCommentID = null;
+
+    // ফর্ম অবজেক্ট ডিক্লেয়ারেশন
+    const form = {
+      feedLocation: "NEWSFEED",
       feedbackSource: 1,
       groupID: null,
       input: {
         client_mutation_id: Math.round(Math.random() * 19).toString(),
         actor_id: ctx.userID,
         attachments: [],
-        feedback_id: Buffer.from('feedback:' + postID).toString('base64'),
+        feedback_id: Buffer.from("feedback:" + postID).toString("base64"),
         formatting_style: null,
         message: {
-          ranges: [],  
+          ranges: [],
           text: msg.body
-        }, 
-        reply_comment_parent_fbid: replyCommentID ? isNaN(replyCommentID) ? replyCommentID : Buffer.from('comment:' + postID + '_' + replyCommentID).toString('base64') : null,
+        },
+        reply_comment_parent_fbid: replyCommentID 
+          ? (isNaN(replyCommentID) ? replyCommentID : Buffer.from("comment:" + postID + "_" + replyCommentID).toString("base64")) 
+          : null,
         reply_target_clicked: !!replyCommentID,
-        attribution_id_v2: 
-          'CometHomeRoot.react,comet.home,via_cold_start,' 
-          + Date.now() 
-          + ',156248,4748854339,,',
+        attribution_id_v2: "CometHomeRoot.react,comet.home,via_cold_start," + Date.now() + ",156248,4748854339,,",
         vod_video_timestamp: null,
-        feedback_referrer: '/',
-        is_tracking_encrypted: !0,
-        tracking: [], 
-        feedback_source: 'NEWS_FEED', 
-        idempotence_token: 'client:' + utils.getGUID(),
+        feedback_referrer: "/",
+        is_tracking_encrypted: true,
+        tracking: [],
+        feedback_source: "NEWS_FEED",
+        idempotence_token: "client:" + utils.getGUID(),
         session_id: utils.getGUID()
       },
       inviteShortLinkKey: null,
       renderLocation: null,
       scale: 1,
-      useDefaultActor: !1, 
+      useDefaultActor: false,
       focusCommentID: null
-    }
+    };
 
+    // প্রমিজ চেইন এক্সিকিউশন
     handleUpload(msg, form)
-      .then(_ => handleURL(msg, form))
-      .then(_ => handleMentions(msg, form))
-      .then(_ => handleSticker(msg, form))
-      .then(_ => createContent(form))
+      .then(() => handleURL(msg, form))
+      .then(() => handleMentions(msg, form))
+      .then(() => handleSticker(msg, form))
+      .then(() => createContent(form))
       .then(info => cb(null, info))
-      .catch(function (err) {
-        utils.error('createCommentPost', err);
-        return cb(null, err);
-      })
+      .catch(err => {
+        utils.error("createCommentPost", err);
+        return cb(err); // বাগ ফিক্স করা হয়েছে
+      });
 
     return returnPromise;
-  }
-}
+  };
+};
