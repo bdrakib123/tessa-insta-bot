@@ -1,23 +1,20 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function markAsDelivered(threadID, messageID, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
       };
     }
 
@@ -25,10 +22,10 @@ module.exports = function (defaultFuncs, api, ctx) {
       return callback("Error: messageID or threadID is not defined");
     }
 
-    const form = {};
-
-    form["message_ids[0]"] = messageID;
-    form["thread_ids[" + threadID + "][0]"] = messageID;
+    const form = {
+      [`message_ids[0]`]: messageID,
+      [`thread_ids[${threadID}][0]`]: messageID,
+    };
 
     defaultFuncs
       .post(
@@ -38,14 +35,15 @@ module.exports = function (defaultFuncs, api, ctx) {
       )
       .then(utils.saveCookies(ctx.jar))
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        if (resData.error) {
+      .then(resData => {
+        // রেসপন্সে এরর থাকলে থ্রো করা হচ্ছে
+        if (resData?.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, true);
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("markAsDelivered", err);
         return callback(err);
       });
