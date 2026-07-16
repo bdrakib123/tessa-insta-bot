@@ -1,46 +1,30 @@
+"use strict";
 
-'use strict';
+const { generateOfflineThreadingID, getGUID } = require("../utils.js");
 
-const { generateOfflineThreadingID, getCurrentTimestamp, getGUID } = require('../utils.js');
-
+// নিরাপদ ফাংশন চেকিং (আগের Reflect.apply বাগটি ফিক্স করা হয়েছে)
 function isCallable(func) {
-  try {
-    Reflect.apply(func, null, []);
-    return true;
-  } catch (error) {
-    return false;
-  }
+  return typeof func === "function";
 }
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function changeBlockedStatusMqtt(userID, status, type, callback) {
     if (!ctx.mqttClient) {
-      throw new Error('Not connected to MQTT');
+      throw new Error("Not connected to MQTT");
     }
 
     ctx.wsReqNumber += 1;
     ctx.wsTaskNumber += 1;
 
-    const label = '334';
-    let userBlockAction = 0;
+    let userBlockAction;
 
-    switch (type) {
-      case 'messenger':
-        if (status) {
-          userBlockAction = 1; // Block
-        } else {
-          userBlockAction = 0; // Unblock
-        }
-        break;
-      case 'facebook':
-        if (status) {
-          userBlockAction = 3; // Block
-        } else {
-          userBlockAction = 2; // Unblock
-        }
-        break;
-      default:
-        throw new Error('Invalid type');
+    // টাইপ ও স্টেটাসের ওপর ভিত্তি করে অ্যাকশন আইডি নির্ধারণ
+    if (type === "messenger") {
+      userBlockAction = status ? 1 : 0; // 1 = Block, 0 = Unblock
+    } else if (type === "facebook") {
+      userBlockAction = status ? 3 : 2; // 3 = Block, 2 = Unblock
+    } else {
+      throw new Error("Invalid type");
     }
 
     const taskPayload = {
@@ -49,23 +33,20 @@ module.exports = function (defaultFuncs, api, ctx) {
       user_block_action: userBlockAction,
     };
 
-    const payload = JSON.stringify(taskPayload);
-    const version = '25393437286970779';
-
     const task = {
       failure_count: null,
-      label: label,
-      payload: payload,
-      queue_name: 'native_sync_block',
+      label: "334",
+      payload: JSON.stringify(taskPayload),
+      queue_name: "native_sync_block",
       task_id: ctx.wsTaskNumber,
     };
 
     const content = {
-      app_id: '2220391788200892',
+      app_id: "2220391788200892",
       payload: JSON.stringify({
         tasks: [task],
-        epoch_id: parseInt(generateOfflineThreadingID()),
-        version_id: version,
+        epoch_id: parseInt(generateOfflineThreadingID(), 10), // radix 10 যোগ করা হয়েছে সেফটির জন্য
+        version_id: "25393437286970779",
       }),
       request_id: ctx.wsReqNumber,
       type: 3,
@@ -75,6 +56,10 @@ module.exports = function (defaultFuncs, api, ctx) {
       ctx.reqCallbacks[ctx.wsReqNumber] = callback;
     }
 
-    ctx.mqttClient.publish('/ls_req', JSON.stringify(content), { qos: 1, retain: false });
+    // MQTT ব্রোকারে রিকোয়েস্ট পাবলিশ করা হচ্ছে
+    ctx.mqttClient.publish("/ls_req", JSON.stringify(content), {
+      qos: 1,
+      retain: false,
+    });
   };
 };
