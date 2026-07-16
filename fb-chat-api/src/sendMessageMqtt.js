@@ -1,3 +1,5 @@
+"use strict";
+
 var utils = require("../utils");
 
 module.exports = function (defaultFuncs, api, ctx) {
@@ -82,7 +84,7 @@ module.exports = function (defaultFuncs, api, ctx) {
       form.payload.tasks[0].payload.send_type = 1;
       form.payload.tasks[0].payload.text = msg.emoji;
       form.payload.tasks[0].payload.hot_emoji_size = !isNaN(msg.emojiSize)
-        ? msg.emojiSize
+        ? Number(msg.emojiSize)
         : emojiSizes[msg.emojiSize];
     }
     cb();
@@ -100,8 +102,9 @@ module.exports = function (defaultFuncs, api, ctx) {
     if (msg.attachment) {
       form.payload.tasks[0].payload.send_type = 3;
       form.payload.tasks[0].payload.attachment_fbids = [];
-      if (form.payload.tasks[0].payload.text == "")
+      if (form.payload.tasks[0].payload.text == "") {
         form.payload.tasks[0].payload.text = null;
+      }
       if (utils.getType(msg.attachment) !== "Array") {
         msg.attachment = [msg.attachment];
       }
@@ -131,6 +134,7 @@ module.exports = function (defaultFuncs, api, ctx) {
       const arrayOffsets = [];
       const arrayLengths = [];
       const mention_types = [];
+      const bodyText = msg.body ? msg.body.toString() : "";
 
       for (let i = 0; i < msg.mentions.length; i++) {
         const mention = msg.mentions[i];
@@ -140,7 +144,7 @@ module.exports = function (defaultFuncs, api, ctx) {
           return callback({ error: "Mention tags must be strings." });
         }
 
-        const offset = msg.body.indexOf(tag, mention.fromIndex || 0);
+        const offset = bodyText.indexOf(tag, mention.fromIndex || 0);
 
         if (offset < 0) {
           utils.warn(
@@ -171,7 +175,6 @@ module.exports = function (defaultFuncs, api, ctx) {
   }
 
   function handleLocation(msg, form, callback, cb) {
-    // this is not working yet
     if (msg.location) {
       if (msg.location.latitude == null || msg.location.longitude == null) {
         return callback({
@@ -196,25 +199,31 @@ module.exports = function (defaultFuncs, api, ctx) {
   function send(form, threadID, callback, replyToMessage) {
     if (replyToMessage) {
       form.payload.tasks[0].payload.reply_metadata = {
-        reply_source_id: replyToMessage,
+        reply_source_id: replyToMessage.toString(),
         reply_source_type: 1,
         reply_type: 0,
       };
     }
     const mqttClient = ctx.mqttClient;
+    if (!mqttClient) {
+      return callback({ error: "MQTT Client is not initialized." });
+    }
+
     form.payload.tasks.forEach((task) => {
       task.payload = JSON.stringify(task.payload);
     });
     form.payload = JSON.stringify(form.payload);
+
     return mqttClient.publish(
       "/ls_req",
       JSON.stringify(form),
+      { qos: 1, retain: false },
       function (err, data) {
         if (err) {
           utils.error("Error publishing message: ", err);
-          callback(err);
+          return callback(err);
         } else {
-          callback(null, data);
+          return callback(null, data);
         }
       },
     );
@@ -234,12 +243,11 @@ module.exports = function (defaultFuncs, api, ctx) {
     }
 
     if (!callback) {
-      callback = function (err, friendList) {};
+      callback = function (err, data) {};
     }
 
     var msgType = utils.getType(msg);
     var threadIDType = utils.getType(threadID);
-    var messageIDType = utils.getType(replyToMessage);
 
     if (msgType !== "String" && msgType !== "Object") {
       return callback({
@@ -248,14 +256,16 @@ module.exports = function (defaultFuncs, api, ctx) {
       });
     }
 
+    if (!threadID) {
+      return callback({ error: "ThreadID is required." });
+    }
+
     if (msgType === "String") {
       msg = { body: msg };
     }
 
     const timestamp = Date.now();
-    // get full date time
     const epoch = timestamp << 22;
-    //const otid = epoch + 0; // TODO replace with randomInt(0, 2**22)
     const otid = epoch + Math.floor(Math.random() * 4194304);
 
     const form = {
@@ -271,7 +281,7 @@ module.exports = function (defaultFuncs, api, ctx) {
               send_type: 1,
               sync_group: 1,
               text:
-                msg.body != null && msg.body != undefined
+                msg.body != null && msg.body !== undefined
                   ? msg.body.toString()
                   : "",
               initiating_source: 1,
