@@ -1,27 +1,25 @@
-
 "use strict";
 
-var utils = require("../utils");
-// @NethWs3Dev
+const utils = require("../utils");
+const axios = require("axios"); // রিকোয়ার ওপরে নিয়ে আসা হলো পারফরম্যান্সের জন্য
+
 /**
  * It posts an image to a Facebook profile
- * @param Api - The API object
- * @param BotID - The ID of the bot you want to post the image to.
- * @param form - The form data that you want to send.
- * @returns The JSON.parse(Data.split("for (;;);")[1]); is returning the following:
- * {"__ar":1,"payload":null,"jsmods":{"require":[["ImageUploader","uploadPhoto",[{"__m":"__elem_0"},{"__m":"__elem_1"},{"__m":"__elem_2"},{"__m":"__
  */
 async function postImage(Api, BotID, form) {
-    var Data = await Api.httpPostFormData(`https://www.facebook.com/profile/picture/upload/?profile_id=${BotID}&photo_source=57&av=${BotID}`, form);
+    const Data = await Api.httpPostFormData(
+        `https://www.facebook.com/profile/picture/upload/?profile_id=${BotID}&photo_source=57&av=${BotID}`, 
+        form
+    );
     return JSON.parse(Data.split("for (;;);")[1]);
 }
 
 module.exports = function(defaultFuncs, api, ctx) {
-/* Changing the profile picture of the bot. */
+    /* Changing the profile picture of the bot. */
     return function changeAvt(link, caption, callback) {
-        var resolveFunc = function() {};
-        var rejectFunc = function() {};
-        var returnPromise = new Promise(function(resolve, reject) {
+        let resolveFunc = () => {};
+        let rejectFunc = () => {};
+        const returnPromise = new Promise((resolve, reject) => {
             resolveFunc = resolve;
             rejectFunc = reject;
         });
@@ -32,55 +30,60 @@ module.exports = function(defaultFuncs, api, ctx) {
                 resolveFunc(data);
             };
         }
-        try {
-            var Fetch = require('axios')
-            Fetch.get(link, { responseType: "stream" }).then(data => { 
-                postImage(api, ctx.userID, { file: data.data }).then(data => {
-                    if (data.error) throw new Error({ error: data.error, des: data.error.errorDescription });
-                    var form = {
-                        av: ctx.userID,
-                            fb_api_req_friendly_name: "ProfileCometProfilePictureSetMutation",
-                            fb_api_caller_class: "RelayModern",
-                            doc_id: "5066134240065849",
-                            variables: JSON.stringify({
-                                input: {
-                                    caption: (caption || ""),
-                                    existing_photo_id: data.payload.fbid,
-                                    expiration_time: null,
-                                    profile_id: ctx.userID,
-                                    profile_pic_method: "EXISTING",
-                                    profile_pic_source: "TIMELINE",
-                                scaled_crop_rect: {
-                                    height: 1,
-                                    width: 1,
-                                    x: 0,
-                                    y: 0
-                                },
-                                skip_cropping: true,
-                                actor_id: ctx.userID,
-                                client_mutation_id: Math.round(Math.random() * 19).toString()
-                                },
-                            isPage: false,
-                            isProfile: true,
-                            scale: 3,
-                        })
-                    };
-                    defaultFuncs
-                        .post("https://www.facebook.com/api/graphql/", ctx.jar, form)
-                        .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-                        .then(function(resData) {
-                            if (resData.error) throw resData;
-                            else return callback(null,true)
-                        })
-                        .catch(function(err) {
-                        return callback(err);
+
+        // পুরো অ্যাসিনক্রোনাস ফ্লো-কে হ্যান্ডেল করার জন্য একটি IIFE async ফাংশন
+        (async () => {
+            try {
+                // ১. ইমেজ স্ট্রিম ফিচ করা
+                const response = await axios.get(link, { responseType: "stream" });
+                
+                // ২. ফেসবুকে ইমেজ আপলোড করা
+                const uploadRes = await postImage(api, ctx.userID, { file: response.data });
+                if (uploadRes.error) {
+                    throw new utils.CustomError({ 
+                        error: uploadRes.error, 
+                        des: uploadRes.error.errorDescription 
                     });
-                })
-            })  
-        }
-        catch (e) {
-            throw e;
-        }
+                }
+
+                // ৩. গ্রাফকিউএল ফর্ম ডেটা রেডি করা
+                const form = {
+                    av: ctx.userID,
+                    fb_api_req_friendly_name: "ProfileCometProfilePictureSetMutation",
+                    fb_api_caller_class: "RelayModern",
+                    doc_id: "5066134240065849",
+                    variables: JSON.stringify({
+                        input: {
+                            caption: caption || "",
+                            existing_photo_id: uploadRes.payload.fbid,
+                            expiration_time: null,
+                            profile_id: ctx.userID,
+                            profile_pic_method: "EXISTING",
+                            profile_pic_source: "TIMELINE",
+                            scaled_crop_rect: { height: 1, width: 1, x: 0, y: 0 },
+                            skip_cropping: true,
+                            actor_id: ctx.userID,
+                            client_mutation_id: Math.round(Math.random() * 19).toString()
+                        },
+                        isPage: false,
+                        isProfile: true,
+                        scale: 3,
+                    })
+                };
+
+                // ৪. ফেসবুক মিউটেশন রিকোয়েস্ট পাঠানো
+                const resData = await defaultFuncs.post("https://www.facebook.com/api/graphql/", ctx.jar, form);
+                const checkedData = utils.parseAndCheckLogin(ctx, defaultFuncs)(resData);
+
+                if (checkedData.error) throw checkedData;
+
+                return callback(null, true);
+            } catch (err) {
+                utils.error("changeAvt", err);
+                return callback(err);
+            }
+        })();
+
         return returnPromise;
     };
 };
