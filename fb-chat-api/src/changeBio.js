@@ -1,38 +1,38 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function changeBio(bio, publish, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
+    const publishType = utils.getType(publish);
+    const bioType = utils.getType(bio);
+
+    // কলব্যাক হ্যান্ডেল করা হচ্ছে
     if (!callback) {
-      if (
-        utils.getType(publish) == "Function" ||
-        utils.getType(publish) == "AsyncFunction"
-      ) {
+      if (publishType === "Function" || publishType === "AsyncFunction") {
         callback = publish;
+        publish = false; // যেহেতু এটি আসলে কলব্যাক ছিল, তাই পাবলিশকে ডিফল্ট করা হলো
       } else {
         callback = function (err) {
-          if (err) {
-            return rejectFunc(err);
-          }
+          if (err) return rejectFunc(err);
           resolveFunc();
         };
       }
     }
 
-    if (utils.getType(publish) != "Boolean") {
+    // টাইপ ভ্যালিডেশন ও ডিফল্ট ভ্যালু সেটআপ
+    if (utils.getType(publish) !== "Boolean") {
       publish = false;
     }
 
-    if (utils.getType(bio) != "String") {
+    if (bioType !== "String") {
       bio = "";
       publish = false;
     }
@@ -40,7 +40,6 @@ module.exports = function (defaultFuncs, api, ctx) {
     const form = {
       fb_api_caller_class: "RelayModern",
       fb_api_req_friendly_name: "ProfileCometSetBioMutation",
-      // This doc_is is valid as of May 23, 2020
       doc_id: "2725043627607610",
       variables: JSON.stringify({
         input: {
@@ -63,7 +62,6 @@ module.exports = function (defaultFuncs, api, ctx) {
         if (resData.errors) {
           throw resData;
         }
-
         return callback();
       })
       .catch(function (err) {
