@@ -1,11 +1,11 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
+// সার্চ রেজাল্টের ডাটা ফরম্যাট করার হেল্পার ফাংশন
 function formatData(data) {
   return {
-    userID: utils.formatID(data.uid.toString()),
+    userID: data.uid ? utils.formatID(data.uid.toString()) : null,
     photoUrl: data.photo,
     indexRank: data.index_rank,
     name: data.text,
@@ -19,15 +19,15 @@ function formatData(data) {
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function getUserID(name, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = (err, friendList) => {
         if (err) {
           return rejectFunc(err);
         }
@@ -47,16 +47,17 @@ module.exports = function (defaultFuncs, api, ctx) {
     defaultFuncs
       .get("https://www.facebook.com/ajax/typeahead/search.php", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
+      .then(resData => {
         if (resData.error) {
           throw resData;
         }
 
-        const data = resData.payload.entries;
+        // অপশনাল চেইনিং ব্যবহার করে ক্র্যাশ সেফটি নিশ্চিত করা হলো
+        const entries = resData.payload?.entries || [];
 
-        callback(null, data.map(formatData));
+        callback(null, entries.map(formatData));
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("getUserID", err);
         return callback(err);
       });
