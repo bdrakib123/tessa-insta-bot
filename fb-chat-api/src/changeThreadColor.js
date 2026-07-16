@@ -1,36 +1,33 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function changeThreadColor(color, threadID, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
       callback = function (err) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(err);
+        if (err) return rejectFunc(err);
+        resolveFunc();
       };
     }
 
-    if (!isNaN(color)) {
-      color = color.toString();
+    // কালার ভ্যালিডেশন এবং ফরম্যাটিং (Bug Fix)
+    let validatedColor = color;
+    if (color !== null && color !== undefined) {
+      validatedColor = !isNaN(color) ? color.toString().toLowerCase() : color.toLowerCase();
     }
-    const validatedColor = color !== null ? color.toLowerCase() : color; // API only accepts lowercase letters in hex string
 
     const form = {
       dpr: 1,
       queries: JSON.stringify({
         o0: {
-          //This doc_id is valid as of January 31, 2020
           doc_id: "1727493033983591",
           query_params: {
             data: {
@@ -49,10 +46,10 @@ module.exports = function (defaultFuncs, api, ctx) {
       .post("https://www.facebook.com/api/graphqlbatch/", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
-        if (resData[resData.length - 1].error_results > 0) {
+        // এরর রেজাল্ট চেক করা হচ্ছে
+        if (resData[resData.length - 1]?.error_results > 0) {
           throw new utils.CustomError(resData[0].o0.errors);
         }
-
         return callback();
       })
       .catch(function (err) {
