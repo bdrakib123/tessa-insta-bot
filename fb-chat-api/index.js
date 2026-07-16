@@ -1,18 +1,15 @@
 "use strict";
 
-var utils = require("./utils");
-var cheerio = require("cheerio");
-var log = require("npmlog");
-/*var { getThemeColors } = require("../../func/utils/log.js");
-var logger = require("../../func/utils/log.js");
-var { cra, cv, cb, co } = getThemeColors();*/
+const utils = require("./utils");
+const cheerio = require("cheerio");
+const log = require("npmlog");
+
 log.maxRecordSize = 100;
-var checkVerified = null;
 const Boolean_Option = ['online', 'selfListen', 'listenEvents', 'updatePresence', 'forceLogin', 'autoMarkDelivery', 'autoMarkRead', 'listenTyping', 'autoReconnect', 'emitReady'];
 global.ditconmemay = false;
 
 function setOptions(globalOptions, options) {
-    Object.keys(options).map(function (key) {
+    Object.keys(options).forEach(function (key) {
         switch (Boolean_Option.includes(key)) {
             case true: {
                 globalOptions[key] = Boolean(options[key]);
@@ -44,7 +41,7 @@ function setOptions(globalOptions, options) {
                         break;
                     }
                     case 'proxy': {
-                        if (typeof options.proxy != "string") {
+                        if (typeof options.proxy !== "string") {
                             delete globalOptions.proxy;
                             utils.setProxy();
                         } else {
@@ -67,52 +64,57 @@ function setOptions(globalOptions, options) {
 function buildAPI(globalOptions, html, jar) {
     let fb_dtsg = null;
     let irisSeqID = null;
+    
     function extractFromHTML() {
         try {
             const $ = cheerio.load(html);
-            $('script').each((i, script) => {
-                if (!fb_dtsg) {
-                    const scriptText = $(script).html() || '';
-                    const patterns = [
-                        /\["DTSGInitialData",\[\],{"token":"([^"]+)"}]/,
-                        /\["DTSGInitData",\[\],{"token":"([^"]+)"/,
-                        /"token":"([^"]+)"/,
-                        /{\\"token\\":\\"([^\\]+)\\"/,
-                        /,\{"token":"([^"]+)"\},\d+\]/,
-                        /"async_get_token":"([^"]+)"/,
-                        /"dtsg":\{"token":"([^"]+)"/,
-                        /DTSGInitialData[^>]+>([^<]+)/
-                    ];
-                    for (const pattern of patterns) {
-                        const match = scriptText.match(pattern);
-                        if (match && match[1]) {
-                            try {
-                                const possibleJson = match[1].replace(/\\"/g, '"');
-                                const parsed = JSON.parse(possibleJson);
-                                fb_dtsg = parsed.token || parsed;
-                            } catch {
-                                fb_dtsg = match[1];
-                            }
-                            if (fb_dtsg) break;
+            const patterns = [
+                /\["DTSGInitialData",\[\],{"token":"([^"]+)"}]/,
+                /\["DTSGInitData",\[\],{"token":"([^"]+)"/,
+                /"token":"([^"]+)"/,
+                /{\\"token\\":\\"([^\\]+)\\"/,
+                /,\{"token":"([^"]+)"\},\d+\]/,
+                /"async_get_token":"([^"]+)"/,
+                /"dtsg":\{"token":"([^"]+)"/,
+                /DTSGInitialData[^>]+>([^<]+)/
+            ];
+
+            const scripts = $('script').get();
+            for (const script of scripts) {
+                const scriptText = $(script).html() || '';
+                for (const pattern of patterns) {
+                    const match = scriptText.match(pattern);
+                    if (match && match[1]) {
+                        fb_dtsg = match[1].includes('\\"') ? match[1].replace(/\\"/g, '"') : match[1];
+                        if (fb_dtsg.startsWith('{')) {
+                            try { fb_dtsg = JSON.parse(fb_dtsg).token || fb_dtsg; } catch(e){}
                         }
+                        break;
                     }
                 }
-            });
+                if (fb_dtsg) break;
+            }
+
             if (!fb_dtsg) {
                 const dtsgInput = $('input[name="fb_dtsg"]').val();
                 if (dtsgInput) fb_dtsg = dtsgInput;
             }
+            
             const seqMatches = html.match(/irisSeqID":"([^"]+)"/);
             if (seqMatches && seqMatches[1]) {
                 irisSeqID = seqMatches[1];
             }
-            try {
+            
+            if (!fb_dtsg) {
                 const jsonMatches = html.match(/\{"dtsg":({[^}]+})/);
                 if (jsonMatches && jsonMatches[1]) {
-                    const dtsgData = JSON.parse(jsonMatches[1]);
-                    if (dtsgData.token) fb_dtsg = dtsgData.token;
+                    try {
+                        const dtsgData = JSON.parse(jsonMatches[1]);
+                        if (dtsgData.token) fb_dtsg = dtsgData.token;
+                    } catch(e){}
                 }
-            } catch { }
+            }
+            
             if (fb_dtsg) {
                 console.log("Đã tìm thấy fb_dtsg");
             }
@@ -120,31 +122,32 @@ function buildAPI(globalOptions, html, jar) {
             console.log("Lỗi khi tìm fb_dtsg:", e);
         }
     }
+    
     extractFromHTML();
-    var userID;
-    var cookies = jar.getCookies("https://www.facebook.com");
-    var userCookie = cookies.find(cookie => cookie.cookieString().startsWith("c_user="));
-    var tiktikCookie = cookies.find(cookie => cookie.cookieString().startsWith("i_user="));
+    let userID;
+    const cookies = jar.getCookies("https://www.facebook.com");
+    const userCookie = cookies.find(cookie => cookie.cookieString().startsWith("c_user="));
+    const tiktikCookie = cookies.find(cookie => cookie.cookieString().startsWith("i_user="));
+    
     if (!userCookie && !tiktikCookie) {
         return log.error('login', "Không tìm thấy cookie cho người dùng, vui lòng kiểm tra lại thông tin đăng nhập");
     }
     if (html.includes("/checkpoint/block/?next")) {
         return log.error('login', "Appstate die, vui lòng thay cái mới!", 'error');
     }
+    
     userID = (tiktikCookie || userCookie).cookieString().split("=")[1];
-    //logger.log(`${cra(`[ CONNECT ]`)} Logged in as ${userID}`, "DATABASE");
-    try { clearInterval(checkVerified); } catch (_) { }
     const clientID = (Math.random() * 2147483648 | 0).toString(16);
     let mqttEndpoint = `wss://edge-chat.facebook.com/chat?region=prn&sid=${userID}`;
     let region = "PRN";
 
     try {
-        const endpointMatch = html.match(/"endpoint":"([^"]+)"/);
-        if (endpointMatch.input.includes("601051028565049")) {
-          console.log(`lỗi login vì dính tài khoản tự động`);
-          ditconmemay = true;
+        if (html.includes("601051028565049")) {
+            console.log(`lỗi login vì dính tài khoản tự động`);
+            global.ditconmemay = true;
         }
-        if (endpointMatch) {
+        const endpointMatch = html.match(/"endpoint":"([^"]+)"/);
+        if (endpointMatch && endpointMatch[1]) {
             mqttEndpoint = endpointMatch[1].replace(/\\\//g, '/');
             const url = new URL(mqttEndpoint);
             region = url.searchParams.get('region')?.toUpperCase() || "PRN";
@@ -152,8 +155,10 @@ function buildAPI(globalOptions, html, jar) {
     } catch (e) {
         console.log('Using default MQTT endpoint');
     }
+    
     log.info('login', 'Fix fca by DongDev x Satoru, published By Team Calyx');
-    var ctx = {
+    
+    const ctx = {
         userID: userID,
         jar: jar,
         clientID: clientID,
@@ -174,15 +179,16 @@ function buildAPI(globalOptions, html, jar) {
         wsTaskNumber: 0,
         reqCallbacks: {}
     };
-    var api = {
+    
+    const defaultFuncs = utils.makeDefaults(html, userID, ctx);
+    const api = {
         setOptions: setOptions.bind(null, globalOptions),
         getAppState: () => utils.getAppState(jar),
-        postFormData: (url, body) => utils.makeDefaults(html, userID, ctx).postFormData(url, ctx.jar, body)
+        postFormData: function (url, body) {
+            return defaultFuncs.postFormData(url, ctx.jar, body);
+        }
     };
-    var defaultFuncs = utils.makeDefaults(html, userID, ctx);
-    api.postFormData = function (url, body) {
-        return defaultFuncs.postFormData(url, ctx.jar, body);
-    };
+    
     api.getFreshDtsg = async function () {
         try {
             const res = await defaultFuncs.get('https://www.facebook.com/', jar, null, globalOptions);
@@ -195,18 +201,18 @@ function buildAPI(globalOptions, html, jar) {
                 /name="fb_dtsg" value="([^"]+)"/
             ];
 
-            $('script').each((i, script) => {
-                if (!newDtsg) {
-                    const scriptText = $(script).html() || '';
-                    for (const pattern of patterns) {
-                        const match = scriptText.match(pattern);
-                        if (match && match[1]) {
-                            newDtsg = match[1];
-                            break;
-                        }
+            const scripts = $('script').get();
+            for (const script of scripts) {
+                const scriptText = $(script).html() || '';
+                for (const pattern of patterns) {
+                    const match = scriptText.match(pattern);
+                    if (match && match[1]) {
+                        newDtsg = match[1];
+                        break;
                     }
                 }
-            });
+                if (newDtsg) break;
+            }
 
             if (!newDtsg) {
                 newDtsg = $('input[name="fb_dtsg"]').val();
@@ -218,14 +224,15 @@ function buildAPI(globalOptions, html, jar) {
             return null;
         }
     };
-    //if (noMqttData) api.htmlData = noMqttData;
-    require('fs').readdirSync(__dirname + '/src/').filter(v => v.endsWith('.js')).forEach(v => { api[v.replace('.js', '')] = require(`./src/${v}`)(utils.makeDefaults(html, userID, ctx), api, ctx); });
+    
+    require('fs').readdirSync(__dirname + '/src/')
+        .filter(v => v.endsWith('.js'))
+        .forEach(v => { 
+            api[v.replace('.js', '')] = require(`./src/${v}`)(defaultFuncs, api, ctx); 
+        });
+        
     api.listen = api.listenMqtt;
-    return {
-        ctx,
-        defaultFuncs,
-        api
-    };
+    return { ctx, defaultFuncs, api };
 }
 
 function makeLogin(jar, email, password, loginOptions, callback, prCallback) {
@@ -236,7 +243,7 @@ function makeLogin(jar, email, password, loginOptions, callback, prCallback) {
             let arr = [];
             $("#login_form input").each((i, v) => arr.push({ val: $(v).val(), name: $(v).attr("name") }));
             arr = arr.filter(v => v.val && v.val.length);
-            let form = utils.arrToForm(arr);
+            const form = utils.arrToForm(arr);
             form.lsd = utils.getFrom(html, "[\"LSD\",[],{\"token\":\"", "\"}");
             form.lgndim = Buffer.from(JSON.stringify({ w: 1440, h: 900, aw: 1440, ah: 834, c: 24 })).toString('base64');
             form.email = email;
@@ -246,11 +253,15 @@ function makeLogin(jar, email, password, loginOptions, callback, prCallback) {
             form.locale = 'en_US';
             form.timezone = '240';
             form.lgnjs = Math.floor(Date.now() / 1000);
+            
             const willBeCookies = html.split("\"_js_");
             willBeCookies.slice(1).forEach(val => {
-                const cookieData = JSON.parse("[\"" + utils.getFrom(val, "", "]") + "]");
-                jar.setCookie(utils.formatCookie(cookieData, "facebook"), "https://www.facebook.com");
+                try {
+                    const cookieData = JSON.parse("[\"" + utils.getFrom(val, "", "]") + "]");
+                    jar.setCookie(utils.formatCookie(cookieData, "facebook"), "https://www.facebook.com");
+                } catch(e){}
             });
+            
             log.info("login", "Logging in...");
             const loginRes = await utils.post(
                 "https://www.facebook.com/login/device-based/regular/login/?login_attempt=1&lwv=110",
@@ -261,41 +272,45 @@ function makeLogin(jar, email, password, loginOptions, callback, prCallback) {
             await utils.saveCookies(jar)(loginRes);
             const headers = loginRes.headers;
             if (!headers.location) throw new Error("Wrong username/password.");
+            
             if (headers.location.includes('https://www.facebook.com/checkpoint/')) {
                 log.info("login", "You have login approvals turned on.");
                 const checkpointRes = await utils.get(headers.location, jar, null, loginOptions);
                 await utils.saveCookies(jar)(checkpointRes);
                 const checkpointHtml = checkpointRes.body;
-                const $ = cheerio.load(checkpointHtml);
+                const $c = cheerio.load(checkpointHtml);
                 let checkpointForm = [];
-                $("form input").each((i, v) => checkpointForm.push({ val: $(v).val(), name: $(v).attr("name") }));
+                $c("form input").each((i, v) => checkpointForm.push({ val: $c(v).val(), name: $c(v).attr("name") }));
                 checkpointForm = checkpointForm.filter(v => v.val && v.val.length);
-                const form = utils.arrToForm(checkpointForm);
+                const form2fa = utils.arrToForm(checkpointForm);
+                
                 if (checkpointHtml.includes("checkpoint/?next")) {
                     return new Promise((resolve, reject) => {
                         const submit2FA = async (code) => {
                             try {
-                                form.approvals_code = code;
-                                form['submit[Continue]'] = $("#checkpointSubmitButton").html();
+                                form2fa.approvals_code = code;
+                                form2fa['submit[Continue]'] = $c("#checkpointSubmitButton").html();
                                 const approvalRes = await utils.post(
                                     "https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php",
                                     jar,
-                                    form,
+                                    form2fa,
                                     loginOptions
                                 );
                                 await utils.saveCookies(jar)(approvalRes);
-                                const approvalError = $("#approvals_code").parent().attr("data-xui-error");
+                                const $a = cheerio.load(approvalRes.body);
+                                const approvalError = $a("#approvals_code").parent().attr("data-xui-error");
                                 if (approvalError) throw new Error("Invalid 2FA code.");
-                                form.name_action_selected = 'dont_save';
+                                
+                                form2fa.name_action_selected = 'dont_save';
                                 const finalRes = await utils.post(
                                     "https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php",
                                     jar,
-                                    form,
+                                    form2fa,
                                     loginOptions
                                 );
                                 await utils.saveCookies(jar)(finalRes);
                                 const appState = utils.getAppState(jar);
-                                resolve(await loginHelper(appState, email, password, loginOptions, callback));
+                                resolve(await loginHelper(appState, email, password, loginOptions, callback, prCallback));
                             } catch (error) {
                                 reject(error);
                             }
@@ -307,46 +322,42 @@ function makeLogin(jar, email, password, loginOptions, callback, prCallback) {
                     });
                 }
                 if (!loginOptions.forceLogin) throw new Error("Couldn't login. Facebook might have blocked this account.");
-                form['submit[This was me]'] = checkpointHtml.includes("Suspicious Login Attempt") ? "This was me" : "This Is Okay";
-                await utils.post("https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php", jar, form, loginOptions);
-                form.name_action_selected = 'save_device';
-                const reviewRes = await utils.post("https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php", jar, form, loginOptions);
+                form2fa['submit[This was me]'] = checkpointHtml.includes("Suspicious Login Attempt") ? "This was me" : "This Is Okay";
+                await utils.post("https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php", jar, form2fa, loginOptions);
+                form2fa.name_action_selected = 'save_device';
+                await utils.post("https://www.facebook.com/checkpoint/?next=https%3A%2F%2Fwww.facebook.com%2Fhome.php", jar, form2fa, loginOptions);
                 const appState = utils.getAppState(jar);
-                return await loginHelper(appState, email, password, loginOptions, callback);
+                return await loginHelper(appState, email, password, loginOptions, callback, prCallback);
             }
             await utils.get('https://www.facebook.com/', jar, null, loginOptions);
-            return await utils.saveCookies(jar);
+            return await utils.saveCookies(jar)(loginRes);
         } catch (error) {
             callback(error);
         }
     };
 }
 
-
 function loginHelper(appState, email, password, globalOptions, callback, prCallback) {
     let mainPromise = null;
     const jar = utils.getJar();
     if (appState) {
         try {
-            appState = JSON.parse(appState);
-        } catch (e) {
-            try {
-                appState = appState;
-            } catch (e) {
-                return callback(new Error("Failed to parse appState"));
+            if (typeof appState === 'string') {
+                appState = JSON.parse(appState);
             }
+        } catch (e) {
+            return callback(new Error("Failed to parse appState"));
         }
 
         try {
             appState.forEach(c => {
                 const str = `${c.key}=${c.value}; expires=${c.expires}; domain=${c.domain}; path=${c.path};`;
-                jar.setCookie(str, "http://" + c.domain);
+                jar.setCookie(str, "https://" + c.domain);
             });
-
             mainPromise = utils.get('https://www.facebook.com/', jar, null, globalOptions, { noRef: true })
                 .then(utils.saveCookies(jar));
         } catch (e) {
-            process.exit(0);
+            return callback(new Error("Failed to load appState cookies: " + e.message));
         }
     } else {
         mainPromise = utils
@@ -365,12 +376,10 @@ function loginHelper(appState, email, password, globalOptions, callback, prCallb
         return res;
     }
 
-    let ctx, api;
     mainPromise = mainPromise
         .then(handleRedirect)
         .then(res => {
-            const mobileAgentRegex = /MPageLoadClientMetrics/gs;
-            if (!mobileAgentRegex.test(res.body)) {
+            if (!/MPageLoadClientMetrics/gs.test(res.body)) {
                 globalOptions.userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
                 return utils.get('https://www.facebook.com/', jar, null, globalOptions, { noRef: true }).then(utils.saveCookies(jar));
             }
@@ -378,33 +387,31 @@ function loginHelper(appState, email, password, globalOptions, callback, prCallb
         })
         .then(handleRedirect)
         .then(res => {
-            const html = res.body;
-            const Obj = buildAPI(globalOptions, html, jar);
-            ctx = Obj.ctx;
-            api = Obj.api;
-            return res;
+            const Obj = buildAPI(globalOptions, res.body, jar);
+            return Obj ? Obj.api : null;
         });
 
     if (globalOptions.pageID) {
         mainPromise = mainPromise
-            .then(() => utils.get(`https://www.facebook.com/${globalOptions.pageID}/messages/?section=messages&subsection=inbox`, jar, null, globalOptions))
-            .then(resData => {
+            .then((api) => utils.get(`https://www.facebook.com/${globalOptions.pageID}/messages/?section=messages&subsection=inbox`, jar, null, globalOptions).then(resData => ({api, resData})))
+            .then(({api, resData}) => {
                 let url = utils.getFrom(resData.body, 'window.location.replace("https:\\/\\/www.facebook.com\\', '");').split('\\').join('');
                 url = url.substring(0, url.length - 1);
-                return utils.get('https://www.facebook.com' + url, jar, null, globalOptions);
+                return utils.get('https://www.facebook.com' + url, jar, null, globalOptions).then(() => api);
             });
     }
 
     mainPromise
-        .then(async () => {
-            log.info('Đăng nhập thành công');
-            callback(null, api);
+        .then((api) => {
+            if(api) {
+                log.info('login', 'Đăng nhập thành công');
+                callback(null, api);
+            }
         })
         .catch(e => {
             callback(e);
         });
 }
-
 
 function login(loginData, options, callback) {
     if (utils.getType(options) === 'Function' || utils.getType(options) === 'AsyncFunction') {
@@ -412,7 +419,7 @@ function login(loginData, options, callback) {
         options = {};
     }
 
-    var globalOptions = {
+    const globalOptions = {
         selfListen: false,
         listenEvents: true,
         listenTyping: false,
@@ -427,11 +434,11 @@ function login(loginData, options, callback) {
         userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
     };
 
-    var prCallback = null;
+    let prCallback = null;
     if (utils.getType(callback) !== "Function" && utils.getType(callback) !== "AsyncFunction") {
-        var rejectFunc = null;
-        var resolveFunc = null;
-        var returnPromise = new Promise(function (resolve, reject) {
+        let rejectFunc = null;
+        let resolveFunc = null;
+        const returnPromise = new Promise(function (resolve, reject) {
             resolveFunc = resolve;
             rejectFunc = reject;
         });
@@ -451,10 +458,10 @@ function login(loginData, options, callback) {
         loginHelper(loginData.appState, loginData.email, loginData.password, globalOptions, callback, prCallback);
     } else if (loginData.appState) {
         setOptions(globalOptions, options);
-        return loginHelper(loginData.appState, loginData.email, loginData.password, globalOptions, callback, prCallback);
+        loginHelper(loginData.appState, loginData.email, loginData.password, globalOptions, callback, prCallback);
     }
-    return returnPromise;
+    
+    return prCallback ? returnPromise : null;
 }
-
 
 module.exports = login;
