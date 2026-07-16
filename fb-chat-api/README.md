@@ -1,4 +1,4 @@
-##@cexy/hoonfca
+@cexy/hoonfca
 
 A modern, fast, and actively maintained Facebook Chat API for Node.js.
 Built for Messenger bots with improved stability, performance, and compatibility.
