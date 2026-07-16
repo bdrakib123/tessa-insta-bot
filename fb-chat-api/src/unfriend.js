@@ -1,7 +1,6 @@
 "use strict";
 
 var utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function(defaultFuncs, api, ctx) {
   return function unFriend(userID, callback) {
@@ -13,16 +12,20 @@ module.exports = function(defaultFuncs, api, ctx) {
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = function (err, data) {
         if (err) {
           return rejectFunc(err);
         }
-        resolveFunc(friendList);
+        resolveFunc(data);
       };
     }
 
+    if (!userID) {
+      return callback({ error: "unFriend: userID is required." });
+    }
+
     var form = {
-      uid: userID,
+      uid: userID.toString(),
       unref: "bd_friends_tab",
       floc: "friends_tab",
       "nctr[_mod]": "pagelet_timeline_app_collection_" + ctx.userID + ":2356318349:2"
@@ -36,14 +39,17 @@ module.exports = function(defaultFuncs, api, ctx) {
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function(resData) {
+        if (!resData) {
+          throw { error: "unFriend returned empty response." };
+        }
         if (resData.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, resData);
       })
       .catch(function(err) {
-        utils.error("unfriend", err);
+        utils.error("unFriend", err);
         return callback(err);
       });
 
