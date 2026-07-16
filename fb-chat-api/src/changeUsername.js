@@ -4,21 +4,34 @@ var utils = require('../utils');
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function changeUsername(username, callback) {
-    var cb;
-    var rt = new Promise(function (resolve, reject) {
-      cb = (error, info) => info ? resolve(info) : reject(error);
+    var resolveFunc = function () {};
+    var rejectFunc = function () {};
+    var returnPromise = new Promise(function (resolve, reject) {
+      resolveFunc = resolve;
+      rejectFunc = reject;
     });
 
-    if (typeof username == 'function') {
-     var error = 'username must be a string, and not ' + utils.getType(username);
-      utils.error('changeUsername', error);
-      return username(error);
+    // কলব্যাক ডিফাইন করা না থাকলে প্রমিজ হ্যান্ডলার সেট করা হচ্ছে
+    if (typeof callback !== 'function') {
+      callback = function (err, data) {
+        if (err) {
+          return rejectFunc(err);
+        }
+        resolveFunc(data);
+      };
     }
-    if (typeof callback == 'function') cb = callback;
-    if (typeof username != 'string') {
-      var error = 'username must be a string, and not ' + utils.getType(username);
-      utils.error('changeUsername', error);
-      return cb(error);
+
+    // প্রথম প্যারামিটার হিসেবে ভুলবশত ফাংশন পাস করলে তা হ্যান্ডেল করা
+    if (typeof username === 'function') {
+      var errorMsg = 'username must be a string, and not ' + utils.getType(username);
+      utils.error('changeUsername', errorMsg);
+      return username({ error: errorMsg });
+    }
+
+    if (typeof username !== 'string') {
+      var errorMsg = 'username must be a string, and not ' + utils.getType(username);
+      utils.error('changeUsername', errorMsg);
+      return callback({ error: errorMsg });
     }
 
     var form = {
@@ -27,13 +40,13 @@ module.exports = function (defaultFuncs, api, ctx) {
       variables: JSON.stringify({
         client_mutation_id: utils.getGUID(),
         family_device_id: "device_id_fetch_datr",
-        identity_ids: [ctx.userID],
-        username,
+        identity_ids: [ctx.userID.toString()],
+        username: username,
         interface: "FB_WEB"
       }),
       server_timestamps: true,
-      doc_id: 5737739449613305
-    }
+      doc_id: "5737739449613305" // doc_id সাধারণত স্ট্রিং হিসেবে নিরাপদ
+    };
 
     defaultFuncs
       .post('https://accountscenter.facebook.com/api/graphql/', ctx.jar, form, null, null, {
@@ -42,17 +55,26 @@ module.exports = function (defaultFuncs, api, ctx) {
       })
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (res) {
-        if (res.errors) 
+        if (!res) {
+          throw { error: "changeUsername returned empty response." };
+        }
+        if (res.errors) {
           throw res;
-        else if (res.data.fxim_update_identity_username.error) 
-          throw res.data.fxim_update_identity_username.error;
-        return cb();
+        }
+        
+        // রেসপন্স ডাটার ভেতরের এরর অবজেক্ট সেফলি চেক করা
+        var updateResult = res.data && res.data.fxim_update_identity_username;
+        if (updateResult && updateResult.error) {
+          throw updateResult.error;
+        }
+        
+        return callback(null, res);
       })
       .catch(function (err) {
         utils.error('changeUsername', err);
-        return cb(err);
+        return callback(err);
       });
     
-    return rt;
-  }
-}
+    return returnPromise;
+  };
+};
