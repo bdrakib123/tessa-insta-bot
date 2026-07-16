@@ -1,13 +1,6 @@
-/**
- * @fix by NTKhang
- * update as Thursday, 10 February 2022
- * do not remove the author name to get more updates
- */
-
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 function formatData(resData) {
   return {
@@ -41,6 +34,10 @@ module.exports = function (defaultFuncs, api, ctx) {
       }
     }
 
+    if (!postID) {
+      return callback({ error: "setPostReaction: postID is required" });
+    }
+
     const map = {
       unlike: 0,
       like: 1,
@@ -52,20 +49,15 @@ module.exports = function (defaultFuncs, api, ctx) {
       angry: 8,
     };
 
-    if (utils.getType(type) !== "Number" && utils.getType(type) === "String") {
+    const originalType = type;
+    if (utils.getType(type) === "String") {
       type = map[type.toLowerCase()];
     }
 
-    if (utils.getType(type) !== "Number" && utils.getType(type) !== "String") {
-      throw {
-        error: "setPostReaction: Invalid reaction type",
-      };
-    }
-
-    if (type != 0 && !type) {
-      throw {
-        error: "setPostReaction: Invalid reaction type",
-      };
+    if (type === undefined || (utils.getType(type) !== "Number" && utils.getType(type) !== "String")) {
+      return callback({
+        error: "setPostReaction: Invalid reaction type (" + originalType + ")",
+      });
     }
 
     const form = {
@@ -93,6 +85,9 @@ module.exports = function (defaultFuncs, api, ctx) {
       .post("https://www.facebook.com/api/graphql/", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
+        if (!resData) {
+          throw { error: "setPostReaction returned empty response." };
+        }
         if (resData.errors) {
           throw resData;
         }
