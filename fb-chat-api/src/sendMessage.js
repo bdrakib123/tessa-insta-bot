@@ -1,3 +1,4 @@
+
 "use strict";
 
 var utils = require("../utils");
@@ -277,6 +278,7 @@ module.exports = function (defaultFuncs, api, ctx) {
 
   function handleMention(msg, form, callback, cb) {
     if (msg.mentions) {
+      var bodyText = msg.body ? msg.body.toString() : "";
       for (let i = 0; i < msg.mentions.length; i++) {
         const mention = msg.mentions[i];
 
@@ -285,7 +287,7 @@ module.exports = function (defaultFuncs, api, ctx) {
           return callback({ error: "Mention tags must be strings." });
         }
 
-        const offset = msg.body.indexOf(tag, mention.fromIndex || 0);
+        const offset = bodyText.indexOf(tag, mention.fromIndex || 0);
 
         if (offset < 0) {
           utils.warn(
@@ -300,7 +302,7 @@ module.exports = function (defaultFuncs, api, ctx) {
 
         const id = mention.id || 0;
         const emptyChar = '\u200E';
-        form["body"] = emptyChar + msg.body;
+        form["body"] = emptyChar + bodyText;
         form["profile_xmd[" + i + "][offset]"] = offset + 1;
         form["profile_xmd[" + i + "][length]"] = tag.length;
         form["profile_xmd[" + i + "][id]"] = id;
@@ -370,7 +372,7 @@ module.exports = function (defaultFuncs, api, ctx) {
       return callback({
         error:
           "MessageID should be of type string and not " +
-          threadIDType +
+          messageIDType +
           "."
       });
     }
@@ -384,7 +386,7 @@ module.exports = function (defaultFuncs, api, ctx) {
     );
     if (disallowedProperties.length > 0) {
       return callback({
-        error: "Dissallowed props: `" + disallowedProperties.join(", ") + "`"
+        error: "Disallowed props: `" + disallowedProperties.join(", ") + "`"
       });
     }
 
