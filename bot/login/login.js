@@ -712,6 +712,63 @@ async function startBot(loginWithEmail) {
 			global.GoatBot.fcaApi = api;
 			global.GoatBot.botID = api.getCurrentUserID();
 			log.info("LOGIN FACEBOOK", getText('login', 'loginSuccess'));
+
+			// ================= AUTO THREAD WHITELIST =================
+			try {
+				if (global.GoatBot.config.whiteListModeThread?.enable) {
+					const adminBot = (global.GoatBot.config.adminBot || []).map(String);
+
+					const listThread = await api.getThreadList(100, null, ["INBOX"]);
+					const groupThreads = listThread.filter(t => t.isGroup);
+
+					let changed = false;
+
+					for (const thread of groupThreads) {
+						try {
+							const info = await api.getThreadInfo(thread.threadID);
+
+							const hasOwner = (info.participantIDs || [])
+								.map(String)
+								.some(uid => adminBot.includes(uid));
+
+							const tid = String(thread.threadID);
+							const list = global.GoatBot.config.whiteListModeThread.whiteListThreadIds;
+
+							if (hasOwner) {
+								if (!list.includes(tid)) {
+									list.push(tid);
+									changed = true;
+									console.log(`[AUTO-WLT] Added ${tid}`);
+								}
+							}
+							else {
+								const index = list.indexOf(tid);
+								if (index !== -1 && tid !== "1531461634821854") {
+									list.splice(index, 1);
+									changed = true;
+									console.log(`[AUTO-WLT] Removed ${tid}`);
+								}
+							}
+						}
+						catch (e) {
+							console.log("[AUTO-WLT] Skip:", thread.threadID);
+						}
+					}
+
+					if (changed) {
+						writeFileSync(
+							global.client.dirConfig,
+							JSON.stringify(global.GoatBot.config, null, 2)
+						);
+						console.log("[AUTO-WLT] Config updated.");
+					}
+				}
+			}
+			catch (e) {
+				console.log("[AUTO-WLT ERROR]", e);
+			}
+			// ================= END AUTO THREAD WHITELIST =================
+
 			let hasBanned = false;
 			global.botID = api.getCurrentUserID();
 			logColor("#f5ab00", createLine("BOT INFO"));
