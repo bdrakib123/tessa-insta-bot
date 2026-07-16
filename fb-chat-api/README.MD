@@ -1,7 +1,8 @@
-@cexy/rakibfca
+🚀 @cexy/rakibfca
 
-A modern, fast, and actively maintained Facebook Chat API for Node.js.
-Built for Messenger bots with improved stability, performance, and compatibility.
+«A modern, fast, and actively maintained Facebook Chat API for Node.js.»
+
+"@cexy/rakibfca" is a powerful Facebook Chat API designed for building Messenger bots with improved performance, stability, and compatibility.
 
 ---
 
@@ -13,7 +14,7 @@ npm install @cexy/rakibfca
 
 ---
 
-🚀 Usage
+🚀 Quick Start
 
 const login = require("@cexy/rakibfca");
 
@@ -24,7 +25,7 @@ login(
   (err, api) => {
     if (err) return console.error(err);
 
-    console.log("Logged in as:", api.getCurrentUserID());
+    console.log("Successfully logged in!");
 
     api.listenMqtt((err, event) => {
       if (err) return console.error(err);
@@ -38,13 +39,14 @@ login(
 
 ✨ Features
 
-- ⚡ Fast and lightweight
-- 🔒 AppState login support
-- 💬 Messenger API support
-- 📩 MQTT listener
+- ⚡ Fast and optimized performance
+- 🔒 Secure AppState login
+- 💬 Facebook Messenger API support
+- 📩 MQTT event listener
 - 🛠️ Regular bug fixes
-- 🚀 Performance improvements
-- 📦 Easy integration with Node.js projects
+- 🚀 Better stability
+- 📦 Easy to integrate
+- ❤️ Actively maintained
 
 ---
 
@@ -55,24 +57,23 @@ login(
 
 ---
 
-📖 Installation Example
+📚 Documentation
 
-mkdir my-bot
-cd my-bot
-npm init -y
-npm install @cexy/rakibfca
+Coming soon...
 
 ---
 
 🤝 Contributing
 
-Contributions, bug reports, and feature requests are always welcome.
+Contributions, suggestions, and bug reports are always welcome.
+
+If you find any issues, feel free to open an issue or submit a pull request.
 
 ---
 
 📄 License
 
-MIT License
+This project is licensed under the MIT License.
 
 ---
 
@@ -80,4 +81,10 @@ MIT License
 
 Rakib Hasan
 
-NPM: @cexy/rakibfca
+---
+
+⭐ Support
+
+If you like this project, don't forget to ⭐ Star the repository and share it with others.
+
+Happy Coding! 🚀
