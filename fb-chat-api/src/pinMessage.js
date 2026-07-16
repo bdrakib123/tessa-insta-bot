@@ -1,21 +1,13 @@
-
 'use strict';
 
 const { generateOfflineThreadingID } = require('../utils');
 
-function isCallable(func) {
-  try {
-    Reflect.apply(func, null, []);
-    return true;
-  } catch (error) {
-    return false;
-  }
-}
-
 module.exports = function (defaultFuncs, api, ctx) {
   return function pinMessage(pinMode, messageID, threadID, callback) {
-    if (!ctx.mqttClient) {
-      throw new Error('Not connected to MQTT');
+    // কানেকশন চেক
+    if (!ctx.mqttClient || !ctx.loggedIn) {
+      const err = new Error('Not connected to MQTT or not logged in.');
+      return typeof callback === 'function' ? callback(err) : console.error(err);
     }
 
     ctx.wsReqNumber += 1;
@@ -50,10 +42,19 @@ module.exports = function (defaultFuncs, api, ctx) {
       type: 3,
     };
 
-    if (isCallable(callback)) {
+    // কলব্যাক রেজিস্টার করা
+    if (typeof callback === 'function') {
       ctx.reqCallbacks[ctx.wsReqNumber] = callback;
     }
 
-    ctx.mqttClient.publish('/ls_req', JSON.stringify(content), { qos: 1, retain: false });
+    // MQTT পাবলিশ
+    ctx.mqttClient.publish('/ls_req', JSON.stringify(content), { 
+      qos: 1, 
+      retain: false 
+    }, (err) => {
+      if (err && typeof callback === 'function') {
+        callback(err);
+      }
+    });
   };
 };
