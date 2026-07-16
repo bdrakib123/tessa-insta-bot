@@ -1,33 +1,36 @@
-
 'use strict';
 
-var utils = require('../utils.js');
-//NethWs3Dev
+const utils = require('../utils.js');
+// @NethWs3Dev
 
 module.exports = function (http, api, ctx) {
-  function formatData(res) {
-    return {
-      id: res.node.id,
-      image: res.node.image,
-      package: res.node.pack != null ? {
-        name: res.node.pack.name,
-        id: res.node.pack.id
-      } : {},
-      label: res.node.label
-    };
-  }
+  // ডাটা ফরম্যাট করার হেল্পার ফাংশন
+  const formatData = (res) => ({
+    id: res?.node?.id || null,
+    image: res?.node?.image || {},
+    package: res?.node?.pack ? {
+      name: res.node.pack.name,
+      id: res.node.pack.id
+    } : {},
+    label: res?.node?.label || ""
+  });
   
   return function searchStickers(query = '', callback) {
-    var cb;
-    var returnPromise = new Promise(function (resolve, reject) {
-      cb = function (error, data) {
-        data ? resolve(data) : reject(error);
-      }
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
+      resolveFunc = resolve;
+      rejectFunc = reject;
     });
 
-    if (typeof callback == 'function') cb = callback;
+    if (!callback) {
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
+      };
+    }
 
-    var form = {
+    const form = {
       fb_api_req_friendly_name: 'StickersFlyoutTagSelectorQuery',
       variables: JSON.stringify({
         stickerWidth: 64,
@@ -36,18 +39,21 @@ module.exports = function (http, api, ctx) {
         query
       }),
       doc_id: '4642836929159953'
-    }
+    };
+
     http
       .post('https://www.facebook.com/api/graphql/', ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, http))
-      .then(function (res) {
-        return cb(null, res.data.sticker_search.sticker_results.edges.map(formatData));
+      .then(res => {
+        // ডাটা স্ট্রাকচার সেফটি চেক
+        const edges = res?.data?.sticker_search?.sticker_results?.edges || [];
+        return callback(null, edges.map(formatData));
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error('searchStickers', err);
-        return cb(err);
+        return callback(err);
       });
-    return returnPromise;
-  }
-}
 
+    return returnPromise;
+  };
+};
