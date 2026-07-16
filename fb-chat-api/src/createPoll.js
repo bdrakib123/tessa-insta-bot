@@ -1,32 +1,33 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function createPoll(title, threadID, options, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
+    const optionsType = utils.getType(options);
+
+    // কলব্যাক ও অপশন হ্যান্ডলিং
     if (!callback) {
-      if (utils.getType(options) == "Function") {
+      if (optionsType === "Function" || optionsType === "AsyncFunction") {
         callback = options;
         options = null;
       } else {
         callback = function (err) {
-          if (err) {
-            return rejectFunc(err);
-          }
+          if (err) return rejectFunc(err);
           resolveFunc();
         };
       }
     }
+
     if (!options) {
-      options = {}; // Initial poll options are optional
+      options = {};
     }
 
     const form = {
@@ -34,31 +35,23 @@ module.exports = function (defaultFuncs, api, ctx) {
       question_text: title,
     };
 
-    // Set fields for options (and whether they are selected initially by the posting user)
-    let ind = 0;
-    for (const opt in options) {
-      // eslint-disable-next-line no-prototype-builtins
-      if (options.hasOwnProperty(opt)) {
-        form["option_text_array[" + ind + "]"] = opt;
-        form["option_is_selected_array[" + ind + "]"] = options[opt]
-          ? "1"
-          : "0";
-        ind++;
-      }
-    }
+    // Object.entries ব্যবহার করে দ্রুত এবং ক্লিন উপায়ে অপশন লোড করা হচ্ছে
+    Object.entries(options).forEach(([opt, isSelected], ind) => {
+      form[`option_text_array[${ind}]`] = opt;
+      form[`option_is_selected_array[${ind}]`] = isSelected ? "1" : "0";
+    });
 
     defaultFuncs
       .post(
         "https://www.facebook.com/messaging/group_polling/create_poll/?dpr=1",
         ctx.jar,
-        form,
+        form
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
-        if (resData.payload.status != "success") {
+        if (resData.payload?.status !== "success") {
           throw resData;
         }
-
         return callback();
       })
       .catch(function (err) {
