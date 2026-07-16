@@ -1,52 +1,49 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function changeAdminStatus(threadID, adminIDs, adminStatus, callback) {
-    if (utils.getType(threadID) !== "String") {
+    const threadIDType = utils.getType(threadID);
+    const adminIDsType = utils.getType(adminIDs);
+    const adminStatusType = utils.getType(adminStatus);
+
+    if (threadIDType !== "String") {
       throw new utils.CustomError({
         error: "changeAdminStatus: threadID must be a string",
       });
     }
 
-    if (utils.getType(adminIDs) === "String") {
+    if (adminIDsType === "String") {
       adminIDs = [adminIDs];
-    }
-
-    if (utils.getType(adminIDs) !== "Array") {
+    } else if (utils.getType(adminIDs) !== "Array") { // রি-চেক করা হচ্ছে যদি স্ট্রিং না হয়
       throw new utils.CustomError({
         error: "changeAdminStatus: adminIDs must be an array or string",
       });
     }
 
-    if (utils.getType(adminStatus) !== "Boolean") {
+    if (adminStatusType !== "Boolean") {
       throw new utils.CustomError({
-        error: "changeAdminStatus: adminStatus must be a string",
+        error: "changeAdminStatus: adminStatus must be a boolean", // বাগ ফিক্স করা হয়েছে
       });
     }
 
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
       callback = function (err) {
-        if (err) {
-          return rejectFunc(err);
-        }
+        if (err) return rejectFunc(err);
         resolveFunc();
       };
     }
 
-    if (
-      utils.getType(callback) !== "Function" &&
-      utils.getType(callback) !== "AsyncFunction"
-    ) {
+    const callbackType = utils.getType(callback);
+    if (callbackType !== "Function" && callbackType !== "AsyncFunction") {
       throw new utils.CustomError({
         error: "changeAdminStatus: callback is not a function",
       });
@@ -54,19 +51,19 @@ module.exports = function (defaultFuncs, api, ctx) {
 
     const form = {
       thread_fbid: threadID,
+      add: adminStatus,
     };
 
-    let i = 0;
-    for (const u of adminIDs) {
-      form[`admin_ids[${i++}]`] = u;
-    }
-    form["add"] = adminStatus;
+    // forEach ব্যবহার করে দ্রুত ফর্ম ডেটা রেডি করা হচ্ছে
+    adminIDs.forEach((u, i) => {
+      form[`admin_ids[${i}]`] = u;
+    });
 
     defaultFuncs
       .post(
         "https://www.facebook.com/messaging/save_admins/?dpr=1",
         ctx.jar,
-        form,
+        form
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
@@ -79,8 +76,7 @@ module.exports = function (defaultFuncs, api, ctx) {
               });
             case 1357031:
               throw new utils.CustomError({
-                error:
-                  "Cannot alter admin status: this thread is not a group chat.",
+                error: "Cannot alter admin status: this thread is not a group chat.",
                 rawResponse: resData,
               });
             default:
@@ -90,8 +86,7 @@ module.exports = function (defaultFuncs, api, ctx) {
               });
           }
         }
-
-        callback();
+        return callback();
       })
       .catch(function (err) {
         utils.error("changeAdminStatus", err);
