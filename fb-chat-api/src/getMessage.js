@@ -1,307 +1,9 @@
 "use strict";
 
-// Original
-/**
- * @author https://github.com/Schmavery/facebook-chat-api/pull/865
- */
 
 const utils = require("../utils");
-// @NethWs3Dev
 
-function formatMessage(threadID, data) {
-  switch (data.__typename) {
-    case "ThreadNameMessage":
-      return {
-        type: "event",
-        threadID: threadID,
-        messageID: data.message_id,
-        logMessageType: "log:thread-name",
-        logMessageData: {
-          name: data.thread_name,
-        },
-        logMessageBody: data.snippet,
-        timestamp: data.timestamp_precise,
-        author: data.message_sender.id,
-      };
-    case "ThreadImageMessage":
-      const metadata = data.image_with_metadata;
-      return {
-        type: "event",
-        threadID: threadID,
-        messageID: data.message_id,
-        logMessageType: "log:thread-image",
-        logMessageData: metadata
-          ? {
-              attachmentID: metadata.legacy_attachment_id,
-              width: metadata.original_dimensions.x,
-              height: metadata.original_dimensions.y,
-              url: metadata.preview.uri,
-            }
-          : {
-              attachmentID: null,
-              width: null,
-              height: null,
-              url: null,
-            },
-        logMessageBody: data.snippet,
-        timestamp: data.timestamp_precise,
-        author: data.message_sender.id,
-      };
-    case "GenericAdminTextMessage":
-      switch (data.extensible_message_admin_text_type) {
-        case "CHANGE_THREAD_THEME":
-          return {
-            type: "event",
-            threadID: threadID,
-            messageID: data.message_id,
-            logMessageType: "log:thread-color",
-            logMessageData: colors.find(
-              (color) =>
-                color.theme_color ===
-                data.extensible_message_admin_text.theme_color,
-            ) || {
-              theme_color: data.extensible_message_admin_text.theme_color,
-              theme_id: null,
-              theme_emoji: null,
-              gradient: null,
-              should_show_icon: null,
-              theme_name_with_subtitle: null,
-            },
-            logMessageBody: data.snippet,
-            timestamp: data.timestamp_precise,
-            author: data.message_sender.id,
-          };
-        case "CHANGE_THREAD_ICON":
-          const thread_icon = data.extensible_message_admin_text.thread_icon;
-          return {
-            type: "event",
-            threadID: threadID,
-            messageID: data.message_id,
-            logMessageType: "log:thread-icon",
-            logMessageData: {
-              thread_icon_url: `https://static.xx.fbcdn.net/images/emoji.php/v9/t3c/1/16/${thread_icon
-                .codePointAt(0)
-                .toString(16)}.png`,
-              thread_icon: thread_icon,
-            },
-            logMessageBody: data.snippet,
-            timestamp: data.timestamp_precise,
-            author: data.message_sender.id,
-          };
-        case "CHANGE_THREAD_NICKNAME":
-          return {
-            type: "event",
-            threadID: threadID,
-            messageID: data.message_id,
-            logMessageType: "log:user-nickname",
-            logMessageData: {
-              nickname: data.extensible_message_admin_text.nickname,
-              participant_id: data.extensible_message_admin_text.participant_id,
-            },
-            logMessageBody: data.snippet,
-            timestamp: data.timestamp_precise,
-            author: data.message_sender.id,
-          };
-        case "GROUP_POLL":
-          const question = data.extensible_message_admin_text.question;
-          return {
-            type: "event",
-            threadID: threadID,
-            messageID: data.message_id,
-            logMessageType: "log:thread-poll",
-            logMessageData: {
-              question_json: JSON.stringify({
-                id: question.id,
-                text: question.text,
-                total_count: data.extensible_message_admin_text.total_count,
-                viewer_has_voted: question.viewer_has_voted,
-                question_type: "",
-                creator_id: data.message_sender.id,
-                options: question.options.nodes.map((option) => ({
-                  id: option.id,
-                  text: option.text,
-                  total_count: option.voters.nodes.length,
-                  viewer_has_voted: option.viewer_has_voted,
-                  voters: option.voters.nodes.map((voter) => voter.id),
-                })),
-              }),
-              event_type:
-                data.extensible_message_admin_text.event_type.toLowerCase(),
-              question_id: question.id,
-            },
-            logMessageBody: data.snippet,
-            timestamp: data.timestamp_precise,
-            author: data.message_sender.id,
-          };
-        default:
-          throw new Error(
-            `Unknown admin text type: "${data.extensible_message_admin_text_type}", if this happens to you let me know when it happens. Please open an issue at https://github.com/ntkhang03/fb-chat-api/issues.`,
-          );
-      }
-    case "UserMessage":
-      return {
-        senderID: data.message_sender.id,
-        body: data.message.text,
-        threadID: threadID,
-        messageID: data.message_id,
-        reactions: data.message_reactions.map((r) => ({
-          [r.user.id]: r.reaction,
-        })),
-        attachments:
-          data.blob_attachments && data.blob_attachments.length > 0
-            ? data.blob_attachments.length.map((att) => {
-                let x;
-                try {
-                  x = utils._formatAttachment(att);
-                } catch (ex) {
-                  x = att;
-                  x.error = ex;
-                  x.type = "unknown";
-                }
-                return x;
-              })
-            : data.extensible_attachment &&
-                Object.keys(data.extensible_attachment).length > 0
-              ? [
-                  {
-                    type: "share",
-                    ID: data.extensible_attachment.legacy_attachment_id,
-                    url: data.extensible_attachment.story_attachment.url,
-
-                    title:
-                      data.extensible_attachment.story_attachment
-                        .title_with_entities.text,
-                    description:
-                      data.extensible_attachment.story_attachment.description
-                        .text,
-                    source: data.extensible_attachment.story_attachment.source,
-
-                    image: (
-                      (data.extensible_attachment.story_attachment.media || {})
-                        .image || {}
-                    ).uri,
-                    width: (
-                      (data.extensible_attachment.story_attachment.media || {})
-                        .image || {}
-                    ).width,
-                    height: (
-                      (data.extensible_attachment.story_attachment.media || {})
-                        .image || {}
-                    ).height,
-                    playable:
-                      (data.extensible_attachment.story_attachment.media || {})
-                        .is_playable || false,
-                    duration:
-                      (data.extensible_attachment.story_attachment.media || {})
-                        .playable_duration_in_ms || 0,
-
-                    subattachments: data.extensible_attachment.subattachments,
-                    properties:
-                      data.extensible_attachment.story_attachment.properties,
-                  },
-                ]
-              : [],
-        mentions: data.message.ranges.map((mention) => ({
-          [mention.entity.id]: data.message.text.substring(
-            mention.offset,
-            mention.offset + mention.length,
-          ),
-        })),
-        timestamp: data.timestamp_precise,
-      };
-    default:
-      throw new Error(
-        `Unknown message type: "${data.__typename}", if this happens to you let me know when it happens. Please open an issue at https://github.com/ntkhang03/fb-chat-api/issues.`,
-      );
-    // If this happens to you let me know when it happens
-    // Please open an issue at https://github.com/ntkhang03/fb-chat-api/issues.
-    // return Object.assign({ type: "unknown", data });
-  }
-}
-
-function parseDelta(threadID, delta) {
-  if (delta.replied_to_message) {
-    return Object.assign(
-      {
-        type: "message_reply",
-      },
-      formatMessage(threadID, delta),
-      {
-        messageReply: formatMessage(threadID, delta.replied_to_message.message),
-      },
-    );
-  } else {
-    return formatMessage(threadID, delta);
-  }
-}
-
-module.exports = function (defaultFuncs, api, ctx) {
-  return function getMessage(threadID, messageID, callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
-      resolveFunc = resolve;
-      rejectFunc = reject;
-    });
-
-    if (!callback) {
-      callback = function (err, info) {
-        if (err) return rejectFunc(err);
-        resolveFunc(info);
-      };
-    }
-
-    if (!threadID || !messageID) {
-      return callback({ error: "getMessage: need threadID and messageID" });
-    }
-
-    const form = {
-      av: ctx.globalOptions.pageID,
-      queries: JSON.stringify({
-        o0: {
-          //This doc_id is valid as of ? (prob January 18, 2020)
-          doc_id: "1768656253222505",
-          query_params: {
-            thread_and_message_id: {
-              thread_id: threadID,
-              message_id: messageID,
-            },
-          },
-        },
-      }),
-    };
-
-    defaultFuncs
-      .post("https://www.facebook.com/api/graphqlbatch/", ctx.jar, form)
-      .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then((resData) => {
-        if (resData[resData.length - 1].error_results > 0) {
-          throw resData[0].o0.errors;
-        }
-
-        if (resData[resData.length - 1].successful_results === 0) {
-          throw {
-            error: "getMessage: there was no successful_results",
-            res: resData,
-          };
-        }
-
-        const fetchData = resData[0].o0.data.message;
-        if (fetchData) {
-          callback(null, parseDelta(threadID, fetchData));
-        } else {
-          throw fetchData;
-        }
-      })
-      .catch((err) => {
-        utils.error("getMessage", err);
-        callback(err);
-      });
-
-    return returnPromise;
-  };
-};
-
+// বাগ ফিক্স: ReferenceError এড়াতে colors অ্যারেকে ফাইলের শুরুতে ডিফাইন করা হলো
 const colors = [
   {
     theme_color: "FF000000",
@@ -833,3 +535,293 @@ const colors = [
     theme_name_with_subtitle: "Transgender",
   },
 ];
+
+function formatMessage(threadID, data) {
+  switch (data.__typename) {
+    case "ThreadNameMessage":
+      return {
+        type: "event",
+        threadID: threadID,
+        messageID: data.message_id,
+        logMessageType: "log:thread-name",
+        logMessageData: {
+          name: data.thread_name,
+        },
+        logMessageBody: data.snippet,
+        timestamp: data.timestamp_precise,
+        author: data.message_sender.id,
+      };
+    case "ThreadImageMessage":
+      const metadata = data.image_with_metadata;
+      return {
+        type: "event",
+        threadID: threadID,
+        messageID: data.message_id,
+        logMessageType: "log:thread-image",
+        logMessageData: metadata
+          ? {
+              attachmentID: metadata.legacy_attachment_id,
+              width: metadata.original_dimensions.x,
+              height: metadata.original_dimensions.y,
+              url: metadata.preview.uri,
+            }
+          : {
+              attachmentID: null,
+              width: null,
+              height: null,
+              url: null,
+            },
+        logMessageBody: data.snippet,
+        timestamp: data.timestamp_precise,
+        author: data.message_sender.id,
+      };
+    case "GenericAdminTextMessage":
+      switch (data.extensible_message_admin_text_type) {
+        case "CHANGE_THREAD_THEME":
+          return {
+            type: "event",
+            threadID: threadID,
+            messageID: data.message_id,
+            logMessageType: "log:thread-color",
+            logMessageData: colors.find(
+              (color) =>
+                color.theme_color ===
+                data.extensible_message_admin_text.theme_color
+            ) || {
+              theme_color: data.extensible_message_admin_text.theme_color,
+              theme_id: null,
+              theme_emoji: null,
+              gradient: null,
+              should_show_icon: null,
+              theme_name_with_subtitle: null,
+            },
+            logMessageBody: data.snippet,
+            timestamp: data.timestamp_precise,
+            author: data.message_sender.id,
+          };
+        case "CHANGE_THREAD_ICON":
+          const thread_icon = data.extensible_message_admin_text.thread_icon;
+          return {
+            type: "event",
+            threadID: threadID,
+            messageID: data.message_id,
+            logMessageType: "log:thread-icon",
+            logMessageData: {
+              thread_icon_url: `https://static.xx.fbcdn.net/images/emoji.php/v9/t3c/1/16/${thread_icon
+                .codePointAt(0)
+                .toString(16)}.png`,
+              thread_icon: thread_icon,
+            },
+            logMessageBody: data.snippet,
+            timestamp: data.timestamp_precise,
+            author: data.message_sender.id,
+          };
+        case "CHANGE_THREAD_NICKNAME":
+          return {
+            type: "event",
+            threadID: threadID,
+            messageID: data.message_id,
+            logMessageType: "log:user-nickname",
+            logMessageData: {
+              nickname: data.extensible_message_admin_text.nickname,
+              participant_id: data.extensible_message_admin_text.participant_id,
+            },
+            logMessageBody: data.snippet,
+            timestamp: data.timestamp_precise,
+            author: data.message_sender.id,
+          };
+        case "GROUP_POLL":
+          const question = data.extensible_message_admin_text.question;
+          return {
+            type: "event",
+            threadID: threadID,
+            messageID: data.message_id,
+            logMessageType: "log:thread-poll",
+            logMessageData: {
+              question_json: JSON.stringify({
+                id: question.id,
+                text: question.text,
+                total_count: data.extensible_message_admin_text.total_count,
+                viewer_has_voted: question.viewer_has_voted,
+                question_type: "",
+                creator_id: data.message_sender.id,
+                options: question.options.nodes.map((option) => ({
+                  id: option.id,
+                  text: option.text,
+                  total_count: option.voters.nodes.length,
+                  viewer_has_voted: option.viewer_has_voted,
+                  voters: option.voters.nodes.map((voter) => voter.id),
+                })),
+              }),
+              event_type:
+                data.extensible_message_admin_text.event_type.toLowerCase(),
+              question_id: question.id,
+            },
+            logMessageBody: data.snippet,
+            timestamp: data.timestamp_precise,
+            author: data.message_sender.id,
+          };
+        default:
+          throw new Error(
+            `Unknown admin text type: "${data.extensible_message_admin_text_type}". Please open an issue.`
+          );
+      }
+    case "UserMessage":
+      return {
+        senderID: data.message_sender.id,
+        body: data.message.text,
+        threadID: threadID,
+        messageID: data.message_id,
+        reactions: data.message_reactions.map((r) => ({
+          [r.user.id]: r.reaction,
+        })),
+        attachments:
+          data.blob_attachments && data.blob_attachments.length > 0
+            ? data.blob_attachments.map((att) => { // বাগ ফিক্স: .length.map() এর বদলে সরাসরি .map() করা হয়েছে
+                let x;
+                try {
+                  x = utils._formatAttachment(att);
+                } catch (ex) {
+                  x = att;
+                  x.error = ex;
+                  x.type = "unknown";
+                }
+                return x;
+              })
+            : data.extensible_attachment &&
+                Object.keys(data.extensible_attachment).length > 0
+              ? [
+                  {
+                    type: "share",
+                    ID: data.extensible_attachment.legacy_attachment_id,
+                    url: data.extensible_attachment.story_attachment.url,
+
+                    title:
+                      data.extensible_attachment.story_attachment
+                        .title_with_entities.text,
+                    description:
+                      data.extensible_attachment.story_attachment.description
+                        .text,
+                    source: data.extensible_attachment.story_attachment.source,
+
+                    image: (
+                      (data.extensible_attachment.story_attachment.media || {})
+                        .image || {}
+                    ).uri,
+                    width: (
+                      (data.extensible_attachment.story_attachment.media || {})
+                        .image || {}
+                    ).width,
+                    height: (
+                      (data.extensible_attachment.story_attachment.media || {})
+                        .image || {}
+                    ).height,
+                    playable:
+                      (data.extensible_attachment.story_attachment.media || {})
+                        .is_playable || false,
+                    duration:
+                      (data.extensible_attachment.story_attachment.media || {})
+                        .playable_duration_in_ms || 0,
+
+                    subattachments: data.extensible_attachment.subattachments,
+                    properties:
+                      data.extensible_attachment.story_attachment.properties,
+                  },
+                ]
+              : [],
+        mentions: data.message.ranges.map((mention) => ({
+          [mention.entity.id]: data.message.text.substring(
+            mention.offset,
+            mention.offset + mention.length
+          ),
+        })),
+        timestamp: data.timestamp_precise,
+      };
+    default:
+      throw new Error(
+        `Unknown message type: "${data.__typename}". Please open an issue.`
+      );
+  }
+}
+
+function parseDelta(threadID, delta) {
+  if (delta.replied_to_message) {
+    return Object.assign(
+      {
+        type: "message_reply",
+      },
+      formatMessage(threadID, delta),
+      {
+        messageReply: formatMessage(threadID, delta.replied_to_message.message),
+      }
+    );
+  } else {
+    return formatMessage(threadID, delta);
+  }
+}
+
+module.exports = function (defaultFuncs, api, ctx) {
+  return function getMessage(threadID, messageID, callback) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
+      resolveFunc = resolve;
+      rejectFunc = reject;
+    });
+
+    if (!callback) {
+      callback = function (err, info) {
+        if (err) return rejectFunc(err);
+        resolveFunc(info);
+      };
+    }
+
+    if (!threadID || !messageID) {
+      return callback({ error: "getMessage: need threadID and messageID" });
+    }
+
+    const form = {
+      av: ctx.globalOptions.pageID,
+      queries: JSON.stringify({
+        o0: {
+          doc_id: "1768656253222505",
+          query_params: {
+            thread_and_message_id: {
+              thread_id: threadID,
+              message_id: messageID,
+            },
+          },
+        },
+      }),
+    };
+
+    defaultFuncs
+      .post("https://www.facebook.com/api/graphqlbatch/", ctx.jar, form)
+      .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
+      .then((resData) => {
+        if (resData[resData.length - 1].error_results > 0) {
+          throw resData[0].o0.errors;
+        }
+
+        if (resData[resData.length - 1].successful_results === 0) {
+          throw {
+            error: "getMessage: there was no successful_results",
+            res: resData,
+          };
+        }
+
+        const fetchData = resData[0].o0.data.message;
+        if (fetchData) {
+          return callback(null, parseDelta(threadID, fetchData));
+        } else {
+          throw fetchData;
+        }
+      })
+      .catch((err) => {
+        utils.error("getMessage", err);
+        return callback(err);
+      });
+
+    return returnPromise;
+  };
+};
