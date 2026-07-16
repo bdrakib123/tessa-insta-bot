@@ -1,23 +1,20 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function logout(callback) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
       };
     }
 
@@ -32,27 +29,32 @@ module.exports = function (defaultFuncs, api, ctx) {
         form,
       )
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        const elem = resData.jsmods.instances[0][2][0].filter(function (v) {
-          return v.value === "logout";
-        })[0];
+      .then(resData => {
+        // অপশনাল চেইনিং ব্যবহার করে ক্র্যাশ সেফটি নিশ্চিত করা হলো
+        const instances = resData?.jsmods?.instances?.[0]?.[2]?.[0] || [];
+        const elem = instances.find(v => v.value === "logout");
 
-        const html = resData.jsmods.markup.filter(function (v) {
-          return v[0] === elem.markup.__m;
-        })[0][1].__html;
+        if (!elem) throw { error: "Logout element not found in settings." };
 
-        const form = {
+        const markupList = resData?.jsmods?.markup || [];
+        const markupItem = markupList.find(v => v[0] === elem.markup.__m);
+        
+        if (!markupItem) throw { error: "Logout markup not found." };
+
+        const html = markupItem[1].__html;
+
+        const logoutForm = {
           fb_dtsg: utils.getFrom(html, '"fb_dtsg" value="', '"'),
           ref: utils.getFrom(html, '"ref" value="', '"'),
           h: utils.getFrom(html, '"h" value="', '"'),
         };
 
         return defaultFuncs
-          .post("https://www.facebook.com/logout.php", ctx.jar, form)
+          .post("https://www.facebook.com/logout.php", ctx.jar, logoutForm)
           .then(utils.saveCookies(ctx.jar));
       })
-      .then(function (res) {
-        if (!res.headers) {
+      .then(res => {
+        if (!res?.headers?.location) {
           throw { error: "An error occurred when logging out." };
         }
 
@@ -60,12 +62,12 @@ module.exports = function (defaultFuncs, api, ctx) {
           .get(res.headers.location, ctx.jar)
           .then(utils.saveCookies(ctx.jar));
       })
-      .then(function () {
+      .then(() => {
         ctx.loggedIn = false;
         utils.log("logout", "Logged out successfully.");
         callback();
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("logout", err);
         return callback(err);
       });
