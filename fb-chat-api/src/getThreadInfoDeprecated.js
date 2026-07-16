@@ -1,19 +1,19 @@
 "use strict";
 
-var utils = require("../utils");
-// @NethWs3Dev
+const utils = require("../utils");
 
-module.exports = function(defaultFuncs, api, ctx) {
+module.exports = function (defaultFuncs, api, ctx) {
   return function getThreadInfo(threadID, callback) {
-    var resolveFunc = function(){};
-    var rejectFunc = function(){};
-    var returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = (err, friendList) => {
         if (err) {
           return rejectFunc(err);
         }
@@ -21,19 +21,23 @@ module.exports = function(defaultFuncs, api, ctx) {
       };
     }
 
-    var form = {
+    const form = {
       client: "mercury"
     };
 
-    api.getUserInfo(threadID, function(err, userRes) {
+    // ইউজার নাকি পেজ/গ্রুপ থ্রেড তা যাচাই করার জন্য ইউজার ইনফো ফেচ করা হচ্ছে
+    api.getUserInfo(threadID, (err, userRes) => {
       if (err) {
         return callback(err);
       }
-      var key = Object.keys(userRes).length > 0 ? "user_ids" : "thread_fbids";
-      form["threads[" + key + "][0]"] = threadID;
+      
+      const key = Object.keys(userRes).length > 0 ? "user_ids" : "thread_fbids";
+      form[`threads[${key}][0]`] = threadID;
 
-      if (ctx.globalOptions.pageId)
-        form.request_user_id = ctx.globalOptions.pageId;
+      // টাইপো ঠিক করা হলো: pageId -> pageID
+      if (ctx.globalOptions.pageID) {
+        form.request_user_id = ctx.globalOptions.pageID;
+      }
 
       defaultFuncs
         .post(
@@ -42,39 +46,32 @@ module.exports = function(defaultFuncs, api, ctx) {
           form
         )
         .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-        .then(function(resData) {
+        .then(resData => {
           if (resData.error) {
             throw resData;
           } else if (!resData.payload) {
-            throw {
-              error: "Could not retrieve thread Info."
-            };
+            throw { error: "Could not retrieve thread Info." };
           }
-          var threadData = resData.payload.threads[0];
-          var userData = userRes[threadID];
+          
+          const threadData = resData.payload.threads?.[0];
+          const userData = userRes[threadID];
 
           if (threadData == null) {
-            throw {
-              error: "ThreadData is null"
-            };
+            throw { error: "ThreadData is null" };
           }
 
-          threadData.name =
-            userData != null && userData.name != null
-              ? userData.name
-              : threadData.name;
-          threadData.image_src =
-            userData != null && userData.thumbSrc != null
-              ? userData.thumbSrc
-              : threadData.image_src;
+          // থ্রেডের নাম ও ছবি ইউজার ডাটা অনুযায়ী আপডেট করা হচ্ছে
+          threadData.name = userData?.name ?? threadData.name;
+          threadData.image_src = userData?.thumbSrc ?? threadData.image_src;
 
           callback(null, utils.formatThread(threadData));
         })
-        .catch(function(err) {
+        .catch(err => {
           utils.error("getThreadInfo", err);
           return callback(err);
         });
     });
+
     return returnPromise;
   };
 };
