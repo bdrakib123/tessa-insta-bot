@@ -1,4 +1,4 @@
-@cexy/hoonfca
+@cexy/rakibfca
 
 A modern, fast, and actively maintained Facebook Chat API for Node.js.
 Built for Messenger bots with improved stability, performance, and compatibility.
@@ -15,7 +15,7 @@ npm install @cexy/rakibfca
 
 🚀 Usage
 
-const login = require("@cexy/hoonfca");
+const login = require("@cexy/rakibfca");
 
 login(
   {
@@ -57,8 +57,8 @@ login(
 
 📖 Installation Example
 
-mkdir goat-bot-v2
-cd goat-bot-v2
+mkdir my-bot
+cd my-bot
 npm init -y
 npm install @cexy/rakibfca
 
@@ -80,4 +80,4 @@ MIT License
 
 Rakib Hasan
 
-NPM: @cexy/hoonfca
+NPM: @cexy/rakibfca
