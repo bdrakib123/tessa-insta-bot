@@ -1,69 +1,57 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function httpPostFormData(url, form, customHeader, callback, notAPI) {
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
 
-    const returnPromise = new Promise(function (resolve, reject) {
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
-    if (
-      utils.getType(form) == "Function" ||
-      utils.getType(form) == "AsyncFunction"
-    ) {
+    // আর্গুমেন্ট শিফটিং লজিক অপ্টিমাইজেশন
+    const formType = utils.getType(form);
+    if (formType === "Function" || formType === "AsyncFunction") {
       callback = form;
       form = {};
     }
 
-    if (
-      utils.getType(customHeader) == "Function" ||
-      utils.getType(customHeader) == "AsyncFunction"
-    ) {
+    const headerType = utils.getType(customHeader);
+    if (headerType === "Function" || headerType === "AsyncFunction") {
       callback = customHeader;
       customHeader = {};
     }
 
     customHeader = customHeader || {};
 
-    if (utils.getType(callback) == "Boolean") {
+    if (utils.getType(callback) === "Boolean") {
       notAPI = callback;
       callback = null;
     }
 
-    callback =
-      callback ||
-      function (err, data) {
+    if (!callback) {
+      callback = (err, data) => {
         if (err) return rejectFunc(err);
         resolveFunc(data);
       };
-
-    if (notAPI) {
-      utils
-        .postFormData(url, ctx.jar, form, ctx.globalOptions, ctx, customHeader)
-        .then(function (resData) {
-          callback(null, resData.body.toString());
-        })
-        .catch(function (err) {
-          utils.error("httpPostFormData", err);
-          return callback(err);
-        });
-    } else {
-      defaultFuncs
-        .postFormData(url, ctx.jar, form, null, customHeader)
-        .then(function (resData) {
-          callback(null, resData.body.toString());
-        })
-        .catch(function (err) {
-          utils.error("httpPostFormData", err);
-          return callback(err);
-        });
     }
+
+    // রিকোয়েস্ট মেথড ডিসিশন (API নাকি সাধারণ POST Form Data রিকোয়েস্ট)
+    const requestPromise = notAPI
+      ? utils.postFormData(url, ctx.jar, form, ctx.globalOptions, ctx, customHeader)
+      : defaultFuncs.postFormData(url, ctx.jar, form, null, customHeader);
+
+    requestPromise
+      .then(resData => {
+        callback(null, resData.body.toString());
+      })
+      .catch(err => {
+        utils.error("httpPostFormData", err);
+        return callback(err);
+      });
 
     return returnPromise;
   };
