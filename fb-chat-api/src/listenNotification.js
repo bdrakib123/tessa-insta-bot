@@ -1,28 +1,37 @@
-'use strict';
+"use strict";
 
-var utils = require('../utils');
-//NethWs3Dev
-var EventEmitter = require('node:events');
+const utils = require("../utils");
+const EventEmitter = require("node:events");
 
+// নোটিফিকেশন ডাটা ফরম্যাট করার হেল্পার ফাংশন
 function format(res, globalCallback) {
-  var checkMinutes = (date_1, date_2) => {
-    let ms_1 = date_1.getTime();
-    let ms_2 = date_2.getTime();
+  const checkMinutes = (date_1, date_2) => {
+    const ms_1 = date_1.getTime();
+    const ms_2 = date_2.getTime();
     return Math.ceil((ms_2 - ms_1) / (60 * 1000));
-  }
+  };
 
-  for (let index of res.notifications_page.edges) {
-    if (index.node.row_type !== 'NOTIFICATION') continue;
+  const edges = res?.notifications_page?.edges || [];
 
-    var timestamp = index.node.notif.creation_time.timestamp;
-    if (checkMinutes(new Date(timestamp * 1000), new Date()) <= 1) 
+  for (const index of edges) {
+    if (index.node?.row_type !== "NOTIFICATION") continue;
+
+    const notifData = index.node.notif;
+    if (!notifData) continue;
+
+    const timestamp = notifData.creation_time?.timestamp;
+    
+    // ১ মিনিটের মধ্যে আসা নোটিফিকেশনগুলো ফিল্টার করা হচ্ছে
+    if (timestamp && checkMinutes(new Date(timestamp * 1000), new Date()) <= 1) {
       globalCallback(null, {
-        id: res.node.notif.id,
-        noti_id: res.node.notif.notif_id,
-        body: index.node.notif.body.text,
-        url: index.node.notif.url,
+        // বাগ ফিক্স: res.node এর পরিবর্তে index.node (বা notifData) ব্যবহার করা হলো যেন ক্র্যাশ না করে
+        id: notifData.id,
+        noti_id: notifData.notif_id,
+        body: notifData.body?.text || "",
+        url: notifData.url,
         timestamp: timestamp * 1000
       });
+    }
   }
 }
 
@@ -30,30 +39,30 @@ module.exports = function (defaultFuncs, api, ctx) {
   let globalCallback, interval;
 
   function MessageRepeat() {
-    interval = setInterval(function () {
+    interval = setInterval(() => {
       return defaultFuncs
-        .post('https://www.facebook.com/api/graphql/', ctx.jar, {
-          fb_api_req_friendly_name: 'CometNotificationsRootQuery',
+        .post("https://www.facebook.com/api/graphql/", ctx.jar, {
+          fb_api_req_friendly_name: "CometNotificationsRootQuery",
           doc_id: 6663491207045267,
           variables: JSON.stringify({
             count: 5,
-            environment: 'MAIN_SURFACE',
-            filter_tokens: ['Cg8CZnQPA2FsbAE='],
+            environment: "MAIN_SURFACE",
+            filter_tokens: ["Cg8CZnQPA2FsbAE="],
             scale: 1
           }),
-          server_timestamps: !0
+          server_timestamps: true
         })
         .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-        .then(function (res) {
-          if (res.error || res.errors) 
+        .then(res => {
+          if (res.error || res.errors) {
             throw res;
-
-          return format(res.data.viewer, globalCallback);
+          }
+          return format(res.data?.viewer, globalCallback);
         })
-        .catch(function (err) {
-          utils.error('listenNotification', err);
+        .catch(err => {
+          utils.error("listenNotification", err);
           clearInterval(interval);
-          interval = void 0;
+          interval = undefined;
           return globalCallback(err);
         });
     }, 60 * 1000);
@@ -62,24 +71,26 @@ module.exports = function (defaultFuncs, api, ctx) {
   return function notification(callback) {
     class MessageEmitter extends EventEmitter {
       stop() {
-        globalCallback = () => {}
+        globalCallback = () => {};
 
         if (interval) {
           clearInterval(interval);
-          interval = void 0;
+          interval = undefined;
         }
-        Message.emit('stop', new Date());
+        Message.emit("stop", new Date());
       }
     }
 
-    var Message = new MessageEmitter();
+    const Message = new MessageEmitter();
 
-    if (typeof callback == 'function')
+    if (typeof callback === "function") {
       globalCallback = callback;
-    else 
-      globalCallback = (error, message) => error ? Message.emit('error', error) : Message.emit('message', message);
+    } else {
+      globalCallback = (error, message) => 
+        error ? Message.emit("error", error) : Message.emit("message", message);
+    }
 
     MessageRepeat();
     return Message;
-  }
-}
+  };
+};
