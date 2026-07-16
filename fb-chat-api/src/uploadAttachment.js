@@ -1,3 +1,5 @@
+"use strict";
+
 const utils = require("../utils");
 // @NethWs3Dev
 
@@ -9,12 +11,9 @@ module.exports = function (defaultFuncs, api, ctx) {
     // create an array of promises
     for (let i = 0; i < attachments.length; i++) {
       if (!utils.isReadableStream(attachments[i])) {
-        throw {
-          error:
-            "Attachment should be a readable stream and not " +
-            utils.getType(attachments[i]) +
-            ".",
-        };
+        // Use a standard microtask delay or immediate callback instead of throwing synchronously
+        const errorMsg = "Attachment should be a readable stream and not " + utils.getType(attachments[i]) + ".";
+        return callback({ error: errorMsg });
       }
 
       const form = {
@@ -32,6 +31,9 @@ module.exports = function (defaultFuncs, api, ctx) {
           )
           .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
           .then(function (resData) {
+            if (!resData) {
+              throw { error: "Upload returned empty response." };
+            }
             if (resData.error) {
               throw resData;
             }
@@ -55,15 +57,6 @@ module.exports = function (defaultFuncs, api, ctx) {
   }
 
   return function uploadAttachment(attachments, callback) {
-    if (
-      !attachments &&
-      !utils.isReadableStream(attachments) &&
-      !utils.getType(attachments) === "Array" &&
-      utils.getType(attachments) === "Array" &&
-      !attachments.length
-    )
-      throw { error: "Please pass an attachment or an array of attachments." };
-
     let resolveFunc = function () {};
     let rejectFunc = function () {};
     const returnPromise = new Promise(function (resolve, reject) {
@@ -80,9 +73,20 @@ module.exports = function (defaultFuncs, api, ctx) {
       };
     }
 
-    if (utils.getType(attachments) !== "Array") attachments = [attachments];
+    // safe input checking
+    const isStream = utils.isReadableStream(attachments);
+    const isArray = utils.getType(attachments) === "Array";
 
-    upload(attachments, (err, info) => {
+    if (!attachments || (!isStream && !isArray) || (isArray && attachments.length === 0)) {
+      return callback({ error: "Please pass an attachment or an array of attachments." });
+    }
+
+    let normalizedAttachments = attachments;
+    if (!isArray) {
+      normalizedAttachments = [attachments];
+    }
+
+    upload(normalizedAttachments, (err, info) => {
       if (err) {
         return callback(err);
       }
