@@ -1,7 +1,6 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
   return function unsendMessage(messageID, callback) {
@@ -13,27 +12,34 @@ module.exports = function (defaultFuncs, api, ctx) {
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
+      callback = function (err, data) {
         if (err) {
           return rejectFunc(err);
         }
-        resolveFunc(friendList);
+        resolveFunc(data);
       };
     }
 
+    if (!messageID) {
+      return callback({ error: "unsendMessage: messageID is required." });
+    }
+
     const form = {
-      message_id: messageID,
+      message_id: messageID.toString(),
     };
 
     defaultFuncs
       .post("https://www.facebook.com/messaging/unsend_message/", ctx.jar, form)
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
       .then(function (resData) {
+        if (!resData) {
+          throw { error: "unsendMessage returned empty response." };
+        }
         if (resData.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, resData);
       })
       .catch(function (err) {
         utils.error("unsendMessage", err);
