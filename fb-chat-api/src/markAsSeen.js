@@ -1,36 +1,31 @@
 "use strict";
 
 const utils = require("../utils");
-// @NethWs3Dev
 
 module.exports = function (defaultFuncs, api, ctx) {
-  return function markAsRead(seen_timestamp, callback) {
-    if (
-      utils.getType(seen_timestamp) == "Function" ||
-      utils.getType(seen_timestamp) == "AsyncFunction"
-    ) {
+  return function markAsSeen(seen_timestamp, callback) {
+    // আর্গুমেন্ট শিফটিং: যদি প্রথম আর্গুমেন্টটি ফাংশন হয়
+    if (utils.getType(seen_timestamp) === "Function" || utils.getType(seen_timestamp) === "AsyncFunction") {
       callback = seen_timestamp;
       seen_timestamp = Date.now();
     }
 
-    let resolveFunc = function () {};
-    let rejectFunc = function () {};
-    const returnPromise = new Promise(function (resolve, reject) {
+    let resolveFunc = () => {};
+    let rejectFunc = () => {};
+    const returnPromise = new Promise((resolve, reject) => {
       resolveFunc = resolve;
       rejectFunc = reject;
     });
 
     if (!callback) {
-      callback = function (err, friendList) {
-        if (err) {
-          return rejectFunc(err);
-        }
-        resolveFunc(friendList);
+      callback = (err, data) => {
+        if (err) return rejectFunc(err);
+        resolveFunc(data);
       };
     }
 
     const form = {
-      seen_timestamp: seen_timestamp,
+      seen_timestamp: seen_timestamp || Date.now(),
     };
 
     defaultFuncs
@@ -41,16 +36,17 @@ module.exports = function (defaultFuncs, api, ctx) {
       )
       .then(utils.saveCookies(ctx.jar))
       .then(utils.parseAndCheckLogin(ctx, defaultFuncs))
-      .then(function (resData) {
-        if (resData.error) {
+      .then(resData => {
+        if (resData?.error) {
           throw resData;
         }
 
-        return callback();
+        return callback(null, true);
       })
-      .catch(function (err) {
+      .catch(err => {
         utils.error("markAsSeen", err);
-        if (utils.getType(err) == "Object" && err.error === "Not logged in.") {
+        // যদি লগইন সেশন এক্সপায়ার করে যায়
+        if (utils.getType(err) === "Object" && err?.error === "Not logged in.") {
           ctx.loggedIn = false;
         }
         return callback(err);
