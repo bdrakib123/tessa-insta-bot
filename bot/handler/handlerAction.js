@@ -85,6 +85,7 @@ module.exports = (
             case "message_reply": {
 	            onReply();
              	onChat();
+				onStart();
          	break;
          }
 
