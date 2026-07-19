@@ -6,8 +6,8 @@ const GRID_SIZE = 25;
 module.exports = {
   config: {
     name: "mines",
-    aliases: ["mine"],
-    version: "2.0",
+    aliases: [],
+    version: "2.4",
     author: "Rakib",
     role: 0,
     category: "economy",
@@ -28,6 +28,19 @@ module.exports = {
     const name = user.name || "Unknown";
     const isVIP = data.vip === true;
 
+    /* ===== DAILY RESET LOGIC (30 LIMIT) ===== */
+    const today = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Dhaka" }); // বাংলাদেশের সময় অনুযায়ী ডেট ট্র্যাকিং
+    let minesCountLog = 0;
+
+    // যদি আজকের দিনটি আগে সেভ করা দিনের সাথে মিলে, তবে আগের কাউন্ট নিবে, নাহলে নতুন দিন হিসেবে ০ হয়ে যাবে
+    if (data.minesLog && data.minesLog.date === today) {
+      minesCountLog = Number(data.minesLog.count || 0);
+    }
+
+    if (minesCountLog >= 30) {
+      return message.reply("❌ আপনি আজকে আপনার সর্বোচ্চ ৩০ বার খেলার লিমিট শেষ করে ফেলেছেন! আগামীকাল আবার খেলতে পারবেন।");
+    }
+
     /* ===== COOLDOWN ===== */
     const now = Date.now();
     if (now - (data.lastMines || 0) < 10_000)
@@ -47,6 +60,9 @@ module.exports = {
 
     if (minesCount < 1 || minesCount > 10)
       return message.reply("❌ Mines must be between 1 and 10.");
+
+    // লিমিট ১ বাড়ানো হলো
+    minesCountLog += 1;
 
     /* ===== GENERATE BOARD ===== */
     const tiles = Array(GRID_SIZE).fill("💎");
@@ -70,11 +86,17 @@ module.exports = {
     let exploded = false;
     let safeOpened = 0;
 
+    const pickOrder = Array.from({ length: GRID_SIZE }, (_, i) => i);
+    for (let i = pickOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pickOrder[i], pickOrder[j]] = [pickOrder[j], pickOrder[i]];
+    }
+
     const sent = await message.reply("💣 Mines game starting...");
-    await sleep(600);
+    await sleep(800);
 
     for (let i = 0; i < safeTarget; i++) {
-      const idx = Math.floor(Math.random() * GRID_SIZE);
+      const idx = pickOrder[i]; 
 
       if (tiles[idx] === "💣") {
         exploded = true;
@@ -82,17 +104,19 @@ module.exports = {
       }
 
       safeOpened++;
+      await sleep(400); 
+    }
 
-      api.editMessage(
+    try {
+      await api.editMessage(
         `💣 MINES GAME\n\n` +
         `👤 Player: ${name}\n` +
+        `📊 Today's Play: ${minesCountLog}/30\n` +
         `🔓 Safe tiles opened: ${safeOpened}\n` +
         `💥 Mines: ${minesCount}`,
         sent.messageID
       );
-
-      await sleep(500);
-    }
+    } catch (e) {}
 
     /* ===== MULTIPLIER ===== */
     let multiplier = 1.0;
@@ -105,13 +129,14 @@ module.exports = {
     }
 
     /* ===== RESULT ===== */
-    let profit = -bet;
+    let profit = 0n;
     let resultText = "";
 
     const minesStats = data.minesStats || { win: "0", lose: "0" };
 
     if (exploded) {
       wallet -= bet;
+      profit = -bet;
 
       minesStats.lose =
         (BigInt(minesStats.lose) + bet).toString();
@@ -125,25 +150,29 @@ module.exports = {
 
       const win = BigInt(Math.floor(rawWin));
 
-      wallet += win;
-      profit = win;
+      wallet = wallet - bet + win; 
+      profit = win - bet; 
 
       minesStats.win =
-        (BigInt(minesStats.win) + win).toString();
+        (BigInt(minesStats.win) + profit).toString();
 
       resultText =
         `🎉 SAFE CASHOUT x${multiplier}` +
         (isVIP ? "\n👑 VIP Bonus: +30%" : "");
     }
 
-    /* ===== SAVE USER ===== */
+    /* ===== SAFE SAVE USER (রিসেট প্রোটেকশন) ===== */
     await usersData.set(uid, {
       ...user,
       money: wallet.toString(),
       data: {
         ...data,
         lastMines: now,
-        minesStats
+        minesStats,
+        minesLog: {
+          date: today,
+          count: minesCountLog
+        }
       }
     });
 
@@ -151,6 +180,7 @@ module.exports = {
     let out =
       `💣 MINES RESULT\n\n` +
       `👤 Player: ${name}\n` +
+      `📊 Today's Play: ${minesCountLog}/30\n` +
       `💣 Mines: ${minesCount}\n` +
       `🔓 Safe tiles: ${safeOpened}\n\n` +
       `${resultText}\n\n` +
@@ -163,6 +193,7 @@ module.exports = {
 
     out += `🏦 New Balance: ${utils.formatMoney(wallet)}`;
 
+    await sleep(800);
     api.editMessage(out, sent.messageID);
   }
 };
