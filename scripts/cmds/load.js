@@ -4,7 +4,7 @@ module.exports = {
     aliases: ["loadcmd"],
     version: "1.0",
     author: "Rakib",
-    role: 2, // ✅ Changed role to 2
+    role: 4,
     shortDescription: "load command from url or direct code",
     longDescription: "deploy js code from public raw links or direct text reply (owner only)",
     category: "Bot account",
