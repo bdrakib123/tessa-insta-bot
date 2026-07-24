@@ -28,7 +28,7 @@ module.exports = {
     const name = user.name || "Unknown";
     const isVIP = data.vip === true;
 
-    /* ===== DAILY RESET LOGIC (30 LIMIT) ===== */
+    /* ===== DAILY RESET LOGIC (50 LIMIT) ===== */
     const today = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Dhaka" }); // বাংলাদেশের সময় অনুযায়ী ডেট ট্র্যাকিং
     let minesCountLog = 0;
 
@@ -37,8 +37,8 @@ module.exports = {
       minesCountLog = Number(data.minesLog.count || 0);
     }
 
-    if (minesCountLog >= 30) {
-      return message.reply("❌ আপনি আজকে আপনার সর্বোচ্চ ৩০ বার খেলার লিমিট শেষ করে ফেলেছেন! আগামীকাল আবার খেলতে পারবেন।");
+    if (minesCountLog >= 50) {
+      return message.reply("❌ আপনি আজকে আপনার সর্বোচ্চ ৫০ বার খেলার লিমিট শেষ করে ফেলেছেন! আগামীকাল আবার খেলতে পারবেন।");
     }
 
     /* ===== COOLDOWN ===== */
@@ -111,7 +111,7 @@ module.exports = {
       await api.editMessage(
         `💣 MINES GAME\n\n` +
         `👤 Player: ${name}\n` +
-        `📊 Today's Play: ${minesCountLog}/30\n` +
+        `📊 Today's Play: ${minesCountLog}/50\n` +
         `🔓 Safe tiles opened: ${safeOpened}\n` +
         `💥 Mines: ${minesCount}`,
         sent.messageID
@@ -180,7 +180,7 @@ module.exports = {
     let out =
       `💣 MINES RESULT\n\n` +
       `👤 Player: ${name}\n` +
-      `📊 Today's Play: ${minesCountLog}/30\n` +
+      `📊 Today's Play: ${minesCountLog}/50\n` +
       `💣 Mines: ${minesCount}\n` +
       `🔓 Safe tiles: ${safeOpened}\n\n` +
       `${resultText}\n\n` +
