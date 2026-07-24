@@ -6,68 +6,73 @@ const sharp = require("sharp");
 module.exports = {
   config: {
     name: "4k",
-    version: "1.1",
+    version: "2.5",
     author: "Rakib",
     countDown: 10,
     role: 0,
-    shortDescription: "Upscale image to 4K",
-    longDescription: "Reply to an image to upscale it",
+    shortDescription: "Pro Local Upscaler",
     category: "image",
-    guide: "{pn} (reply to an image)"
+    guide: "{pn}"
   },
 
   onStart: async function ({ message, event }) {
     const reply = event.messageReply;
+    if (!reply || !reply.attachments || reply.attachments[0].type !== "photo")
+      return message.reply("📸 দয়া করে একটি ছবিতে রিপ্লাই দিন।");
 
-    if (!reply || !reply.attachments || reply.attachments.length === 0)
-      return message.reply("📸 Reply to an image.");
-
-    const attachment = reply.attachments[0];
-
-    if (attachment.type !== "photo")
-      return message.reply("❌ Please reply to a valid image.");
+    const cacheFolder = path.join(__dirname, "cache");
+    if (!fs.existsSync(cacheFolder)) fs.mkdirSync(cacheFolder, { recursive: true });
+    const outputPath = path.join(cacheFolder, `pro_4k_${Date.now()}.jpg`);
 
     try {
-      await message.reply("⏳ বটের লোকাল সার্ভারে 4K আপস্কেল হচ্ছে, কিছুটা সময় লাগতে পারে...");
+      await message.reply("⚡ 4k প্রসেস করা হচ্ছে...");
 
-      const cacheFolder = path.join(__dirname, "cache");
-      if (!fs.existsSync(cacheFolder)) fs.mkdirSync(cacheFolder, { recursive: true });
+      const response = await axios.get(reply.attachments[0].url, { responseType: "arraybuffer" });
+      const inputBuffer = Buffer.from(response.data);
 
-      const inputPath = path.join(cacheFolder, `input_${Date.now()}.jpg`);
-      const outputPath = path.join(cacheFolder, `output_${Date.now()}.jpg`);
-
-      // ১. আসল ইমেজটি ডাউনলোড করা
-      const response = await axios({
-        method: "GET",
-        url: attachment.url,
-        responseType: "arraybuffer"
-      });
-      const inputBuffer = Buffer.from(response.data, "binary");
-
-      // ২. সরাসরি বটের সার্ভারেই শার্প দিয়ে আপস্কেল করা
       const metadata = await sharp(inputBuffer).metadata();
-      const newWidth = 3840;
-      const newHeight = Math.round((metadata.height / metadata.width) * newWidth);
+      const targetWidth = Math.max(metadata.width * 2, 3840);
+      const targetHeight = Math.round((metadata.height / metadata.width) * targetWidth);
 
-      await sharp(inputBuffer)
-        .resize(newWidth, newHeight, { kernel: sharp.kernel.lanczos3 })
-        .sharpen()
-        .modulate({ brightness: 1.02, saturation: 1.02 })
-        .toFormat("jpeg", { quality: 95 })
-        .toFile(outputPath);
+      // Advanced Multi-pass Processing Engine
+      const processedBuffer = await sharp(inputBuffer)
+        .resize(targetWidth, targetHeight, {
+          kernel: sharp.kernel.lanczos3,
+          fastShrinkOnLoad: false
+        })
+        // 1. Smart Sharpening Matrix
+        .sharpen({
+          sigma: 2.0,
+          m1: 1.5,
+          m2: 3.0
+        })
+        // 2. Color Balance & Contrast Boost
+        .modulate({
+          brightness: 1.02,
+          saturation: 1.12
+        })
+        // 3. Dynamic Range Normalization
+        .normalise()
+        // 4. Clahe (Contrast Limited Adaptive Histogram Equalization) - ছবির ডিটেলস ফুটিয়ে তোলে
+        .clahe({
+          width: 30,
+          height: 30
+        })
+        .toFormat("jpeg", { quality: 100, chromaSubsampling: '4:4:4' })
+        .toBuffer();
 
-      // ৩. ইউজারকে পাঠানো
+      fs.writeFileSync(outputPath, processedBuffer);
+
       await message.reply({
-        body: "✨ Here is your 4K image!",
+        body: "✨ Pro Enhanced 4K Output!",
         attachment: fs.createReadStream(outputPath)
       });
 
-      // ক্যাশ ফাইল ডিলিট
       if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
 
     } catch (err) {
-      console.error("Local Upscale Error:", err.message);
-      return message.reply("❌ আপস্কেল করতে ব্যর্থ হয়েছে। মনে হয় api ডাওন।");
+      console.error(err);
+      return message.reply("❌ প্রসেস করতে ব্যর্থ হয়েছে।");
     }
   }
 };
