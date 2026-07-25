@@ -64,7 +64,7 @@ module.exports = {
       fs.writeFileSync(outputPath, processedBuffer);
 
       await message.reply({
-        body: "✨ Pro Enhanced 4K Output!",
+        body: "✨Enhanced 4K Output!",
         attachment: fs.createReadStream(outputPath)
       });
 
