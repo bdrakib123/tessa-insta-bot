@@ -5,137 +5,288 @@ module.exports = {
 		author: "Rakib",
 		role: 4,
 		countDown: 5,
-		shortDescription: "২০ মিনিটে কাস্টম কমান্ডের গ্রুপ-ভিত্তিক নিখুঁত লিমিট সিস্টেম",
+		shortDescription: "২০ মিনিটে গ্রুপ-ভিত্তিক Message Limit System",
 		category: "System"
 	},
 
-	onLoad: function () {
-		// রিস্টার্ট হলে গ্লোবাল অবজেক্ট ইনিশিয়ালাইজ করা হচ্ছে
+	onLoad: async function ({ api }) {
+		// ==============================
+		// GLOBAL DATA INITIALIZE
+		// ==============================
 		if (!global.__LIMIT_DATA__) {
 			global.__LIMIT_DATA__ = {};
 		}
-		console.log(`[LIMIT] Group-wise System Initialized.`);
+
+		const DEFAULT_LIMIT = 40;
+		const LIMIT_TIME = 20 * 60 * 1000;
+
+		// আগে থেকেই Hook থাকলে আবার বসাবে না
+		if (global.__LIMIT_HOOK_INSTALLED__) {
+			console.log("[LIMIT] Hook already installed.");
+			return;
+		}
+
+		// api পাওয়া না গেলে hook install করা সম্ভব না
+		if (!api || typeof api.sendMessage !== "function") {
+			console.log("[LIMIT] ❌ api.sendMessage পাওয়া যায়নি। Hook install হয়নি.");
+			return;
+		}
+
+		const originalSendMessage = api.sendMessage.bind(api);
+
+		// Original function backup
+		global.__LIMIT_ORIGINAL_SEND_MESSAGE__ = originalSendMessage;
+
+		api.sendMessage = function (...args) {
+			/*
+				api.sendMessage(message, threadID, callback/replyID...)
+				
+				সাধারণত args[1] = threadID
+			*/
+
+			let msgThreadID = null;
+
+			if (
+				typeof args[1] === "string" ||
+				typeof args[1] === "number"
+			) {
+				msgThreadID = String(args[1]);
+			}
+			else if (args[1]?.threadID) {
+				msgThreadID = String(args[1].threadID);
+			}
+			else if (args[0]?.threadID) {
+				msgThreadID = String(args[0].threadID);
+			}
+
+			// Thread ID পাওয়া না গেলে স্বাভাবিক send
+			if (!msgThreadID) {
+				return originalSendMessage(...args);
+			}
+
+			// ==============================
+			// AUTO CREATE GROUP LIMIT
+			// ==============================
+			if (!global.__LIMIT_DATA__[msgThreadID]) {
+				global.__LIMIT_DATA__[msgThreadID] = {
+					count: 0,
+					startTime: Date.now(),
+					maxLimit: DEFAULT_LIMIT,
+					status: "on"
+				};
+
+				console.log(
+					`[LIMIT] Group ${msgThreadID} automatically enabled | Limit: ${DEFAULT_LIMIT}/20min`
+				);
+			}
+
+			const groupData = global.__LIMIT_DATA__[msgThreadID];
+
+			// ==============================
+			// LIMIT OFF
+			// ==============================
+			if (groupData.status === "off") {
+				return originalSendMessage(...args);
+			}
+
+			const currentTime = Date.now();
+
+			// ==============================
+			// 20 MINUTE RESET
+			// ==============================
+			if (
+				currentTime - groupData.startTime >= LIMIT_TIME
+			) {
+				groupData.count = 0;
+				groupData.startTime = currentTime;
+
+				console.log(
+					`[LIMIT] Group ${msgThreadID}: Counter reset.`
+				);
+			}
+
+			// ==============================
+			// LIMIT REACHED
+			// ==============================
+			if (groupData.count >= groupData.maxLimit) {
+				const remaining =
+					LIMIT_TIME -
+					(currentTime - groupData.startTime);
+
+				const minutesLeft = Math.max(
+					1,
+					Math.ceil(remaining / 60000)
+				);
+
+				console.log(
+					`[LIMIT] Group ${msgThreadID}: ` +
+					`${groupData.count}/${groupData.maxLimit} reached. ` +
+					`Silent for ~${minutesLeft} minute(s).`
+				);
+
+				// Message send করবে না
+				return;
+			}
+
+			// ==============================
+			// COUNT MESSAGE
+			// ==============================
+			groupData.count++;
+
+			console.log(
+				`[LIMIT] Group ${msgThreadID}: ` +
+				`${groupData.count}/${groupData.maxLimit}`
+			);
+
+			return originalSendMessage(...args);
+		};
+
+		global.__LIMIT_HOOK_INSTALLED__ = true;
+
+		console.log("====================================");
+		console.log("[LIMIT] ✅ Message Limit Hook Installed");
+		console.log("[LIMIT] Default Status : ON");
+		console.log("[LIMIT] Default Limit  : 40");
+		console.log("[LIMIT] Reset Time     : 20 Minutes");
+		console.log("====================================");
 	},
 
 	onStart: async function ({ api, event, args }) {
+		const threadID = String(event.threadID);
 		const action = args[0]?.toLowerCase();
-		const threadID = event.threadID; // বর্তমান গ্রুপের আইডি
 
-		// গ্রুপ ডেটা যদি আগে থেকে না থাকে, তবে তৈরি করে নেবে
+		const DEFAULT_LIMIT = 40;
+		const LIMIT_TIME = 20 * 60 * 1000;
+
+		// ==============================
+		// CREATE GROUP DATA
+		// ==============================
+		if (!global.__LIMIT_DATA__) {
+			global.__LIMIT_DATA__ = {};
+		}
+
 		if (!global.__LIMIT_DATA__[threadID]) {
 			global.__LIMIT_DATA__[threadID] = {
 				count: 0,
 				startTime: Date.now(),
-				maxLimit: 40,
+				maxLimit: DEFAULT_LIMIT,
 				status: "on"
 			};
 		}
 
 		const data = global.__LIMIT_DATA__[threadID];
 
-		// প্রথমবার কমান্ড রান হলে বা রিস্টার্টের পর প্রথম মেসেজে হুকটি সেট হবে
-		if (!global.__LIMIT_HOOK_INSTALLED__) {
-			global.__LIMIT_HOOK_INSTALLED__ = true;
-			const originalSendMessage = api.sendMessage;
+		// সময় শেষ হয়ে থাকলে এখানেও reset
+		const elapsed = Date.now() - data.startTime;
 
-			api.sendMessage = function (...args) {
-				// আপনার দেওয়া টাইপ-চেকিং কন্ডিশন অনুযায়ী threadID বের করা হচ্ছে
-				const msgThreadID = typeof args[1] === "string" 
-					? args[1] 
-					: args[1]?.threadID || args[0]?.threadID;
-
-				if (!msgThreadID) {
-					return originalSendMessage.apply(this, args);
-				}
-
-				// যদি ওই নির্দিষ্ট গ্রুপের কোনো ডেটা না থাকে, তবে তৈরি করবে
-				if (!global.__LIMIT_DATA__[msgThreadID]) {
-					global.__LIMIT_DATA__[msgThreadID] = {
-						count: 0,
-						startTime: Date.now(),
-						maxLimit: 40,
-						status: "on"
-					};
-				}
-
-				const groupData = global.__LIMIT_DATA__[msgThreadID];
-
-				// লিমিট অফ থাকলে স্বাভাবিকভাবে সব মেসেজ পাঠাবে
-				if (groupData.status === "off") {
-					return originalSendMessage.apply(this, args);
-				}
-
-				const currentTime = Date.now();
-				const twentyMinutes = 20 * 60 * 1000; // ২০ মিনিট
-
-				// ২০ মিনিট পার হলে কাউন্টার রিসেট হবে
-				if (currentTime - groupData.startTime >= twentyMinutes) {
-					groupData.startTime = currentTime;
-					groupData.count = 0;
-				}
-
-				// সেট করা লিমিট শেষ হয়ে গেলে বট চুপ থাকবে
-				if (groupData.count >= groupData.maxLimit) {
-					const timeLeft = Math.ceil((twentyMinutes - (currentTime - groupData.startTime)) / 1000 / 60);
-					console.log(`[LIMIT] Group [${msgThreadID}]: ${groupData.maxLimit}টি কমান্ডের সীমা শেষ। বট চুপ থাকবে আরও ${timeLeft} মিনিট।`);
-					return; 
-				}
-
-				groupData.count++;
-				return originalSendMessage.apply(this, args);
-			};
+		if (elapsed >= LIMIT_TIME) {
+			data.count = 0;
+			data.startTime = Date.now();
 		}
 
-		// শুধু 'limit' কমান্ড দিলে বর্তমান স্ট্যাটাস ও লিমিট দেখাবে
+		// ==============================
+		// /limit
+		// ==============================
 		if (!action) {
-			const statusDisplay = data.status === "on" ? "🟢 ON (সচল)" : "🔴 OFF (বন্ধ)";
-			const twentyMinutes = 20 * 60 * 1000;
-			const elapsed = Date.now() - data.startTime;
-			const minutesElapsed = Math.floor(elapsed / 1000 / 60);
-			
-			let currentCount = data.count;
-			if (elapsed >= twentyMinutes) {
-				currentCount = 0;
-			}
+			const currentElapsed =
+				Date.now() - data.startTime;
+
+			const remaining = Math.max(
+				0,
+				LIMIT_TIME - currentElapsed
+			);
+
+			const minutesLeft =
+				Math.ceil(remaining / 60000);
+
+			const statusDisplay =
+				data.status === "on"
+					? "🟢 ON (সচল)"
+					: "🔴 OFF (বন্ধ)";
 
 			return api.sendMessage(
-`📊 [ Group Limit System Status ]
+`📊 [ Group Message Limit ]
 
 Status: ${statusDisplay}
-Max Limit: ${data.maxLimit}টি (২০ মিনিটে)
-Triggered: ${currentCount}/${data.maxLimit}
-Time Elapsed: ${minutesElapsed} মিনিট
+Max Limit: ${data.maxLimit}টি / ২০ মিনিট
+Messages: ${data.count}/${data.maxLimit}
+Reset In: ${minutesLeft} মিনিট
 
-* লিমিট অন করতে: /limit on [সংখ্যা] (যেমন: /limit on 20)
-* শুধু অন করতে (ডিফল্ট ৪০): /limit on
-* লিমিট অফ করতে: /limit off`, 
-				threadID, event.messageID
+⚙️ Commands:
+
+/limit on
+/limit on 20
+/limit off
+/limit reset`,
+				threadID,
+				event.messageID
 			);
 		}
 
-		// লিমিট অন এবং কাস্টম সংখ্যা সেট করার কমান্ড
+		// ==============================
+		// /limit on [number]
+		// ==============================
 		if (action === "on") {
+			let customLimit = parseInt(args[1]);
+
+			if (
+				isNaN(customLimit) ||
+				customLimit <= 0
+			) {
+				customLimit = DEFAULT_LIMIT;
+			}
+
 			data.status = "on";
-			data.count = 0; 
+			data.maxLimit = customLimit;
+			data.count = 0;
 			data.startTime = Date.now();
 
-			const customLimit = parseInt(args[1]);
-			
-			if (customLimit && !isNaN(customLimit) && customLimit > 0) {
-				data.maxLimit = customLimit;
-				return api.sendMessage(`✅ এই গ্রুপের জন্য Limit System চালু করা হয়েছে! এখন থেকে ২০ মিনিটে সর্বোচ্চ ${data.maxLimit}টি উত্তর দেওয়া হবে।`, threadID, event.messageID);
-			} else {
-				data.maxLimit = 40; // কোনো সংখ্যা না দিলে বা ভুল দিলে ডিফল্ট ৪০
-				return api.sendMessage(`✅ এই গ্রুপের জন্য Limit System চালু করা হয়েছে! কোনো সংখ্যা উল্লেখ না করায় ডিফল্টভাবে ২০ মিনিটে সর্বোচ্চ ৪০টি উত্তর দেওয়া হবে।`, threadID, event.messageID);
-			}
+			return api.sendMessage(
+				`✅ Limit System ON\n\n` +
+				`📨 Limit: ${customLimit} messages\n` +
+				`⏱️ Time: 20 minutes`,
+				threadID,
+				event.messageID
+			);
 		}
 
-		// লিমিট অফ করার কমান্ড
+		// ==============================
+		// /limit off
+		// ==============================
 		if (action === "off") {
 			data.status = "off";
-			return api.sendMessage("❌ এই গ্রুপের জন্য Limit System বন্ধ করা হয়েছে! এখন বট আনলিমিটেড রিপ্লাই দেবে।", threadID, event.messageID);
+
+			return api.sendMessage(
+				"🔴 এই গ্রুপের Limit System বন্ধ করা হয়েছে।\nএখন bot unlimited message পাঠাতে পারবে।",
+				threadID,
+				event.messageID
+			);
 		}
 
-		return api.sendMessage("❌ ভুল কমান্ড! ব্যবহার করুন: /limit on [সংখ্যা], /limit off অথবা শুধু /limit", threadID, event.messageID);
+		// ==============================
+		// /limit reset
+		// ==============================
+		if (action === "reset") {
+			data.count = 0;
+			data.startTime = Date.now();
+
+			return api.sendMessage(
+				`🔄 Limit counter reset করা হয়েছে.\n\n📨 0/${data.maxLimit}`,
+				threadID,
+				event.messageID
+			);
+		}
+
+		return api.sendMessage(
+`❌ ভুল ব্যবহার।
+
+/limit
+/limit on
+/limit on 20
+/limit off
+/limit reset`,
+			threadID,
+			event.messageID
+		);
 	}
 };
