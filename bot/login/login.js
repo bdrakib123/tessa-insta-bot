@@ -1293,7 +1293,7 @@ After approval, the bot will be activated automatically.`,
 							}
 							try {
 								await stopListening();
-								await sleep(1000);
+								await sleep(restartListenMqtt.delayAfterStopListening || 2000);
 								global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
 								log.info("LISTEN_MQTT", getText('login', 'restartListenMessage2'));
 							}
