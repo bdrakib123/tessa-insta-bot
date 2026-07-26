@@ -6,8 +6,8 @@
     "i_user": "",
     "proxy": null,
     "userAgent": "Mozilla/5.0 (Linux; Android 12; M2102J20SG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/101.0.0.0 Mobile Safari/537.36",
-    "intervalGetNewCookie": 1440,
-    "notes": "time the system automatically retrieves new cookies from email/password, unit is minute, if you set null, the system will not automatically retrieve new cookies"
+    "intervalGetNewCookie": null,
+    "notes": "Automatic email/password cookie refresh disabled. Existing appState/cookies will be used."
   },
 
   "antiInbox": false,
@@ -24,7 +24,7 @@
     "100084104451188"
   ],
 
-    "devUsers": [
+  "devUsers": [
     "61581351693349",
     "61578362017875"
   ],
@@ -34,24 +34,25 @@
   ],
 
   "whiteListMode": {
-  "enable": false,
-  "whiteListIds": [],
-  "notes": "Only thread whitelist is used"
-},
-"whiteListModeThread": {
-  "enable": true,
-  "whiteListThreadIds": [
-    "1531461634821854"
-  ],
-  "notes": "Only these groups can use the bot"
-},
+    "enable": false,
+    "whiteListIds": [],
+    "notes": "Only thread whitelist is used"
+  },
+
+  "whiteListModeThread": {
+    "enable": true,
+    "whiteListThreadIds": [
+      "1531461634821854"
+    ],
+    "notes": "Only these groups can use the bot"
+  },
 
   "nickNameBot": "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀",
   "prefix": ".",
 
   "database": {
     "type": "mongodb",
-    "uriMongodb": "mongodb+srv://GoatBot:goatbot1234@goatbot.an3ugni.mongodb.net/goatbot",
+    "uriMongodb": "YOUR_MONGODB_URI",
     "autoSyncWhenStart": false,
     "autoRefreshThreadInfoFirstTime": true,
     "notes": "mongodb recommended"
@@ -109,7 +110,7 @@
 
   "autoRefreshFbstate": true,
   "autoReloginWhenChangeAccount": true,
-  "autoRestartWhenListenMqttError": true,
+  "autoRestartWhenListenMqttError": false,
 
   "restartListenMqtt": {
     "enable": true,
@@ -160,7 +161,7 @@
   },
 
   "optionsFca": {
-    "forceLogin": true,
+    "forceLogin": false,
     "listenEvents": true,
     "updatePresence": true,
     "listenTyping": true,
@@ -170,4 +171,4 @@
     "autoMarkDelivery": true,
     "autoReconnect": true
   }
-  }
+}
