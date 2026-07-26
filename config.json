@@ -52,7 +52,7 @@
 
   "database": {
     "type": "mongodb",
-    "uriMongodb": "YOUR_MONGODB_URI",
+    "uriMongodb": "mongodb+srv://GoatBot:goatbot1234@goatbot.an3ugni.mongodb.net/goatbot",
     "autoSyncWhenStart": false,
     "autoRefreshThreadInfoFirstTime": true,
     "notes": "mongodb recommended"
