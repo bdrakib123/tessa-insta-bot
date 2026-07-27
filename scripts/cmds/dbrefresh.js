@@ -1,159 +1,139 @@
 const mongoose = require("mongoose");
 
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-
 module.exports = {
 	config: {
 		name: "dbrefresh",
-		version: "2.0",
+		version: "3.4",
 		author: "Rakib",
 		countDown: 10,
 		role: 4,
 
 		description: {
-			en: "Manual refresh user or current thread"
+			en: "Fast and safe db refresh preserving message counts"
 		},
 
 		category: "system",
 
 		guide: {
 			en:
-				"{pn} user <uid> → refresh specific user\n" +
-				"{pn} user (reply) → refresh replied user\n" +
-				"{pn} thread → refresh current group\n" +
+				"{pn} → refresh current group & members\n" +
+				"{pn} <tid> → refresh specific group by Thread ID\n" +
 				"{pn} reconnect → reconnect mongodb"
 		}
 	},
 
-	onStart: async function ({
-		args,
-		message,
-		event,
-		usersData,
-		threadsData
-	}) {
-
+	onStart: async function ({ args, api, event, message, threadsData, usersData }) {
 		try {
-			const mongoUri =
-				process.env.MONGO_URI ||
-				global.GoatBot?.config?.database?.uriMongodb;
-
-			if (!mongoUri) {
-				return message.reply("❌ | MongoDB URI not found");
-			}
-
-			const type = (args[0] || "").toLowerCase();
+			const firstArg = (args[0] || "").toLowerCase();
 
 			// ================= RECONNECT =================
-			if (type === "reconnect") {
-
+			if (firstArg === "reconnect") {
 				try {
-
 					if (mongoose.connection.readyState !== 0) {
 						await mongoose.connection.close();
-						await delay(2000);
 					}
 
-					await mongoose.connect(mongoUri, {
-						maxPoolSize: 10,
-						serverSelectionTimeoutMS: 30000,
-						socketTimeoutMS: 45000
-					});
+					const mongoUri = process.env.MONGO_URI || global.GoatBot?.config?.database?.uriMongodb;
+					if (!mongoUri) {
+						return message.reply("❌ | MongoDB URI not found");
+					}
 
-					await mongoose.connection.db.admin().ping();
+					await mongoose.connect(mongoUri);
 
 					return message.reply("✅ | MongoDB reconnected successfully");
-
 				} catch (err) {
-					console.error(err);
 					return message.reply("❌ | Reconnect failed\n" + err.message);
 				}
 			}
 
-			// ================= USER REFRESH =================
-			if (type === "user") {
+			// ================= THREAD SELECTION =================
+			let targetThreadID = event.threadID;
 
-				let uid = args[1];
+			if (args[0] && !isNaN(args[0])) {
+				targetThreadID = args[0];
+			} else if (firstArg && firstArg !== "thread") {
+				return message.reply(
+					"⚠️ | Usage:\n" +
+					".dbrefresh (current group)\n" +
+					".dbrefresh <tid>\n" +
+					".dbrefresh reconnect"
+				);
+			}
 
-				// 📌 Reply support
-				if (!uid && event.messageReply) {
-					uid = event.messageReply.senderID;
+			await message.reply(`🔄 | Fetching group data for TID: ${targetThreadID} from Facebook...`);
+
+			// ১. ফেসবুক থেকে ডাটা আনা
+			const threadInfo = await api.getThreadInfo(targetThreadID);
+
+			if (!threadInfo) {
+				return message.reply(`❌ | Could not fetch group info for TID: ${targetThreadID}`);
+			}
+
+			// ২. ডাটাবেসের পুরোনো ডাটা পড়া (যাতে মেসেজ কাউন্ট বা অন্যান্য ফিল্ড ডিলিট না হয়)
+			const existingThreadData = (await threadsData.get(targetThreadID)) || {};
+			const existingMembers = existingThreadData.members || [];
+
+			// 📌 জেন্ডার কনভার্ট করার লজিক (String -> Number)
+			const getGenderNumber = (gender) => {
+				if (typeof gender === "number") return gender;
+				if (typeof gender === "string") {
+					const g = gender.toUpperCase();
+					if (g === "FEMALE") return 1;
+					if (g === "MALE") return 2;
 				}
+				return 0; // Unknown
+			};
 
-				if (!uid || isNaN(uid)) {
-					return message.reply(
-						"⚠️ | Usage:\n" +
-						".dbrefresh user <uid>\n" +
-						"or reply to a user"
-					);
-				}
+			// ৩. পুরানো মেম্বারদের মেসেজ কাউন্ট বজায় রেখে শুধু নাম ও জেন্ডার আপডেট
+			const updatedMembers = (threadInfo.userInfo || []).map(newUser => {
+				const oldMember = existingMembers.find(m => String(m.userID || m.id) === String(newUser.id)) || {};
+				return {
+					...oldMember, // আগের সব ডাটা (যেমন: count, exp ইত্যাদি) বজায় থাকবে
+					userID: String(newUser.id),
+					name: newUser.name,
+					gender: getGenderNumber(newUser.gender)
+				};
+			});
 
-				await message.reply("🔄 | Refreshing user...");
+			// ৪. গ্রুপের মূল ডাটাবেস মার্চ করে সেভ করা
+			await threadsData.set(targetThreadID, {
+				...existingThreadData, // পুরানো সব কাস্টম ফিল্ড সেফ রাখা হলো
+				threadName: threadInfo.threadName,
+				participantIDs: threadInfo.participantIDs,
+				adminIDs: threadInfo.adminIDs,
+				members: updatedMembers
+			});
 
-				try {
-
-					await usersData.refreshInfo(uid);
-
-					if (global.gc) global.gc();
-
-					return message.reply(
-						`✅ | User refreshed successfully\nUID: ${uid}`
-					);
-
-				} catch (err) {
-					console.error(err);
-					return message.reply(
-						`❌ | User refresh failed\n${err.message}`
-					);
+			// ৫. ইউজারের গ্লোবাল ডাটাবেসে মার্চ করে সেভ
+			if (threadInfo.userInfo && Array.isArray(threadInfo.userInfo)) {
+				for (const user of threadInfo.userInfo) {
+					try {
+						const existingUserData = (await usersData.get(user.id)) || {};
+						await usersData.set(user.id, {
+							...existingUserData,
+							name: user.name,
+							gender: getGenderNumber(user.gender)
+						});
+					} catch (userErr) {
+						console.error(`[ DB-REFRESH ] User update skipped for ${user.id}`);
+					}
 				}
 			}
 
-			// ================= THREAD REFRESH =================
-			if (type === "thread") {
+			if (global.gc) global.gc();
 
-				const threadID = event.threadID;
-
-				if (!threadID || isNaN(threadID)) {
-					return message.reply("❌ | Invalid thread ID");
-				}
-
-				await message.reply("🔄 | Refreshing this group...");
-
-				try {
-
-					await threadsData.refreshInfo(threadID);
-
-					if (global.gc) global.gc();
-
-					return message.reply(
-						`✅ | Thread refreshed successfully\nTID: ${threadID}`
-					);
-
-				} catch (err) {
-					console.error(err);
-					return message.reply(
-						`❌ | Thread refresh failed\n${err.message}`
-					);
-				}
-			}
-
-			// ================= INVALID =================
 			return message.reply(
-				"⚠️ | Usage:\n" +
-				".dbrefresh user <uid>\n" +
-				".dbrefresh user (reply)\n" +
-				".dbrefresh thread\n" +
-				".dbrefresh reconnect"
+				`🧹 FAST REFRESH COMPLETE\n\n` +
+				`🆔 Thread ID: ${targetThreadID}\n` +
+				`📌 Group Name: ${threadInfo.threadName || "No Name"}\n` +
+				`👥 Total Members Refreshed: ${threadInfo.participantIDs.length}\n` +
+				`🛡 Admin Count: ${threadInfo.adminIDs.length}\n\n` +
+				`✅ Refresh all user this group!`
 			);
 
-		}
-		catch (err) {
-
+		} catch (err) {
 			console.error(err);
-
-			return message.reply(
-				"❌ | Refresh failed\n\n" + err.message
-			);
+			return message.reply("❌ | Refresh failed\n\n" + err.message);
 		}
 	}
 };
