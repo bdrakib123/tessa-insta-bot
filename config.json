@@ -92,7 +92,7 @@
   },
 
   "autoRestart": {
-    "time": 432000000,
+    "time": 1200000,
     "notes": "5 days"
   },
 
