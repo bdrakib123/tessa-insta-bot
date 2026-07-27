@@ -1,1 +1,146 @@
-WwoJewoJCSJrZXkiOiAiZGJsbiIsCgkJInZhbHVlIjogIiU3QiUyMjEwMDAzNjA5Njg0MjcwOSUyMiUzQSUyMnpCejZUa3J4JTIyJTdEIiwKCQkiZG9tYWluIjogImZhY2Vib29rLmNvbSIsCgkJInBhdGgiOiAiL2xvZ2luL2RldmljZS1iYXNlZC8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIgoJfSwKCXsKCQkia2V5IjogImRhdHIiLAoJCSJ2YWx1ZSI6ICI3Q0pCYXB0d1IxdFlvRWV1T0FNN2NuYUMiLAoJCSJkb21haW4iOiAiZmFjZWJvb2suY29tIiwKCQkicGF0aCI6ICIvIiwKCQkiaG9zdE9ubHkiOiBmYWxzZSwKCQkiY3JlYXRpb24iOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIiwKCQkibGFzdEFjY2Vzc2VkIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIKCX0sCgl7CgkJImtleSI6ICJzYiIsCgkJInZhbHVlIjogIjdDSkJhckM3X1BQTS1TM2Uyb3R2MFhFaSIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIgoJfSwKCXsKCQkia2V5IjogImRwciIsCgkJInZhbHVlIjogIjEuNSIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIgoJfSwKCXsKCQkia2V5IjogInZwZCIsCgkJInZhbHVlIjogInYxJTNCOTQ3eDQ4MHgxLjUiLAoJCSJkb21haW4iOiAiZmFjZWJvb2suY29tIiwKCQkicGF0aCI6ICIvIiwKCQkiaG9zdE9ubHkiOiBmYWxzZSwKCQkiY3JlYXRpb24iOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIiwKCQkibGFzdEFjY2Vzc2VkIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIKCX0sCgl7CgkJImtleSI6ICJwc19sIiwKCQkidmFsdWUiOiAiMSIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIgoJfSwKCXsKCQkia2V5IjogInBzX24iLAoJCSJ2YWx1ZSI6ICIxIiwKCQkiZG9tYWluIjogImZhY2Vib29rLmNvbSIsCgkJInBhdGgiOiAiLyIsCgkJImhvc3RPbmx5IjogZmFsc2UsCgkJImNyZWF0aW9uIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIsCgkJImxhc3RBY2Nlc3NlZCI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiCgl9LAoJewoJCSJrZXkiOiAibG9jYWxlIiwKCQkidmFsdWUiOiAiYm5fSU4iLAoJCSJkb21haW4iOiAiZmFjZWJvb2suY29tIiwKCQkicGF0aCI6ICIvIiwKCQkiaG9zdE9ubHkiOiBmYWxzZSwKCQkiY3JlYXRpb24iOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzJaIiwKCQkibGFzdEFjY2Vzc2VkIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIKCX0sCgl7CgkJImtleSI6ICJwYXMiLAoJCSJ2YWx1ZSI6ICIxMDAwMzYwOTY4NDI3MDklM0EyVWg2RlRLWkhxIiwKCQkiZG9tYWluIjogImZhY2Vib29rLmNvbSIsCgkJInBhdGgiOiAiLyIsCgkJImhvc3RPbmx5IjogZmFsc2UsCgkJImNyZWF0aW9uIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIsCgkJImxhc3RBY2Nlc3NlZCI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiCgl9LAoJewoJCSJrZXkiOiAiY191c2VyIiwKCQkidmFsdWUiOiAiMTAwMDM2MDk2ODQyNzA5IiwKCQkiZG9tYWluIjogImZhY2Vib29rLmNvbSIsCgkJInBhdGgiOiAiLyIsCgkJImhvc3RPbmx5IjogZmFsc2UsCgkJImNyZWF0aW9uIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMyWiIsCgkJImxhc3RBY2Nlc3NlZCI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzMloiCgl9LAoJewoJCSJrZXkiOiAieHMiLAoJCSJ2YWx1ZSI6ICI4JTNBWjB3aHY2S19yYTZBb2clM0EyJTNBMTc4NTE0MzI3MyUzQS0xJTNBLTEiLAoJCSJkb21haW4iOiAiZmFjZWJvb2suY29tIiwKCQkicGF0aCI6ICIvIiwKCQkiaG9zdE9ubHkiOiBmYWxzZSwKCQkiY3JlYXRpb24iOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzNaIiwKCQkibGFzdEFjY2Vzc2VkIjogIjIwMjYtMDctMjdUMDk6MTI6NDguOTMzWiIKCX0sCgl7CgkJImtleSI6ICJmciIsCgkJInZhbHVlIjogIjFxY1ZHNElGa3R1VWUxZDVlLkFXZWJIQXRjOURJUk0tWnpUOVZMdkR6ZUNzOXN5djU0UXdyRWNvbzNxcWlqc2hLNFBmQS5CcVp1d0UuLkFBQS4wLjAuQnFaeUVMLkFXZEVSM3E1NEctTkFXUk4tT0t6bkZzZVJrTSIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzM1oiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzNaIgoJfSwKCXsKCQkia2V5IjogIndsX2NidiIsCgkJInZhbHVlIjogInYyJTNCY2xpZW50X3ZlcnNpb24lM0EzMjI5JTNCdGltZXN0YW1wJTNBMTc4NTE0MzU2MyIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzM1oiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzNaIgoJfSwKCXsKCQkia2V5IjogImZibF9zdCIsCgkJInZhbHVlIjogIjEwMTQzNTUzNCUzQlQlM0EyOTc1MjM5MiIsCgkJImRvbWFpbiI6ICJmYWNlYm9vay5jb20iLAoJCSJwYXRoIjogIi8iLAoJCSJob3N0T25seSI6IGZhbHNlLAoJCSJjcmVhdGlvbiI6ICIyMDI2LTA3LTI3VDA5OjEyOjQ4LjkzM1oiLAoJCSJsYXN0QWNjZXNzZWQiOiAiMjAyNi0wNy0yN1QwOToxMjo0OC45MzNaIgoJfQpd
+[
+	{
+		"key": "dbln",
+		"value": "%7B%22100036096842709%22%3A%22zBz6Tkrx%22%7D",
+		"domain": "facebook.com",
+		"path": "/login/device-based/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.920Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "datr",
+		"value": "7CJBaptwR1tYoEeuOAM7cnaC",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "sb",
+		"value": "7CJBarC7_PPM-S3e2otv0XEi",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "dpr",
+		"value": "1.5",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "vpd",
+		"value": "v1%3B947x480x1.5",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "ps_l",
+		"value": "1",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "ps_n",
+		"value": "1",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "locale",
+		"value": "bn_IN",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "pas",
+		"value": "100036096842709%3A2Uh6FTKZHq",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "m_pixel_ratio",
+		"value": "1.5",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "wd",
+		"value": "480x1100",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "c_user",
+		"value": "100036096842709",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "xs",
+		"value": "8%3AZ0whv6K_ra6Aog%3A2%3A1785143273%3A-1%3A-1",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "fr",
+		"value": "1qcVG4IFktuUe1d5e.AWciN0lZjYnHWt0AhirbNI6eEt_GLsXex7OSgTJ9B8uqWTd_d-8.BqZuwE..AAA.0.0.BqZx_r.AWf1P--fMvzuMq4UcInrKxr6AIk",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "fbl_st",
+		"value": "101438027%3BT%3A29752387",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	},
+	{
+		"key": "wl_cbv",
+		"value": "v2%3Bclient_version%3A3229%3Btimestamp%3A1785143275",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-07-27T09:08:45.921Z",
+		"lastAccessed": "2026-07-27T09:08:45.921Z"
+	}
+]
