@@ -1,12 +1,10 @@
 /**
- * Main entry point for Goat Bot
- * Handles web server for Render/Railway hosting and spawns bot process
- * 
- * FIXES APPLIED:
- * - Properly use Render PORT environment variable
- * - Prevent duplicate server initialization
- * - Graceful error handling for port conflicts
+ * @author NTKhang
+ * Modified & optimized by Rakib
  */
+
+process.env.NODE_ENV = "production";
+process.env.EXPRESS_NO_WARNINGS = "true";
 
 const { spawn } = require("child_process");
 const log = require("./logger/log.js");
@@ -14,121 +12,122 @@ const express = require("express");
 
 const app = express();
 
-// Render/Railway requires PORT environment variable
+// ===============================
 const PORT = process.env.PORT || 3000;
 
+let child = null;
+let restarting = false;
+let restartCount = 0;
+
+// ===============================
+// EXPRESS SERVER
+// ===============================
 app.get("/", (req, res) => {
-	res.send("NX GoatBot is running on Render Web Service!");
+	res.status(200).send("Rakib Goat Bot Running");
 });
 
 app.get("/ping", (req, res) => {
-	res.type('json').send({
-		status: "success",
-		message: "Bot is alive"
-	});
-});
-
-app.get("/health", (req, res) => {
-	res.type('json').send({
-		status: "success",
+	res.status(200).json({
+		status: "online",
 		uptime: process.uptime(),
-		timestamp: new Date().toISOString()
+		time: new Date()
 	});
 });
 
-let server = null;
-let isServerStarting = false;
+app.listen(PORT, () => {
+	log.info("WEB SERVER", `Running on port ${PORT}`);
+});
 
-function startWebServer() {
-	if (isServerStarting || server) {
-		log.warn("WEB SERVER", "Server already running or starting. Skipping duplicate initialization.");
-		return;
-	}
-
-	isServerStarting = true;
-
-	try {
-		server = app.listen(PORT, () => {
-			log.info("WEB SERVER", `Web service running on port ${PORT}`);
-			isServerStarting = false;
-		});
-
-		server.on('error', (err) => {
-			isServerStarting = false;
-			if (err.code === 'EADDRINUSE') {
-				log.err("WEB SERVER", `Port ${PORT} is already in use`);
-			} else {
-				log.err("WEB SERVER", `Server error: ${err.message}`);
-			}
-		});
-	} catch (err) {
-		isServerStarting = false;
-		log.err("WEB SERVER", `Failed to start web server: ${err.message}`);
-	}
+// ===============================
+// GLOBAL ERROR GUARD
+// ===============================
+function ignoreECONNRESET(err) {
+	return (
+		err?.code === "ECONNRESET" ||
+		String(err).includes("ECONNRESET")
+	);
 }
 
-let botProcess = null;
-let isBotStarting = false;
-
-function startProject() {
-	if (isBotStarting || botProcess) {
-		log.warn("BOT SPAWN", "Bot process already running or starting. Skipping duplicate spawn.");
+process.on("uncaughtException", err => {
+	if (ignoreECONNRESET(err)) {
+		log.warn("NETWORK", "ECONNRESET ignored");
 		return;
 	}
 
-	isBotStarting = true;
+	log.err("UNCAUGHT_EXCEPTION", err);
+});
 
-	botProcess = spawn("node", ["Goat.js"], {
+process.on("unhandledRejection", err => {
+	if (ignoreECONNRESET(err)) {
+		log.warn("NETWORK", "ECONNRESET ignored");
+		return;
+	}
+
+	log.err("UNHANDLED_REJECTION", err);
+});
+
+// ===============================
+// START BOT (IMPROVED)
+// ===============================
+function startProject() {
+	if (restarting) return;
+
+	restarting = true;
+
+	log.info("GOATBOT", "Starting Goat Bot...");
+
+	child = spawn("node", ["./Goat.js"], {
 		cwd: __dirname,
-		stdio: "inherit",
-		shell: true
+		stdio: ["inherit", "inherit", "inherit", "ipc"],
+		shell: false // FIXED (better)
 	});
 
-	isBotStarting = false;
-
-	botProcess.on("close", (code) => {
-		botProcess = null;
-		if (code === 2) {
-			log.info("BOT SPAWN", "Restarting bot...");
-			setTimeout(() => startProject(), 2000); // Delay to prevent restart loop
-		} else if (code !== 0) {
-			log.err("BOT SPAWN", `Bot exited with code ${code}`);
+	child.on("message", msg => {
+		if (msg === "heartbeat") {
+			log.info("HEARTBEAT", "Bot alive");
 		}
 	});
 
-	botProcess.on("error", (err) => {
-		botProcess = null;
-		log.err("BOT SPAWN", `Failed to spawn bot: ${err.message}`);
+	child.on("close", code => {
+		log.warn("GOATBOT", `Exited with code ${code}`);
+
+		restarting = false;
+		restartCount++;
+
+		// 🔥 Crash loop protection
+		if (restartCount > 10) {
+			log.err("GOATBOT", "Too many restarts! Stopping...");
+			process.exit(1);
+		}
+
+		setTimeout(startProject, 3000);
+	});
+
+	child.on("error", err => {
+		log.err("GOATBOT_ERROR", err);
+		restarting = false;
 	});
 }
 
-// Start both web server and bot
-startWebServer();
+// ===============================
+// SAFE SHUTDOWN (IMPROVED)
+// ===============================
+function shutdown(signal) {
+	log.warn("SYSTEM", `${signal} received, shutting down...`);
+
+	if (child) {
+		child.kill("SIGTERM");
+	}
+
+	setTimeout(() => {
+		process.exit(0);
+	}, 1000);
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+// ===============================
+// START
+// ===============================
 startProject();
-
-// Graceful shutdown
-process.on('SIGTERM', () => {
-	log.info("SHUTDOWN", "SIGTERM received. Shutting down gracefully...");
-	if (server) {
-		server.close(() => {
-			log.info("SHUTDOWN", "Web server closed");
-		});
-	}
-	if (botProcess) {
-		botProcess.kill('SIGTERM');
-	}
-	setTimeout(() => process.exit(0), 5000);
-});
-
-process.on('SIGINT', () => {
-	log.info("SHUTDOWN", "SIGINT received. Shutting down gracefully...");
-	if (server) {
-		server.close(() => {
-			log.info("SHUTDOWN", "Web server closed");
-		});
-	}
-	if (botProcess) {
-		botProcess.kill('SIGINT');
-	}
-	setTimeout(() => process.exit(0), 5000);
-});
