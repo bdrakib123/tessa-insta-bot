@@ -16,13 +16,13 @@ module.exports = {
     en: {
       helpMenu: "➜ **𝐇𝐞𝐥𝐩 𝐌𝐞𝐧𝐮**\n\n" +
                 "• 𝐞𝐜𝐨 𝐚𝐝𝐝 𝐮𝐬𝐞𝐫𝐬 <𝐚𝐦𝐨𝐮𝐧𝐭>\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 𝐮𝐬𝐞𝐫𝐬 𝐚l𝐥\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 𝐮𝐬𝐞𝐫𝐬 <𝐚𝐦𝐨𝐮𝐧𝐭>\n\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 𝐮𝐬𝐞𝐫𝐬 𝐚l𝐥\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 𝐮𝐬𝐞𝐫𝐬 <𝐚𝐦𝐨𝐮𝐧𝐭>\n\n" +
                 "• 𝐞𝐜𝐨 𝐚𝐝𝐝 <𝐚𝐦𝐨𝐮𝐧𝐭>\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 𝐚l𝐥\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 <𝐚𝐦𝐨𝐮𝐧𝐭>\n\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 𝐚l𝐥 <𝐮𝐢𝐝>\n" +
-                "• 𝐞𝐜𝐨 𝐫e𝐬𝐞𝐭 <𝐚𝐦𝐨𝐮𝐧𝐭> <𝐮𝐢𝐝>\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 𝐚l𝐥\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 <𝐚𝐦𝐨𝐮𝐧𝐭>\n\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 𝐚l𝐥 <𝐮𝐢𝐝>\n" +
+                "• 𝐞𝐜𝐨 𝐫𝐞𝐬𝐞𝐭 <𝐚𝐦𝐨𝐮𝐧𝐭> <𝐮𝐢𝐝>\n" +
                 "• 𝐞𝐜𝐨 𝐚𝐝𝐝 <𝐚𝐦𝐨𝐮𝐧𝐭> <𝐮𝐢𝐝>",
       resetUser: "✅ User (%1) balance fully reset.",
       resetAllUsers: "✅ All users balance fully reset.",
@@ -48,7 +48,7 @@ module.exports = {
     let targetUID = null;
     if (event.messageReply) {
       targetUID = event.messageReply.senderID;
-    } else if (Object.keys(event.mentions).length > 0) {
+    } else if (Object.keys(event.mentions || {}).length > 0) {
       targetUID = Object.keys(event.mentions)[0];
     }
 
@@ -67,20 +67,33 @@ module.exports = {
 
         const allUsers = await usersData.getAll();
         for (const user of allUsers) {
-          const currentUserID = user.id || user.userID;
-          if (!currentUserID) continue;
+          try {
+            const currentUserID = user.id || user.userID;
+            if (!currentUserID) continue;
 
-          let wallet = BigInt(user.money || 0);
-          let bank = BigInt(user.data?.bank || 0);
-          let loan = BigInt(user.data?.loan || 0);
+            let wallet = BigInt(user.money || 0);
+            let bank = BigInt(user.data?.bank || 0);
+            let loan = BigInt(user.data?.loan || 0);
 
-          wallet += amount;
-          if (wallet > WALLET_LIMIT) {
-            bank += (wallet - WALLET_LIMIT);
-            wallet = WALLET_LIMIT;
+            wallet += amount;
+            if (wallet > WALLET_LIMIT) {
+              bank += (wallet - WALLET_LIMIT);
+              wallet = WALLET_LIMIT;
+            }
+
+            const existingData = typeof user.data === "object" && user.data !== null ? user.data : {};
+
+            await usersData.set(currentUserID, {
+              money: wallet.toString(),
+              data: {
+                ...existingData,
+                bank: bank.toString(),
+                loan: loan.toString()
+              }
+            });
+          } catch (e) {
+            console.error(`[ECO ERROR] Failed to update user ${user.id}:`, e);
           }
-
-          await usersData.set(currentUserID, { money: wallet.toString(), data: { bank: bank.toString(), loan: loan.toString() } });
         }
         return message.reply(getLang("addedAllUsers", utils.formatMoney(amount)));
       }
@@ -95,7 +108,7 @@ module.exports = {
 
       if (!targetUID) return message.reply(getLang("invalid"));
 
-      const userData = await usersData.get(targetUID) || {};
+      const userData = (await usersData.get(targetUID)) || {};
       let wallet = BigInt(userData.money || 0);
       let bank = BigInt(userData.data?.bank || 0);
       let loan = BigInt(userData.data?.loan || 0);
@@ -106,7 +119,16 @@ module.exports = {
         wallet = WALLET_LIMIT;
       }
 
-      await usersData.set(targetUID, { money: wallet.toString(), data: { bank: bank.toString(), loan: loan.toString() } });
+      const existingData = typeof userData.data === "object" && userData.data !== null ? userData.data : {};
+
+      await usersData.set(targetUID, {
+        money: wallet.toString(),
+        data: {
+          ...existingData,
+          bank: bank.toString(),
+          loan: loan.toString()
+        }
+      });
       return message.reply(getLang("addedUser", utils.formatMoney(amount), targetUID));
     }
 
@@ -128,10 +150,23 @@ module.exports = {
         if (nextArg === "all") {
           const allUsers = await usersData.getAll();
           for (const user of allUsers) {
-            const currentUserID = user.id || user.userID;
-            if (!currentUserID) continue;
+            try {
+              const currentUserID = user.id || user.userID;
+              if (!currentUserID) continue;
 
-            await usersData.set(currentUserID, { money: "0", data: { bank: "0", loan: "0" } });
+              const existingData = typeof user.data === "object" && user.data !== null ? user.data : {};
+
+              await usersData.set(currentUserID, {
+                money: "0",
+                data: {
+                  ...existingData,
+                  bank: "0",
+                  loan: "0"
+                }
+              });
+            } catch (e) {
+              console.error(`[ECO ERROR] Failed to reset user:`, e);
+            }
           }
           return message.reply(getLang("resetAllUsers"));
         }
@@ -142,16 +177,29 @@ module.exports = {
 
         const allUsers = await usersData.getAll();
         for (const user of allUsers) {
-          const currentUserID = user.id || user.userID;
-          if (!currentUserID) continue;
+          try {
+            const currentUserID = user.id || user.userID;
+            if (!currentUserID) continue;
 
-          let wallet = BigInt(user.money || 0);
-          let bank = BigInt(user.data?.bank || 0);
-          let loan = BigInt(user.data?.loan || 0);
+            let wallet = BigInt(user.money || 0);
+            let bank = BigInt(user.data?.bank || 0);
+            let loan = BigInt(user.data?.loan || 0);
 
-          wallet = wallet > amount ? wallet - amount : 0n;
+            wallet = wallet > amount ? wallet - amount : 0n;
 
-          await usersData.set(currentUserID, { money: wallet.toString(), data: { bank: bank.toString(), loan: loan.toString() } });
+            const existingData = typeof user.data === "object" && user.data !== null ? user.data : {};
+
+            await usersData.set(currentUserID, {
+              money: wallet.toString(),
+              data: {
+                ...existingData,
+                bank: bank.toString(),
+                loan: loan.toString()
+              }
+            });
+          } catch (e) {
+            console.error(`[ECO ERROR] Failed to deduct user:`, e);
+          }
         }
         return message.reply(getLang("deductedAllUsers", utils.formatMoney(amount)));
       }
@@ -164,7 +212,17 @@ module.exports = {
 
         if (!targetUID) return message.reply(getLang("invalid"));
 
-        await usersData.set(targetUID, { money: "0", data: { bank: "0", loan: "0" } });
+        const userData = (await usersData.get(targetUID)) || {};
+        const existingData = typeof userData.data === "object" && userData.data !== null ? userData.data : {};
+
+        await usersData.set(targetUID, {
+          money: "0",
+          data: {
+            ...existingData,
+            bank: "0",
+            loan: "0"
+          }
+        });
         return message.reply(getLang("resetUser", targetUID));
       }
 
@@ -178,14 +236,23 @@ module.exports = {
 
       if (!targetUID) return message.reply(getLang("invalid"));
 
-      const userData = await usersData.get(targetUID) || {};
+      const userData = (await usersData.get(targetUID)) || {};
       let wallet = BigInt(userData.money || 0);
       let bank = BigInt(userData.data?.bank || 0);
       let loan = BigInt(userData.data?.loan || 0);
 
       wallet = wallet > amount ? wallet - amount : 0n;
 
-      await usersData.set(targetUID, { money: wallet.toString(), data: { bank: bank.toString(), loan: loan.toString() } });
+      const existingData = typeof userData.data === "object" && userData.data !== null ? userData.data : {};
+
+      await usersData.set(targetUID, {
+        money: wallet.toString(),
+        data: {
+          ...existingData,
+          bank: bank.toString(),
+          loan: loan.toString()
+        }
+      });
       return message.reply(getLang("deductedUser", utils.formatMoney(amount), targetUID));
     }
 
