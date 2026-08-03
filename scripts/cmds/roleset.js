@@ -1,0 +1,69 @@
+const fs = require("fs");
+const path = require("path");
+
+module.exports = {
+	config: {
+		name: "roleset",
+		version: "1.0",
+		author: "Rakib",
+		countDown: 5,
+		role: 4,
+		shortDescription: {
+			en: "Change command role"
+		},
+		longDescription: {
+			en: "Change role of any command"
+		},
+		category: "owner",
+		guide: {
+			en: "{pn} <0|1|2|3|4> <command>"
+		}
+	},
+
+	onStart: async function ({ message, args }) {
+		if (args.length < 2)
+			return message.reply("Usage:\nroleset <0|1|2|3|4> <command>");
+
+		const role = Number(args[0]);
+
+		if (isNaN(role) || role < 0 || role > 4)
+			return message.reply("Role must be between 0 and 4.");
+
+		const commandName = args[1];
+		const filePath = path.join(__dirname, `${commandName}.js`);
+
+		if (!fs.existsSync(filePath))
+			return message.reply(`Command "${commandName}" not found.`);
+
+		let code = fs.readFileSync(filePath, "utf8");
+
+		const roleRegex = /(role\s*:\s*)(\d+)/;
+
+		if (!roleRegex.test(code))
+			return message.reply("This command has no 'role' property.");
+
+		code = code.replace(roleRegex, `$1${role}`);
+
+		fs.writeFileSync(filePath, code);
+
+		// Reload command
+		try {
+			delete require.cache[require.resolve(filePath)];
+
+			global.GoatBot.commands.delete(commandName);
+
+			const cmd = require(filePath);
+
+			global.GoatBot.commands.set(cmd.config.name, cmd);
+
+			return message.reply(
+				`✅ Successfully updated "${commandName}"\nRole: ${role}`
+			);
+		}
+		catch (e) {
+			return message.reply(
+				`Role updated to ${role}, but failed to reload.\nRestart the bot.\n\n${e.message}`
+			);
+		}
+	}
+};
