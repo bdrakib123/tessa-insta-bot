@@ -3,7 +3,7 @@ module.exports = {
 		name: "off",
 		version: "1.0",
 		author: "Rakib",
-		role: 1, // প্রয়োজনে ১/২/৪ করে নিতে পারেন
+		role: 1,
 		countDown: 5,
 		shortDescription: "নির্দিষ্ট সময়ের জন্য বটকে ঘুম পাড়ানোর সিস্টেম",
 		category: "System"
