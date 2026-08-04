@@ -435,7 +435,7 @@ module.exports = {
         api.unsendMessage(messageIDToEdit);
         
         api.sendMessage({
-          body: `🚀 **Tessa Bot System**\n\n⏱️ **Uptime:** ${uptimeBot}\n⚡ **Latency:** ${latency}ms\n🖥️ **Server:** ${host}`,
+          body: `🚀 Tessa Bot System\n\n⏱️ Uptime: ${uptimeBot}\n⚡ Latency: ${latency}ms\n🖥️ Server: ${host}`,
           attachment: fs.createReadStream(cachePath)
         }, event.threadID, (err) => {
           if (fs.existsSync(cachePath)) {
