@@ -16,17 +16,22 @@ module.exports = {
   onStart: async function () {},
 
   onChat: async function ({ api, event }) {
-    if (!event.body) return;
+    if (!event.body || !event.messageID || !event.threadID) return;
 
     const linkRegex =
       /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.(com|net|org|xyz|io|me|app|dev|co|info|tv|gg|ly|ai|bd)(\/[^\s]*)?)/i;
 
-    if (linkRegex.test(event.body)) {
-      try {
-        await api.setMessageReaction("⌛", event.messageID, () => {}, true);
-      } catch (e) {
-        console.log("AutoReact Error:", e);
-      }
+    if (!linkRegex.test(event.body)) return;
+
+    try {
+      api.setMessageReaction(
+        "⌛",
+        event.messageID,
+        event.threadID,
+        () => {}
+      );
+    } catch (e) {
+      console.log("AutoReact Error:", e);
     }
   }
 };
