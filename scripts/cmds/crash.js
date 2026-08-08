@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "crash",
     aliases: ["rocket"],
-    version: "1.2",
+    version: "1.0",
     author: "Rakib",
     role: 0,
     category: "economy"
@@ -47,7 +47,7 @@ module.exports = {
     const bet = utils.parseAmount(args[0], "wallet", wallet, bank, 0n);
     const cashout = Number(args[1]);
 
-    if (!bet || typeof bet !== "bigint" || bet <= 0n || isNaN(cashout) || cashout < 1.0)
+    if (!bet || typeof bet !== "bigint" || bet <= 0n || isNaN(cashout) || cashout < 1.1)
       return message.reply("❌ crash <bet> <cashout>");
 
     if (wallet < bet)
@@ -68,27 +68,18 @@ module.exports = {
     await sleep(350);
     api.editMessage(`🚀 CRASH GAME\n\n👤 Player: ${name}\n📊 Today's Play: ${crashCount}/30\n💥 Multiplier: 2.24x`, sent.messageID);
 
-    /* ===== RESULT & CUSTOM RATE LOGIC ===== */
+    /* ===== RESULT ===== */
     let profit = -bet;
     let resultText = "";
     const crashStats = userData.crashStats || { win: "0", lose: "0" };
 
     if (cashout < crashPoint) {
-      // কাস্টম রেট লজিক: cashout * 0.5
-      const effectiveRate = cashout * 0.5;
-
-      // VIP ইউজারদের জন্য অতিরিক্ত ২৫% বোনাস
       const vipBonus = isVIP ? 125n : 100n;
-
-      // উইন ক্যালকুলেশন
-      const win = (bet * BigInt(Math.floor(effectiveRate * 100)) * vipBonus) / 100n / 100n;
-
+      const win = (bet * BigInt(Math.floor(cashout * 100)) * vipBonus) / 100n / 100n;
       wallet += win;
       profit = win;
       crashStats.win = (utils.safeBigInt(crashStats.win) + win).toString();
-      
-      // নতুন ফরম্যাট অনুযায়ী রেটের লেখাটি নিচে ব্র্যাকেটে আলাদা লাইনে দেওয়া হলো
-      resultText = `🎉 CASHED OUT at ${cashout.toFixed(2)}x\n(Rate: ${effectiveRate.toFixed(2)}x)\n` + (isVIP ? "👑 VIP Bonus: +25%\n" : "");
+      resultText = `🎉 CASHED OUT at ${cashout.toFixed(2)}x\n` + (isVIP ? "👑 VIP Bonus: +25%\n" : "");
     } else {
       wallet -= bet;
       crashStats.lose = (utils.safeBigInt(crashStats.lose) + bet).toString();
