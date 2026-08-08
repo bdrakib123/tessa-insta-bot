@@ -1,0 +1,177 @@
+# CRITICAL FIXES FOR DUPLICATE INITIALIZATION
+
+This file documents the key changes needed in bot/login/login.js
+
+## FIX #1: Prevent Duplicate listenMqtt() Registration (Line ~1249)
+
+REPLACE:
+```javascript
+await stopListening();
+global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
+global.GoatBot.callBackListen = callBackListen;
+```
+
+WITH:
+```javascript
+// Guard: Only register new listener if old one is cleaned up
+if (global.GoatBot.Listening) {
+    try {
+        await stopListening();
+    } catch (err) {
+        log.warn("LISTEN_MQTT", "Error stopping previous listener:", err.message);
+    }
+}
+
+// Small delay to ensure cleanup
+await new Promise(resolve => setTimeout(resolve, 100));
+
+// Register new listener
+try {
+    global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
+    global.GoatBot.callBackListen = callBackListen;
+} catch (err) {
+    log.err("LISTEN_MQTT", "Failed to register new listener:", err.message);
+    throw err;
+}
+```
+
+## FIX #2: Guard Dashboard Initialization (Line ~1031-1041)
+
+REPLACE:
+```javascript
+if (global.GoatBot.config.dashBoard?.enable == true && dashBoardIsRunning == false) {
+    logColor('#f5ab00', createLine('DASHBOARD'));
+    try {
+        await require("../../dashboard/app.js")(api);
+        log.info("DASHBOARD", getText('login', 'openDashboardSuccess'));
+        dashBoardIsRunning = true;
+    }
+    catch (err) {
+        log.err("DASHBOARD", getText('login', 'openDashboardError'), err);
+    }
+}
+```
+
+WITH:
+```javascript
+if (global.GoatBot.config.dashBoard?.enable == true && !dashBoardIsRunning) {
+    logColor('#f5ab00', createLine('DASHBOARD'));
+    dashBoardIsRunning = true; // Set FIRST to prevent duplicates
+    try {
+        await require("../../dashboard/app.js")(api);
+        log.info("DASHBOARD", getText('login', 'openDashboardSuccess'));
+    }
+    catch (err) {
+        log.err("DASHBOARD", getText('login', 'openDashboardError'), err);
+        dashBoardIsRunning = false; // Reset on failure
+    }
+}
+```
+
+## FIX #3: Guard Uptime Server (Line ~1253)
+
+REPLACE:
+```javascript
+if (global.GoatBot.config.serverUptime.enable == true && !global.GoatBot.config.dashBoard?.enable && !global.serverUptimeRunning) {
+```
+
+WITH (add additional guard):
+```javascript
+if (global.GoatBot.config.serverUptime.enable == true && 
+    !global.GoatBot.config.dashBoard?.enable && 
+    !global.serverUptimeRunning &&
+    !server) { // Ensure server doesn't already exist
+```
+
+AND set flag early:
+```javascript
+global.serverUptimeRunning = true; // Set FIRST
+try {
+    await server.listen(PORT);
+    log.info("UPTIME", getText('login', 'openServerUptimeSuccess', nameUpTime));
+    if (global.GoatBot.config.serverUptime.socket?.enable == true)
+        require('./socketIO.js')(server);
+} catch (err) {
+    global.serverUptimeRunning = false; // Reset on failure
+    log.err("UPTIME", getText('login', 'openServerUptimeError'), err);
+}
+```
+
+## FIX #4: Cleanup Watchers Before New Registration (Line ~956-1028)
+
+REPLACE at start of autoLoadScripts block:
+```javascript
+if (global.GoatBot.config.autoLoadScripts?.enable == true) {
+    if (global.cmdsWatcher) {
+        try {
+            global.cmdsWatcher.close();
+        }
+        catch {}
+        global.cmdsWatcher = null;
+    }
+```
+
+WITH:
+```javascript
+if (global.GoatBot.config.autoLoadScripts?.enable == true) {
+    // Add graceful timeout for watcher cleanup
+    const closeWatcher = (watcher) => {
+        return new Promise((resolve) => {
+            if (!watcher) return resolve();
+            try {
+                watcher.close();
+                // Give it 500ms to close
+                const timeout = setTimeout(resolve, 500);
+                watcher.on('close', () => {
+                    clearTimeout(timeout);
+                    resolve();
+                });
+            } catch (err) {
+                resolve();
+            }
+        });
+    };
+
+    // Close both watchers before creating new ones
+    if (global.cmdsWatcher) {
+        await closeWatcher(global.cmdsWatcher);
+        global.cmdsWatcher = null;
+    }
+```
+
+## FIX #5: Remove Duplicate callbackListenTime Entries (Line ~1239-1245)
+
+REPLACE:
+```javascript
+function createCallBackListen(key) {
+    key = randomString(10) + (key || Date.now());
+    callbackListenTime[key] = callBackListen;
+    return function (error, event) {
+        callbackListenTime[key](error, event);
+    };
+}
+```
+
+WITH:
+```javascript
+function createCallBackListen(key) {
+    key = randomString(10) + (key || Date.now());
+    
+    // Guard: Clean up old callbacks to prevent memory leak
+    const maxCallbacks = 5;
+    if (Object.keys(callbackListenTime).length > maxCallbacks) {
+        const keys = Object.keys(callbackListenTime);
+        // Remove oldest entries
+        for (let i = 0; i < keys.length - maxCallbacks; i++) {
+            delete callbackListenTime[keys[i]];
+        }
+    }
+    
+    callbackListenTime[key] = callBackListen;
+    return function (error, event) {
+        if (callbackListenTime[key]) {
+            callbackListenTime[key](error, event);
+        }
+    };
+}
+```
