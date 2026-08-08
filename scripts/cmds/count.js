@@ -2,7 +2,7 @@ module.exports = {
 config: {
 name: "count",
 aliases: ["c"],
-version: "2.0",
+version: "2.1",
 author: "NTKhang & Rakib",
 countDown: 5,
 role: 0,
@@ -36,7 +36,7 @@ langs: {
 onStart: async function ({ args, threadsData, message, event, api, commandName, getLang }) {  
 	const { threadID, senderID, type, messageReply } = event;  
 	const threadData = await threadsData.get(threadID);  
-	const { members } = threadData;  
+	const members = threadData?.members || [];  
 	const usersInGroup = (await api.getThreadInfo(threadID)).participantIDs;  
 	let arraySort = [];  
 	let totalGroupMessages = 0;
@@ -45,15 +45,19 @@ onStart: async function ({ args, threadsData, message, event, api, commandName, 
 		if (!usersInGroup.includes(user.userID))  
 			continue;  
 		const charac = "️️️️️️️️️️️️️️️️️";  
+		const msgCount = Number(user.count) || 0; // নিরাপদ সংখ্যা রূপান্তর
 		arraySort.push({  
 			name: user.name.includes(charac) ? `Uid: ${user.userID}` : user.name,  
-			count: user.count,  
+			count: msgCount,  
 			uid: user.userID  
 		});  
-		totalGroupMessages += user.count;  
+		totalGroupMessages += msgCount;  
 	}  
+	
+	// নিরাপদ সর্টিং
+	arraySort.sort((a, b) => (b.count || 0) - (a.count || 0));  
+	
 	let stt = 1;  
-	arraySort.sort((a, b) => b.count - a.count);  
 	arraySort.map(item => item.stt = stt++);  
 
 	// Handle Reply Feature
@@ -61,7 +65,7 @@ onStart: async function ({ args, threadsData, message, event, api, commandName, 
 		const targetID = messageReply.senderID;
 		const findUser = arraySort.find(item => item.uid == targetID);
 		if (findUser) {
-			let msg = `❀━━━{  𝐔𝐒𝐄Ｒ 𝐑𝐀𝐍𝐊Ｉ𝐍𝐆  }━━━❀\n👤 ${findUser.name} \n  ↳ 🏅 𝐑𝐚𝐧𝐤: ${findUser.stt} | 💬 𝐌𝐞𝐬𝐬𝐚𝐠𝐞𝐬: ${findUser.count}\n❀━━━━━━━━━━━━━━━━━━━❀`;
+			let msg = `❀━━━{  𝐔𝐒𝐄Ｒ 𝐑𝐀𝐍𝐊Ｉ𝐍Ｇ  }━━━❀\n👤 ${findUser.name} \n  ↳ 🏅 𝐑𝐚𝐧𝐤: ${findUser.stt} | 💬 𝐌𝐞𝐬𝐬𝐚𝐠𝐞𝐬: ${findUser.count}\n❀━━━━━━━━━━━━━━━━━━━❀`;
 			return message.reply(msg);
 		} else {
 			return message.reply("❌ 𝐔𝐬𝐞𝐫 𝐝𝐚𝐭𝐚 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝!");
@@ -69,7 +73,6 @@ onStart: async function ({ args, threadsData, message, event, api, commandName, 
 	}
 
 	if (args[0]) {  
-		// নির্দিষ্ট র‍্যাঙ্ক খোঁজার ফিচার (যেমন: count 1, count 10)
 		if (!isNaN(args[0])) {
 			const rankIndex = parseInt(args[0]);
 			if (rankIndex < 1 || rankIndex > arraySort.length) {
@@ -137,8 +140,7 @@ onStart: async function ({ args, threadsData, message, event, api, commandName, 
 	else {  
 		const findUser = arraySort.find(item => item.uid == senderID);  
 		if (findUser) {
-			// ল্যাঙ্গুয়েজ ফাইল বাইপাস করে সরাসরি মেসেজ ডিজাইন করে দেওয়া হলো
-			let msg = `❀━━━{  𝐘𝐎𝐔𝐑 𝐑𝐀𝐍𝐊𝐈𝐍𝐆  }━━━❀\n👤 ${findUser.name} \n  ↳ 🏅 𝐑𝐚𝐧𝐤: ${findUser.stt} | 💬 𝐌𝐞𝐬𝐬𝐚𝐠𝐞𝐬: ${findUser.count}\n❀━━━━━━━━━━━━━━━━━━━❀`;
+			let msg = `❀━━━{  𝐘𝐎𝐔𝐑 𝐑𝐀𝐍𝐊𝐈𝐍Gt  }━━━❀\n👤 ${findUser.name} \n  ↳ 🏅 𝐑𝐚𝐧𝐤: ${findUser.stt} | 💬 𝐌𝐞𝐬𝐬𝐚𝐠𝐞𝐬: ${findUser.count}\n❀━━━━━━━━━━━━━━━━━━━❀`;
 			return message.reply(msg);  
 		} else {
 			return message.reply("❌ 𝐘𝐨𝐮𝐫 𝐝𝐚𝐭𝐚 𝐧𝐨𝐭 𝐟𝐨𝐮𝐧𝐝!");
@@ -204,7 +206,7 @@ onChat: async ({ usersData, threadsData, event }) => {
 		});  
 	}  
 	else  
-		findMember.count += 1;  
+		findMember.count = (Number(findMember.count) || 0) + 1;  
 	await threadsData.set(threadID, members, "members");  
 }
 };
