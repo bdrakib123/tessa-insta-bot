@@ -3,7 +3,7 @@ const os = require("os");
 module.exports = {
   config: {
     name: "uptime",
-    aliases: ["upt", "up"],
+    aliases: ["upt"],
     version: "1.0",
     author: "Rakib",
     role: 0,
