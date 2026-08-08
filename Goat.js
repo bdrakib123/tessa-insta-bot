@@ -261,4 +261,4 @@ function compareVersion(version1, version2) {
 			return -1; 
 	}
 	return 0; 
-}
+	}
