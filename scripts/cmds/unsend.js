@@ -1,9 +1,9 @@
 module.exports = {
 	config: {
 		name: "unsend",
-		aliases:["uns", "un", "u", "r"],
-		version: "1.2",
-		author: "NTKhang",
+		aliases: ["uns", "u", "r"],
+		version: "1.1",
+		author: "NTKhang / Rakib",
 		countDown: 5,
 		role: 0,
 		description: {
@@ -27,8 +27,21 @@ module.exports = {
 	},
 
 	onStart: async function ({ message, event, api, getLang }) {
-		if (!event.messageReply || event.messageReply.senderID != api.getCurrentUserID())
+		if (
+			!event.messageReply ||
+			event.messageReply.senderID != api.getCurrentUserID()
+		) {
 			return message.reply(getLang("syntaxError"));
-		message.unsend(event.messageReply.messageID);
+		}
+
+		try {
+			await api.unsendMessage(
+				event.messageReply.messageID,
+				event.threadID
+			);
+		}
+		catch (err) {
+			console.error("Unsend Error:", err);
+		}
 	}
 };
