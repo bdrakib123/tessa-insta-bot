@@ -8,7 +8,7 @@
     "npm": ">=7.0.0"
   },
   "dependencies": {
-    "@cexy/wonfca": "^1.0.3",
+    "@cexy/wonfca": "^1.0.2",
     "@cexy/hoonfca": "^3.0.2",
     "@cexy/rakibfca": "^1.0.2", 
     "@distube/ytdl-core": "^4.16.12",
