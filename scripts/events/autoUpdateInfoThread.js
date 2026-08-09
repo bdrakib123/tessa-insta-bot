@@ -1,107 +1,145 @@
 const fs = require("fs-extra");
 
+/**
+ * ==========================================
+ * AUTO WHITELIST
+ * ==========================================
+ */
+
 async function updateWhitelist(threadID, api) {
-  const { config } = global.GoatBot;
-
-  if (!config?.whiteListModeThread) {
-    return;
-  }
-
   try {
+    const goatBot = global.GoatBot;
+
+    if (!goatBot?.config?.whiteListModeThread) {
+      return;
+    }
+
+    const config = goatBot.config;
+
     const info = await api.getThreadInfo(threadID);
 
+    if (!info) {
+      return;
+    }
+
+    // Bot admin IDs
     const adminBot = Array.isArray(config.adminBot)
       ? config.adminBot.map(String)
       : [];
 
-    const participantIDs = Array.isArray(info?.participantIDs)
+    // Group member IDs
+    const participantIDs = Array.isArray(
+      info.participantIDs
+    )
       ? info.participantIDs.map(String)
       : [];
 
-    const hasBotAdmin = participantIDs.some(uid =>
-      adminBot.includes(uid)
+    // Check whether one of bot admins is inside group
+    const hasBotAdmin = participantIDs.some(
+      uid => adminBot.includes(uid)
     );
 
-    if (!Array.isArray(config.whiteListModeThread.whiteListThreadIds)) {
+    // Make sure whitelist array exists
+    if (
+      !Array.isArray(
+        config.whiteListModeThread.whiteListThreadIds
+      )
+    ) {
       config.whiteListModeThread.whiteListThreadIds = [];
     }
 
-    const list = config.whiteListModeThread.whiteListThreadIds;
+    const list =
+      config.whiteListModeThread.whiteListThreadIds;
+
     const tid = String(threadID);
 
     if (hasBotAdmin) {
-      if (!list.map(String).includes(tid)) {
-        list.push(tid);
+      // Add group
+      if (
+        !list.some(
+          id => String(id) === tid
+        )
+      ) {
+        list.push(threadID);
+
+        console.log(
+          `[Whitelist] Added thread ${tid}`
+        );
       }
     } else {
+      // Remove group
       config.whiteListModeThread.whiteListThreadIds =
-        list.filter(id => String(id) !== tid);
+        list.filter(
+          id => String(id) !== tid
+        );
+
+      console.log(
+        `[Whitelist] Removed thread ${tid}`
+      );
     }
 
-    fs.writeFileSync(
-      global.client.dirConfig,
-      JSON.stringify(config, null, 2)
-    );
+    // Save config
+    if (global.client?.dirConfig) {
+      fs.writeFileSync(
+        global.client.dirConfig,
+        JSON.stringify(config, null, 2)
+      );
+    }
 
-  } catch (e) {
+  } catch (error) {
     console.log(
-      `[AutoWhitelist] Error for thread ${threadID}:`,
-      e.message
+      `[AutoWhitelist Error] ${threadID}:`,
+      error?.message || error
     );
   }
 }
 
+
+/**
+ * ==========================================
+ * MODULE
+ * ==========================================
+ */
+
 module.exports = {
   config: {
     name: "autoUpdateThreadInfo",
-    version: "2.0",
+    version: "2.1",
     author: "NTKhang & Rakib",
     category: "events"
   },
 
-  onLoad: async ({ api }) => {
-    try {
-      const listThread = await api.getThreadList(
-        100,
-        null,
-        ["INBOX"]
-      );
 
-      const groupThreads = Array.isArray(listThread)
-        ? listThread.filter(
-            thread =>
-              thread &&
-              thread.isGroup &&
-              thread.isSubscribed
-          )
-        : [];
+  /**
+   * ==========================================
+   * ON LOAD
+   *
+   * IMPORTANT:
+   * getThreadList() removed because the
+   * current FCA throws:
+   *
+   * getThreadList: [object Object]
+   *
+   * Whitelist is updated through events instead.
+   * ==========================================
+   */
 
-      console.log(
-        `[Whitelist AutoCheck] Scanning ${groupThreads.length} groups...`
-      );
+  onLoad: async () => {
+    console.log(
+      "[Whitelist AutoCheck] Startup scan skipped."
+    );
 
-      for (const thread of groupThreads) {
-        if (!thread?.threadID) {
-          continue;
-        }
-
-        await updateWhitelist(
-          thread.threadID,
-          api
-        );
-      }
-
-      console.log(
-        "[Whitelist AutoCheck] Scan completed successfully."
-      );
-
-    } catch (error) {
-      console.log(
-        "[Whitelist AutoCheck Error]:",
-        error
-      );
-    }
+    console.log(
+      "[Whitelist AutoCheck] Event-based whitelist system is active."
+    );
   },
+
+
+  /**
+   * ==========================================
+   * ON START
+   * ==========================================
+   */
 
   onStart: async ({
     threadsData,
@@ -109,70 +147,102 @@ module.exports = {
     api
   }) => {
 
-    const types = [
-      "log:subscribe",
-      "log:unsubscribe",
-      "log:thread-admins",
-      "log:thread-name",
-      "log:thread-image",
-      "log:thread-icon",
-      "log:thread-color",
-      "log:user-nickname"
-    ];
-
-    if (!types.includes(event.logMessageType)) {
-      return;
-    }
-
-    const threadID = event.threadID;
-
-    if (!threadID) {
-      return;
-    }
-
-    const logMessageData =
-      event.logMessageData || {};
-
-    /*
-     * Get cached thread data safely
-     */
-    let threadInfo;
-
     try {
+
+      const types = [
+        "log:subscribe",
+        "log:unsubscribe",
+        "log:thread-admins",
+        "log:thread-name",
+        "log:thread-image",
+        "log:thread-icon",
+        "log:thread-color",
+        "log:user-nickname"
+      ];
+
+      // Ignore unrelated events
+      if (
+        !types.includes(
+          event.logMessageType
+        )
+      ) {
+        return;
+      }
+
+      const threadID =
+        event.threadID;
+
+      if (!threadID) {
+        return;
+      }
+
+      const logMessageData =
+        event.logMessageData || {};
+
+
+      /**
+       * ========================================
+       * GET THREAD DATA
+       * ========================================
+       */
+
+      let threadInfo = {};
+
+      try {
+        threadInfo =
+          await threadsData.get(threadID);
+      } catch (error) {
+        console.log(
+          `[AutoUpdate] threadsData.get error ${threadID}:`,
+          error?.message || error
+        );
+
+        return;
+      }
+
       threadInfo =
-        await threadsData.get(threadID);
-    } catch (error) {
-      console.log(
-        `[AutoUpdate] threadsData.get failed for ${threadID}:`,
-        error.message
-      );
+        threadInfo || {};
 
-      return;
-    }
 
-    threadInfo = threadInfo || {};
+      /**
+       * ========================================
+       * SAFE MEMBERS
+       * ========================================
+       */
 
-    /*
-     * ALWAYS make sure these are arrays/objects.
-     * New FCA may not provide some fields.
-     */
+      let members = Array.isArray(
+        threadInfo.members
+      )
+        ? threadInfo.members
+        : [];
 
-    let members = Array.isArray(threadInfo.members)
-      ? threadInfo.members
-      : [];
 
-    let adminIDs = Array.isArray(threadInfo.adminIDs)
-      ? threadInfo.adminIDs
-      : [];
+      /**
+       * ========================================
+       * SAFE ADMINS
+       * ========================================
+       */
 
-    switch (event.logMessageType) {
+      let adminIDs = Array.isArray(
+        threadInfo.adminIDs
+      )
+        ? threadInfo.adminIDs
+        : [];
 
-      // ==========================================
-      // USER ADDED
-      // ==========================================
 
-      case "log:subscribe": {
+      /**
+       * ========================================
+       * USER JOINED
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:subscribe"
+      ) {
+
         try {
+
           const addedParticipants =
             Array.isArray(
               logMessageData.addedParticipants
@@ -180,161 +250,297 @@ module.exports = {
               ? logMessageData.addedParticipants
               : [];
 
-          if (!addedParticipants.length) {
+          /**
+           * No participant information
+           */
+          if (
+            addedParticipants.length === 0
+          ) {
             await updateWhitelist(
               threadID,
               api
             );
+
             return;
           }
 
-          let threadInfoFca;
+
+          /**
+           * Get latest FCA thread info
+           */
+          let threadInfoFca = {};
 
           try {
             threadInfoFca =
-              await api.getThreadInfo(threadID);
+              await api.getThreadInfo(
+                threadID
+              );
           } catch (error) {
             console.log(
-              `[AutoUpdate] getThreadInfo failed:`,
-              error.message
+              `[AutoUpdate] getThreadInfo error ${threadID}:`,
+              error?.message || error
             );
 
             return;
           }
 
-          /*
-           * IMPORTANT:
+
+          /**
+           * ====================================
+           * SAFE USER INFO
            *
            * Old FCA:
            * userInfo = Array
            *
            * New FCA:
-           * userInfo may be undefined/object.
-           *
-           * Therefore NEVER directly call:
-           *
-           * userInfo.find(...)
+           * may be undefined/object
+           * ====================================
            */
 
-          const userInfo = Array.isArray(
-            threadInfoFca?.userInfo
-          )
-            ? threadInfoFca.userInfo
-            : [];
+          const userInfo =
+            Array.isArray(
+              threadInfoFca?.userInfo
+            )
+              ? threadInfoFca.userInfo
+              : [];
+
+
+          /**
+           * SAFE NICKNAMES
+           */
 
           const nicknames =
             threadInfoFca?.nicknames &&
-            typeof threadInfoFca.nicknames === "object"
+            typeof threadInfoFca.nicknames ===
+              "object"
               ? threadInfoFca.nicknames
               : {};
 
-          /*
-           * Refresh cached thread info
+
+          /**
+           * Refresh thread info
            */
+
           try {
-            await threadsData.refreshInfo(
-              threadID,
-              threadInfoFca
-            );
+
+            if (
+              typeof threadsData.refreshInfo ===
+              "function"
+            ) {
+              await threadsData.refreshInfo(
+                threadID,
+                threadInfoFca
+              );
+            }
+
           } catch (error) {
+
             console.log(
-              "[AutoUpdate] refreshInfo warning:",
-              error.message
+              `[AutoUpdate] refreshInfo warning ${threadID}:`,
+              error?.message || error
             );
+
           }
 
-          for (const user of addedParticipants) {
 
-            if (!user?.userFbId) {
+          /**
+           * ====================================
+           * PROCESS EACH NEW USER
+           * ====================================
+           */
+
+          for (
+            const user of addedParticipants
+          ) {
+
+            if (!user) {
               continue;
             }
 
-            const userID = String(
-              user.userFbId
-            );
+            const userFbId =
+              user.userFbId ||
+              user.id;
 
-            /*
-             * Find existing member safely
+            if (!userFbId) {
+              continue;
+            }
+
+            const userID =
+              String(userFbId);
+
+
+            /**
+             * Find old member safely
              */
-            let oldData = members.find(
-              member =>
-                String(member?.userID) === userID
-            );
 
-            const isOldMember = Boolean(
-              oldData
-            );
+            let oldData =
+              members.find(
+                member =>
+                  member &&
+                  String(
+                    member.userID
+                  ) === userID
+              );
 
-            oldData = oldData || {};
 
-            /*
-             * Get gender safely
+            const isOldMember =
+              Boolean(oldData);
+
+
+            oldData =
+              oldData || {};
+
+
+            /**
+             * =================================
+             * FIND GENDER
+             * =================================
              */
+
             let gender = null;
 
-            const foundUser = userInfo.find(
-              u =>
-                String(u?.id) === userID
-            );
+
+            /**
+             * First try userInfo array
+             */
+
+            const foundUser =
+              userInfo.find(
+                item =>
+                  item &&
+                  String(item.id) ===
+                  userID
+              );
+
 
             if (foundUser) {
               gender =
-                foundUser.gender || null;
+                foundUser.gender ||
+                null;
             }
 
-            /*
-             * New FCA may not provide userInfo.
-             *
-             * Try getUserInfo as fallback.
+
+            /**
+             * If not found, try getUserInfo
              */
+
             if (!gender) {
+
               try {
+
                 const userData =
-                  await api.getUserInfo(userID);
+                  await api.getUserInfo(
+                    userID
+                  );
 
                 const userObject =
                   userData?.[userID];
 
-                if (userObject?.gender) {
+                if (
+                  userObject?.gender
+                ) {
                   gender =
                     userObject.gender;
                 }
+
               } catch {}
+
             }
 
+
+            /**
+             * =================================
+             * USER NAME
+             * =================================
+             */
+
+            let userName =
+              user.fullName ||
+              user.name ||
+              oldData.name ||
+              "Unknown";
+
+
+            /**
+             * =================================
+             * NICKNAME
+             * =================================
+             */
+
+            const nickname =
+              nicknames[userID] ||
+              null;
+
+
+            /**
+             * =================================
+             * NEW MEMBER DATA
+             * =================================
+             */
+
             const newData = {
+
               userID,
-              name:
-                user.fullName ||
-                oldData.name ||
-                "Unknown",
+
+              name: userName,
 
               gender,
 
-              nickname:
-                nicknames[userID] ||
-                null,
+              nickname,
 
               inGroup: true,
 
               count:
-                Number(oldData.count) || 0
+                Number(
+                  oldData.count
+                ) || 0
+
             };
 
+
+            /**
+             * Add new member
+             */
+
             if (!isOldMember) {
-              members.push(newData);
-            } else {
+
+              members.push(
+                newData
+              );
+
+            }
+
+            /**
+             * Update old member
+             */
+
+            else {
+
               const index =
                 members.findIndex(
                   member =>
-                    String(member?.userID) === userID
+                    member &&
+                    String(
+                      member.userID
+                    ) === userID
                 );
 
+
               if (index !== -1) {
-                members[index] = newData;
+
+                members[index] =
+                  newData;
+
               }
+
             }
+
           }
+
+
+          /**
+           * Save members
+           */
 
           await threadsData.set(
             threadID,
@@ -342,27 +548,42 @@ module.exports = {
             "members"
           );
 
+
+          /**
+           * Update whitelist
+           */
+
           await updateWhitelist(
             threadID,
             api
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Subscribe error for ${threadID}:`,
-            error
+            `[AutoUpdate] Subscribe error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // USER LEFT
-      // ==========================================
 
-      case "log:unsubscribe": {
+      /**
+       * ========================================
+       * USER LEFT
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:unsubscribe"
+      ) {
+
         try {
+
           const leftID =
             logMessageData.leftParticipantFbId;
 
@@ -370,22 +591,32 @@ module.exports = {
             return;
           }
 
+
           const index =
             members.findIndex(
               member =>
-                String(member?.userID) ===
+                member &&
+                String(
+                  member.userID
+                ) ===
                 String(leftID)
             );
 
+
           if (index !== -1) {
-            members[index].inGroup = false;
+
+            members[index].inGroup =
+              false;
+
 
             await threadsData.set(
               threadID,
               members,
               "members"
             );
+
           }
+
 
           await updateWhitelist(
             threadID,
@@ -393,65 +624,104 @@ module.exports = {
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Unsubscribe error for ${threadID}:`,
-            error
+            `[AutoUpdate] Unsubscribe error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // GROUP ADMIN CHANGED
-      // ==========================================
 
-      case "log:thread-admins": {
+      /**
+       * ========================================
+       * ADMIN CHANGE
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:thread-admins"
+      ) {
+
         try {
-          const action =
+
+          const adminEvent =
             logMessageData.ADMIN_EVENT;
 
           const targetID =
             logMessageData.TARGET_ID;
 
+
           if (!targetID) {
             return;
           }
 
+
           const target =
             String(targetID);
 
+
+          /**
+           * Add admin
+           */
+
           if (
-            action === "add_admin"
+            adminEvent ===
+            "add_admin"
           ) {
+
             if (
-              !adminIDs
-                .map(String)
-                .includes(target)
+              !adminIDs.some(
+                id =>
+                  String(id) ===
+                  target
+              )
             ) {
+
               adminIDs.push(
                 targetID
               );
+
             }
-          } else {
-            adminIDs =
-              adminIDs.filter(
-                uid =>
-                  String(uid) !== target
-              );
+
           }
 
-          /*
-           * Remove duplicates
+          /**
+           * Remove admin
            */
-          adminIDs = [
-            ...new Map(
-              adminIDs.map(uid => [
-                String(uid),
-                uid
-              ])
-            ).values()
-          ];
+
+          else {
+
+            adminIDs =
+              adminIDs.filter(
+                id =>
+                  String(id) !==
+                  target
+              );
+
+          }
+
+
+          /**
+           * Remove duplicate IDs
+           */
+
+          adminIDs =
+            Array.from(
+              new Map(
+                adminIDs.map(
+                  id => [
+                    String(id),
+                    id
+                  ]
+                )
+              ).values()
+            );
+
 
           await threadsData.set(
             threadID,
@@ -459,30 +729,46 @@ module.exports = {
             "adminIDs"
           );
 
+
+          /**
+           * Update whitelist
+           */
+
           await updateWhitelist(
             threadID,
             api
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Admin update error for ${threadID}:`,
-            error
+            `[AutoUpdate] Admin error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // GROUP NAME
-      // ==========================================
 
-      case "log:thread-name": {
+      /**
+       * ========================================
+       * GROUP NAME
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:thread-name"
+      ) {
+
         try {
+
           const threadName =
             logMessageData.name ||
             "";
+
 
           await threadsData.set(
             threadID,
@@ -491,24 +777,35 @@ module.exports = {
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Thread name error:`,
-            error
+            `[AutoUpdate] Name error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // GROUP IMAGE
-      // ==========================================
 
-      case "log:thread-image": {
+      /**
+       * ========================================
+       * GROUP IMAGE
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:thread-image"
+      ) {
+
         try {
+
           const imageURL =
             logMessageData.url ||
             "";
+
 
           await threadsData.set(
             threadID,
@@ -517,24 +814,35 @@ module.exports = {
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Thread image error:`,
-            error
+            `[AutoUpdate] Image error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // GROUP ICON / EMOJI
-      // ==========================================
 
-      case "log:thread-icon": {
+      /**
+       * ========================================
+       * GROUP ICON
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:thread-icon"
+      ) {
+
         try {
+
           const emoji =
             logMessageData.thread_icon ||
             "";
+
 
           await threadsData.set(
             threadID,
@@ -543,24 +851,35 @@ module.exports = {
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Thread icon error:`,
-            error
+            `[AutoUpdate] Icon error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // GROUP COLOR / THEME
-      // ==========================================
 
-      case "log:thread-color": {
+      /**
+       * ========================================
+       * GROUP COLOR
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:thread-color"
+      ) {
+
         try {
+
           const themeID =
             logMessageData.theme_id ||
             null;
+
 
           await threadsData.set(
             threadID,
@@ -569,61 +888,90 @@ module.exports = {
           );
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Thread color error:`,
-            error
+            `[AutoUpdate] Color error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      // ==========================================
-      // USER NICKNAME
-      // ==========================================
 
-      case "log:user-nickname": {
+      /**
+       * ========================================
+       * USER NICKNAME
+       * ========================================
+       */
+
+      if (
+        event.logMessageType ===
+        "log:user-nickname"
+      ) {
+
         try {
+
           const participantID =
             logMessageData.participant_id;
 
           const nickname =
-            logMessageData.nickname || null;
+            logMessageData.nickname ||
+            null;
+
 
           if (!participantID) {
             return;
           }
 
+
           const index =
             members.findIndex(
               member =>
-                String(member?.userID) ===
-                String(participantID)
+                member &&
+                String(
+                  member.userID
+                ) ===
+                String(
+                  participantID
+                )
             );
 
+
           if (index !== -1) {
+
             members[index].nickname =
               nickname;
+
 
             await threadsData.set(
               threadID,
               members,
               "members"
             );
+
           }
 
         } catch (error) {
+
           console.log(
-            `[AutoUpdate] Nickname error for ${threadID}:`,
-            error
+            `[AutoUpdate] Nickname error ${threadID}:`,
+            error?.message || error
           );
+
         }
 
         return;
       }
 
-      default:
-        return;
+    } catch (error) {
+
+      console.log(
+        "[autoUpdateThreadInfo] Fatal error:",
+        error?.message || error
+      );
+
     }
   }
 };
