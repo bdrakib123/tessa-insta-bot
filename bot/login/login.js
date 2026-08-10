@@ -691,7 +691,9 @@ async function startBot(loginWithEmail = false) {
 
 		// ——————————————————— LOGIN ———————————————————— //
 		await new Promise((resolveLogin) => {
-			(function loginBot(appState) {
+			let passwordFallbackUsed = false;
+
+                                (function loginBot(appState) {
 				global.GoatBot.commands = new Map();
 				global.GoatBot.eventCommands = new Map();
 				global.GoatBot.aliases = new Map();
@@ -712,9 +714,89 @@ async function startBot(loginWithEmail = false) {
 					spin ? spin._stop() : null;
 
 					if (error) {
+                                                // CONFIG PASSWORD FALLBACK
+                                                // Credentials are read ONLY from config.json
+                                                // facebookAccount.email / facebookAccount.password.
+                                                if (
+                                                        !loginWithEmail &&
+                                                        !passwordFallbackUsed &&
+                                                        facebookAccount &&
+                                                        facebookAccount.email &&
+                                                        facebookAccount.password
+                                                ) {
+                                                        passwordFallbackUsed = true;
+
+                                                        log.warn(
+                                                                "LOGIN FACEBOOK",
+                                                                "Saved appState login failed. Trying config.json email/password once..."
+                                                        );
+
+                                                        try {
+                                                                const freshAppState =
+                                                                        await getAppStateFromEmail(
+                                                                                undefined,
+                                                                                facebookAccount
+                                                                        );
+
+                                                                if (
+                                                                        !Array.isArray(freshAppState) ||
+                                                                        freshAppState.length === 0
+                                                                ) {
+                                                                        throw new Error(
+                                                                                "Config password login returned empty appState"
+                                                                        );
+                                                                }
+
+                                                                const filteredFreshState =
+                                                                        filterKeysAppState(freshAppState);
+
+                                                                if (filteredFreshState.length === 0) {
+                                                                        throw new Error(
+                                                                                "Config password login returned no valid cookies"
+                                                                        );
+                                                                }
+
+                                                                if (facebookAccount.i_user) {
+                                                                        pushI_user(
+                                                                                filteredFreshState,
+                                                                                facebookAccount.i_user
+                                                                        );
+                                                                }
+
+                                                                changeFbStateByCode = true;
+
+                                                                writeFileSync(
+                                                                        dirAccount,
+                                                                        JSON.stringify(
+                                                                                filteredFreshState,
+                                                                                null,
+                                                                                2
+                                                                        )
+                                                                );
+
+                                                                setTimeout(() => {
+                                                                        changeFbStateByCode = false;
+                                                                }, 1000);
+
+                                                                log.info(
+                                                                        "LOGIN FACEBOOK",
+                                                                        "Config password login succeeded. Retrying Facebook session..."
+                                                                );
+
+                                                                loginBot(filteredFreshState);
+                                                                return;
+                                                        }
+                                                        catch (fallbackError) {
+                                                                log.err(
+                                                                        "LOGIN FACEBOOK",
+                                                                        "Config password fallback failed. No further password retry will be attempted.",
+                                                                        fallbackError?.message || fallbackError
+                                                                );
+                                                        }
+                                                }
+
 						log.err("LOGIN FACEBOOK", getText('login', 'loginError'), error);
 						global.statusAccountBot = 'can\'t login';
-						log.warn("LOGIN FACEBOOK", "Saved appState login failed. Automatic password re-login disabled to prevent lock.");
 
 						if (global.GoatBot.config.dashBoard?.enable == true) {
 							try {
