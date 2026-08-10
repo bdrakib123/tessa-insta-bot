@@ -24,7 +24,7 @@ module.exports = {
 
   onStart: async function ({ api, event, usersData, threadsData }) {
     try {
-      const infoMsg = await api.sendMessage("⚡ 𝐈𝐧𝐢𝐭𝐢𝐚𝐥𝐢𝐳𝐢𝐧𝐠 𝐍𝐞𝐨𝐧 𝐌𝐚𝐭𝐫𝐢𝐱...", event.threadID);
+      const infoMsg = await api.sendMessage("⚡ DATA ANALYZING...", event.threadID);
       const messageIDToEdit = infoMsg.messageID;
 
       const allUsers = await usersData.getAll();
@@ -315,7 +315,7 @@ module.exports = {
         shadow(COLOR_CYAN, 30);
         ctx.font = "bold 68px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("⚡TESSA BOT UPTIME SYSTEM", 280, 100);
+        ctx.fillText("⚡TESSA BOT UPTIME", 280, 100);
         clearShadow();
         
         ctx.font = "bold 24px sans-serif";

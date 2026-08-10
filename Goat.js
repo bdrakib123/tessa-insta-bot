@@ -290,9 +290,14 @@ if (config.autoRestart?.time > 0) {
 	);
 })();
 
-// ===============================
-// HEARTBEAT (OPTIMIZED)
-// ===============================
-setInterval(() => {
-	if (process.send) process.send("heartbeat");
-}, 1000 * 30);
+function compareVersion(version1, version2) {
+	const v1 = version1.split(".");
+	const v2 = version2.split(".");
+	for (let i = 0; i < 3; i++) {
+		if (parseInt(v1[i]) > parseInt(v2[i]))
+			return 1; 
+		if (parseInt(v1[i]) < parseInt(v2[i]))
+			return -1; 
+	}
+	return 0; 
+	}

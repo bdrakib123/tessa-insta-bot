@@ -27,7 +27,27 @@ const taskQueue = new TaskQueue(function (task, callback) {
 	}
 });
 
+
 const { creatingUserData } = global.client.database;
+
+function normalizeGender(gender) {
+        if (typeof gender === "number") {
+                return gender === 1 || gender === 2 ? gender : 0;
+        }
+
+        if (typeof gender === "string") {
+                const value = gender.trim().toUpperCase();
+
+                if (value === "FEMALE") return 1;
+                if (value === "MALE") return 2;
+
+                const number = Number(value);
+                if (number === 1 || number === 2) return number;
+        }
+
+        return 0;
+}
+
 
 module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 	let Users = [];
@@ -118,6 +138,10 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 
 					switch (databaseType) {
 						case "mongodb": {
+                                                    if (Object.prototype.hasOwnProperty.call(dataWillChange, "gender")) {
+                                                            dataWillChange.gender = normalizeGender(dataWillChange.gender);
+                                                    }
+
 							let dataUpdated = await userModel.findOneAndUpdate({ userID }, dataWillChange, { returnDocument: 'after' });
 							dataUpdated = _.omit(dataUpdated._doc, ["_id", "__v"]);
 							global.db.allUserData[index] = dataUpdated;
@@ -241,7 +265,7 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 				let userData = {
 					userID,
 					name: userInfo.name,
-					gender: userInfo.gender,
+					gender: normalizeGender(userInfo.gender),
 					vanity: userInfo.vanity,
 					exp: 0,
 					money: 0,
@@ -291,7 +315,7 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 					const newData = {
 						name: updateInfoUser.name,
 						vanity: updateInfoUser.vanity,
-						gender: updateInfoUser.gender
+						gender: normalizeGender(updateInfoUser.gender)
 					};
 					let userData = {
 						...infoUser,
