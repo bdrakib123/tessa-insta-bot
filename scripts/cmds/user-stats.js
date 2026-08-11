@@ -22,9 +22,9 @@ function expToLevel(exp, deltaNext = 5) {
 /* ================= COMMAND ================= */
 module.exports = {
   config: {
-    name: "user-stats",
-    aliases: ["uses", "userstats"],
-    version: "7.2",
+    name: "userstats",
+    aliases: ["uses"],
+    version: "1.2",
     author: "Rakib",
     countDown: 5,
     shortDescription: { en: "Show user info card" },
