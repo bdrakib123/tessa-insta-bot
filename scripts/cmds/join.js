@@ -3,79 +3,460 @@ const fs = require("fs-extra");
 const request = require("request");
 
 module.exports = {
-	config: {
-		name: "join",
-		version: "2.0",
-		author: "Rakib",
-		countDown: 5,
-		role: 2,
-		shortDescription: "Join the group that bot is in",
-		longDescription: "",
-		category: "user",
-		guide: {
-			en: "{p}{n}",
-		},
-	},
+  config: {
+    name: "join",
+    version: "1.0",
+    author: "Rakib",
+    countDown: 5,
+    role: 2,
+    shortDescription: "Join/add user to a group",
+    longDescription: "Show bot groups and join/add using group TID",
+    category: "user",
+    guide: {
+      en: "{p}{n} - Show group list\n{p}{n} <TID> - Join using TID"
+    }
+  },
 
-	onStart: async function ({ api, event }) {
-		try {
-			const groupList = await api.getThreadList(10, null, ['INBOX']);
+  onStart: async function ({ api, event, args, message }) {
+    try {
+      /*
+       * ==========================================
+       * DIRECT TID MODE
+       * join <TID>
+       * ==========================================
+       */
 
-			const filteredList = groupList.filter(group => group.threadName !== null);
+      if (args && args.length > 0) {
+        const input = args.join(" ").trim();
 
-			if (filteredList.length === 0) {
-				api.sendMessage('No group chats found.', event.threadID);
-			} else {
-				const formattedList = filteredList.map((group, index) =>
-					`│${index + 1}. ${group.threadName}\n│𝐓𝐈𝐃: ${group.threadID}`
-				);
-				const message = `╭─╮\n│𝐋𝐢𝐬𝐭 𝐨𝐟 𝐠𝐫𝐨𝐮𝐩 𝐜𝐡𝐚𝐭𝐬:\n${formattedList.map(line => `${line}`).join("\n")}\n╰───────────ꔪ`;
+        // TID normally consists of numbers
+        const threadID = input.replace(/\D/g, "");
 
-				const sentMessage = await api.sendMessage(message, event.threadID);
-				global.GoatBot.onReply.set(sentMessage.messageID, {
-					commandName: 'join',
-					messageID: sentMessage.messageID,
-					author: event.senderID,
-				});
-			}
-		} catch (error) {
-			console.error("Error listing group chats", error);
-		}
-	},
+        if (!threadID) {
+          return message.reply(
+            "❌ | Invalid Thread ID.\n\nExample:\njoin 1234567890123456"
+          );
+        }
 
-	onReply: async function ({ api, event, Reply, args }) {
-		const { author, commandName } = Reply;
+        return await joinByThreadID({
+          api,
+          event,
+          message,
+          threadID
+        });
+      }
 
-		if (event.senderID !== author) {
-			return;
-		}
+      /*
+       * ==========================================
+       * SHOW GROUP LIST
+       * ==========================================
+       */
 
-		const groupIndex = parseInt(args[0], 10);
+      const groupList = await api.getThreadList(
+        100,
+        null,
+        ["INBOX"]
+      );
 
-		if (isNaN(groupIndex) || groupIndex <= 0) {
-			api.sendMessage('Invalid input.\nPlease provide a valid number.', event.threadID, event.messageID);
-			return;
-		}
+      if (!Array.isArray(groupList) || groupList.length === 0) {
+        return message.reply(
+          "❌ | No group chats found."
+        );
+      }
 
-		try {
-			const groupList = await api.getThreadList(10, null, ['INBOX']);
-			const filteredList = groupList.filter(group => group.threadName !== null);
+      /*
+       * Get only group conversations
+       */
+      const filteredList = groupList.filter(group => {
+        return (
+          group &&
+          (
+            group.isGroup === true ||
+            group.threadName ||
+            group.name ||
+            group.threadID
+          )
+        );
+      });
 
-			if (groupIndex > filteredList.length) {
-				api.sendMessage('Invalid group number.\nPlease choose a number within the range.', event.threadID, event.messageID);
-				return;
-			}
+      if (filteredList.length === 0) {
+        return message.reply(
+          "❌ | No group chats found."
+        );
+      }
 
-			const selectedGroup = filteredList[groupIndex - 1];
-			const groupID = selectedGroup.threadID;
+      let msg =
+`╭────『 GROUP LIST 』────╮
+│ 🤖 TESSA BOT
+│ 📦 Total: ${filteredList.length}
+╰──────────────────────╯
 
-			await api.addUserToGroup(event.senderID, groupID);
-			api.sendMessage(`You have joined the group chat: ${selectedGroup.threadName}`, event.threadID, event.messageID);
-		} catch (error) {
-			console.error("Error joining group chat", error);
-			api.sendMessage('An error occurred while joining the group chat.\nPlease try again later.', event.threadID, event.messageID);
-		} finally {
-			global.GoatBot.onReply.delete(event.messageID);
-		}
-	},
+`;
+
+      const validGroups = [];
+
+      filteredList.forEach((group, index) => {
+        const threadID =
+          group.threadID ||
+          group.threadKey ||
+          group.thread_id;
+
+        if (!threadID) return;
+
+        /*
+         * New FCA may use different name fields.
+         */
+        let groupName =
+          group.threadName ||
+          group.name ||
+          group.thread_name ||
+          group.title ||
+          group.chatName;
+
+        /*
+         * Sometimes name can be empty.
+         */
+        if (
+          !groupName ||
+          String(groupName).trim() === ""
+        ) {
+          groupName = "Unnamed Group";
+        }
+
+        validGroups.push({
+          threadID: String(threadID),
+          threadName: String(groupName)
+        });
+
+        msg +=
+`╭─〔 ${index + 1} 〕────────
+│ 📌 ${groupName}
+│ 🆔 ${threadID}
+╰────────────────
+
+`;
+      });
+
+      msg +=
+`💬 Reply:
+• Number → Select group
+• join <TID> → Direct join
+
+Example:
+join 1234567890123456`;
+
+      const sentMessage = await message.reply(msg);
+
+      /*
+       * Save reply data
+       */
+      global.GoatBot.onReply.set(sentMessage.messageID, {
+        commandName: "join",
+        messageID: sentMessage.messageID,
+        threadID: event.threadID,
+        author: event.senderID,
+        groups: validGroups
+      });
+
+    } catch (error) {
+      console.error(
+        "[JOIN] Error listing groups:",
+        error
+      );
+
+      return message.reply(
+`❌ | Failed to get group list.
+
+${error.message}`
+      );
+    }
+  },
+
+  onReply: async function ({
+    api,
+    event,
+    Reply,
+    args,
+    message
+  }) {
+    try {
+      /*
+       * Only command owner can use reply
+       */
+      if (
+        String(event.senderID) !==
+        String(Reply.author)
+      ) {
+        return;
+      }
+
+      /*
+       * ==========================================
+       * GET USER INPUT
+       * ==========================================
+       *
+       * Supports:
+       * 1
+       * join 123456789
+       * 123456789
+       */
+
+      const body = String(event.body || "").trim();
+
+      let input = body;
+
+      if (
+        input.toLowerCase().startsWith("join ")
+      ) {
+        input = input.slice(5).trim();
+      }
+
+      /*
+       * ==========================================
+       * DIRECT TID
+       * ==========================================
+       */
+
+      if (/^\d{10,}$/.test(input)) {
+        return await joinByThreadID({
+          api,
+          event,
+          message,
+          threadID: input,
+          oldMessageID: Reply.messageID
+        });
+      }
+
+      /*
+       * ==========================================
+       * NUMBER SELECTION
+       * ==========================================
+       */
+
+      const groupIndex = parseInt(input, 10);
+
+      if (
+        Number.isNaN(groupIndex) ||
+        groupIndex <= 0
+      ) {
+        return message.reply(
+`⚠️ | Invalid input.
+
+Reply with:
+1-${Reply.groups?.length || "available groups"}
+
+Or:
+join <TID>`
+        );
+      }
+
+      if (
+        !Array.isArray(Reply.groups) ||
+        groupIndex > Reply.groups.length
+      ) {
+        return message.reply(
+          "❌ | Invalid group number."
+        );
+      }
+
+      const selectedGroup =
+        Reply.groups[groupIndex - 1];
+
+      if (!selectedGroup) {
+        return message.reply(
+          "❌ | Group not found."
+        );
+      }
+
+      /*
+       * Join selected group
+       */
+      return await joinByThreadID({
+        api,
+        event,
+        message,
+        threadID: selectedGroup.threadID,
+        groupName: selectedGroup.threadName,
+        oldMessageID: Reply.messageID
+      });
+
+    } catch (error) {
+      console.error(
+        "[JOIN REPLY] Error:",
+        error
+      );
+
+      return message.reply(
+`❌ | An error occurred.
+
+${error.message}`
+      );
+    }
+  }
 };
+
+
+/*
+ * ==================================================
+ * JOIN BY THREAD ID
+ * ==================================================
+ */
+
+async function joinByThreadID({
+  api,
+  event,
+  message,
+  threadID,
+  groupName,
+  oldMessageID
+}) {
+  try {
+    threadID = String(threadID).trim();
+
+    if (!threadID) {
+      return message.reply(
+        "❌ | Thread ID is required."
+      );
+    }
+
+    /*
+     * Delete previous JOIN list message
+     */
+    if (oldMessageID) {
+      try {
+        await api.unsendMessage(
+          oldMessageID,
+          event.threadID
+        );
+      } catch (error) {
+        console.log(
+          "[JOIN] Failed to delete old message:",
+          error.message
+        );
+      }
+    }
+
+    /*
+     * Get bot's own UID
+     */
+    let botID;
+
+    try {
+      if (typeof api.getCurrentUserID === "function") {
+        botID = await api.getCurrentUserID();
+      }
+    } catch (error) {
+      console.log(
+        "[JOIN] getCurrentUserID failed:",
+        error.message
+      );
+    }
+
+    /*
+     * Some FCA versions expose bot UID differently.
+     */
+    if (!botID) {
+      botID =
+        api.getCurrentUserID?.() ||
+        api.currentUserID ||
+        api.userID ||
+        api.getCurrentUserID;
+    }
+
+    if (!botID) {
+      return message.reply(
+`❌ | Bot UID could not be detected.
+
+Please check your FCA's currentUserID implementation.`
+      );
+    }
+
+    /*
+     * Try to get group information.
+     *
+     * This also helps determine whether
+     * the bot already has access to the TID.
+     */
+    let threadInfo = null;
+
+    try {
+      if (typeof api.getThreadInfo === "function") {
+        threadInfo =
+          await api.getThreadInfo(threadID);
+      }
+    } catch (error) {
+      console.log(
+        "[JOIN] getThreadInfo:",
+        error.message
+      );
+    }
+
+    if (!groupName) {
+      groupName =
+        threadInfo?.threadName ||
+        threadInfo?.name ||
+        threadInfo?.title ||
+        "Unknown Group";
+    }
+
+    /*
+     * ==========================================
+     * ADD BOT TO GROUP
+     * ==========================================
+     *
+     * IMPORTANT:
+     * This only works if the FCA/Facebook session
+     * is allowed to add the bot account to that
+     * thread.
+     */
+
+    try {
+      await api.addUserToGroup(
+        String(botID),
+        String(threadID)
+      );
+
+    } catch (joinError) {
+      console.error(
+        "[JOIN] addUserToGroup failed:",
+        joinError
+      );
+
+      return message.reply(
+`❌ | Failed to join/add bot to the group.
+
+📌 Group: ${groupName}
+🆔 TID: ${threadID}
+
+Reason:
+${joinError.message}
+
+⚠️ The bot account must have permission/access to be added to this group.`
+      );
+    }
+
+    /*
+     * Success
+     */
+    return message.reply(
+`╭──『 JOIN SUCCESS 』──╮
+│ ✅ Bot joined/added
+│
+│ 📌 Group: ${groupName}
+│ 🆔 TID: ${threadID}
+╰────────────────────╯`
+    );
+
+  } catch (error) {
+    console.error(
+      "[JOIN] Final error:",
+      error
+    );
+
+    return message.reply(
+`❌ | Join failed.
+
+${error.message}`
+    );
+  }
+}
