@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "jorip",
     aliases: ["survey"],
-    version: "13.0",
+    version: "13.1",
     author: "Rakib",
     countDown: 5,
     role: 0,
@@ -24,9 +24,15 @@ module.exports = {
   },
 
   // ================= START =================
-  onStart: async function ({ api, message, event, args, threadsData, getLang }) {
-
-    // 🔥 load owner UID
+  onStart: async function ({
+    api,
+    message,
+    event,
+    args,
+    threadsData,
+    getLang
+  }) {
+    // Load owner UID
     const ownerUIDsRaw = await loadOwner();
 
     const ownerUIDs = Array.isArray(ownerUIDsRaw)
@@ -35,36 +41,63 @@ module.exports = {
 
     const senderID = String(event.senderID);
 
-    if (!ownerUIDs.includes(senderID))
+    if (!ownerUIDs.includes(senderID)) {
       return message.reply(getLang("notOwner"));
+    }
 
     let content = args.join(" ").trim();
-    if (!content && event.messageReply?.body)
-      content = event.messageReply.body;
 
-    if (!content)
+    if (!content && event.messageReply?.body) {
+      content = event.messageReply.body;
+    }
+
+    if (!content) {
       return message.reply(getLang("noContent"));
+    }
 
     const progressMsg = await message.reply("🚀 Jorip starting...");
 
+    // ================= GET ALL THREADS =================
     let allThreads = [];
+
     try {
-      if (threadsData?.getAll)
+      if (threadsData?.getAll) {
         allThreads = await threadsData.getAll();
-    } catch {}
+      }
+    } catch (error) {
+      console.error("[JORIP] threadsData.getAll error:", error);
+    }
 
-    if ((!allThreads || allThreads.length === 0) && global.db?.allThreadData)
+    if (
+      (!allThreads || allThreads.length === 0) &&
+      global.db?.allThreadData
+    ) {
       allThreads = global.db.allThreadData;
+    }
 
-    if (!allThreads || allThreads.length === 0)
-      return api.editMessage("❌ No thread data found.", progressMsg.messageID);
+    if (!allThreads || allThreads.length === 0) {
+      return api.editMessage(
+        "❌ No thread data found.",
+        progressMsg.messageID
+      );
+    }
 
+    // ================= TARGETS =================
     const targets = allThreads
       .filter(t => !(t.banned?.status || t.data?.banned?.status))
       .map(t => t.threadID || t.id)
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(String);
 
     const total = targets.length;
+
+    if (total === 0) {
+      return api.editMessage(
+        "❌ No valid group found.",
+        progressMsg.messageID
+      );
+    }
+
     let sent = 0;
     let failed = 0;
     let editCount = 0;
@@ -74,48 +107,65 @@ module.exports = {
       content +
       "\n\n👉 Reply to this message to give your opinion.";
 
+    // ================= SEND SURVEY =================
     for (const tid of targets) {
-
       api.sendMessage(surveyBody, tid, (err, info) => {
-
         if (!err && info?.messageID) {
           global.GoatBot.onReply.set(info.messageID, {
             commandName: this.config.name,
             type: "joripReply"
           });
+
           sent++;
-        } else failed++;
+        } else {
+          failed++;
+
+          console.error(
+            `[JORIP] Failed to send to thread ${tid}:`,
+            err || "Unknown error"
+          );
+        }
 
         const processed = sent + failed;
 
+        // Progress update
         if (processed % 50 === 0 && editCount < 5) {
           editCount++;
+
           api.editMessage(
-            `📡 Progress\nTotal: ${total}\nProcessed: ${processed}`,
+            `📡 Progress\nTotal: ${total}\nProcessed: ${processed}\nSent: ${sent}\nFailed: ${failed}`,
             progressMsg.messageID
           );
         }
 
+        // Finished
         if (processed === total) {
           api.editMessage(
-            `✅ Completed!\nTotal: ${total}\nSent: ${sent}\nFailed: ${failed}`,
+            `✅ Completed!\n\nTotal: ${total}\nSent: ${sent}\nFailed: ${failed}`,
             progressMsg.messageID
           );
         }
       });
 
-      await new Promise(r => setTimeout(r, 120));
+      // Small delay to avoid sending too aggressively
+      await new Promise(resolve => setTimeout(resolve, 120));
     }
   },
 
   // ================= REPLY SYSTEM =================
-  onReply: async function ({ api, event, Reply, usersData, threadsData }) {
-
+  onReply: async function ({
+    api,
+    event,
+    Reply,
+    usersData,
+    threadsData
+  }) {
     const senderID = String(event.senderID);
-    const threadID = event.threadID;
+    const threadID = String(event.threadID);
+    const messageID = event.messageID;
     const text = event.body || "(no text)";
 
-    // 🔥 load owner + admin box
+    // ================= LOAD OWNER + ADMIN BOX =================
     const ownerUIDsRaw = await loadOwner();
     const adminBoxesRaw = await loadBox();
 
@@ -128,51 +178,95 @@ module.exports = {
       : [String(adminBoxesRaw)];
 
     // ================= USER SIDE =================
-    if (Reply.type === "joripReply" || Reply.type === "ownerReplyBack") {
-
+    if (
+      Reply.type === "joripReply" ||
+      Reply.type === "ownerReplyBack"
+    ) {
       let userName = "User";
       let threadName = "Unknown Group";
 
-      try { userName = await usersData.getName(senderID); } catch {}
+      try {
+        userName = await usersData.getName(senderID);
+      } catch (error) {
+        console.error("[JORIP] getName error:", error);
+      }
+
       try {
         const info = await threadsData.get(threadID);
-        threadName = info?.threadName || "Unknown Group";
-      } catch {}
+
+        threadName =
+          info?.threadName ||
+          info?.name ||
+          "Unknown Group";
+      } catch (error) {
+        console.error("[JORIP] getThread error:", error);
+      }
 
       const forwardText =
         "📩 𝐉𝐎𝐑𝐈𝐏 𝐑𝐄𝐒𝐏𝐎𝐍𝐒𝐄\n\n" +
-        "👤 User: " + userName + "\n" +
-        "👥 Group: " + threadName + "\n\n" +
-        "💬 " + text;
+        "👤 User: " +
+        userName +
+        "\n" +
+        "👥 Group: " +
+        threadName +
+        "\n\n" +
+        "💬 " +
+        text;
 
+      // Forward response to all admin boxes
       for (const adminID of adminThreadIDs) {
-        api.sendMessage(forwardText, adminID, (err, info) => {
-          if (!err && info?.messageID) {
-            global.GoatBot.onReply.set(info.messageID, {
-              commandName: this.config.name,
-              type: "ownerReply",
-              originalThreadID: threadID,
-              originalUserID: senderID,
-              originalMessage: text
-            });
+        api.sendMessage(
+          forwardText,
+          adminID,
+          (err, info) => {
+            if (!err && info?.messageID) {
+              global.GoatBot.onReply.set(info.messageID, {
+                commandName: this.config.name,
+                type: "ownerReply",
+
+                originalThreadID: threadID,
+                originalUserID: senderID,
+                originalMessage: text
+              });
+            } else if (err) {
+              console.error(
+                `[JORIP] Failed to forward response to ${adminID}:`,
+                err
+              );
+            }
           }
-        });
+        );
       }
 
-      return api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // FIXED:
+      // Old:
+      // api.setMessageReaction("✅", event.messageID, () => {}, true);
+
+      return api.setMessageReaction(
+        "✅",
+        messageID,
+        threadID
+      );
     }
 
     // ================= OWNER SIDE =================
     if (Reply.type === "ownerReply") {
+      // Only owner can reply
+      if (!ownerUIDs.includes(senderID)) {
+        return;
+      }
 
-      if (!ownerUIDs.includes(senderID)) return;
-
-      const targetThread = Reply.originalThreadID;
-      const targetUser = Reply.originalUserID;
+      const targetThread = String(Reply.originalThreadID);
+      const targetUser = String(Reply.originalUserID);
       const originalMessage = Reply.originalMessage || "";
 
       let userName = "User";
-      try { userName = await usersData.getName(targetUser); } catch {}
+
+      try {
+        userName = await usersData.getName(targetUser);
+      } catch (error) {
+        console.error("[JORIP] target user getName error:", error);
+      }
 
       const mentionTag = `@${userName}`;
 
@@ -183,23 +277,41 @@ module.exports = {
         `${mentionTag}\n\n` +
         text;
 
-      api.sendMessage({
-        body: bodyText,
-        mentions: [{
-          id: targetUser,
-          tag: mentionTag
-        }]
-      }, targetThread, (err, info) => {
-
-        if (!err && info?.messageID) {
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName: this.config.name,
-            type: "ownerReplyBack"
-          });
+      api.sendMessage(
+        {
+          body: bodyText,
+          mentions: [
+            {
+              id: targetUser,
+              tag: mentionTag
+            }
+          ]
+        },
+        targetThread,
+        (err, info) => {
+          if (!err && info?.messageID) {
+            global.GoatBot.onReply.set(info.messageID, {
+              commandName: this.config.name,
+              type: "ownerReplyBack"
+            });
+          } else if (err) {
+            console.error(
+              `[JORIP] Failed to send owner reply to ${targetThread}:`,
+              err
+            );
+          }
         }
-      });
+      );
 
-      return api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // FIXED:
+      // Old:
+      // api.setMessageReaction("✅", event.messageID, () => {}, true);
+
+      return api.setMessageReaction(
+        "✅",
+        messageID,
+        threadID
+      );
     }
   }
 };

@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "gchat",
     aliases: ["gcchat"],
-    version: "18.0",
+    version: "18.1",
     author: "Rakib",
     countDown: 5,
     role: 0,
@@ -10,40 +10,79 @@ module.exports = {
   },
 
   langs: {
-    en: { noContent: "Please provide survey text." },
-    bn: { noContent: "কমান্ডের পরে জোরিপ লিখো।" }
+    en: {
+      noContent: "Please provide survey text."
+    },
+    bn: {
+      noContent: "কমান্ডের পরে জোরিপ লিখো।"
+    }
   },
 
   // ================= START =================
-  onStart: async function ({ api, message, event, args, threadsData, getLang }) {
-
-    const adminThreadID = event.threadID;
+  onStart: async function ({
+    api,
+    message,
+    event,
+    args,
+    threadsData,
+    getLang
+  }) {
+    // যে গ্রুপ থেকে gchat চালানো হয়েছে
+    const adminThreadID = String(event.threadID);
 
     let content = args.join(" ").trim();
-    if (!content && event.messageReply?.body)
+
+    if (!content && event.messageReply?.body) {
       content = event.messageReply.body;
+    }
 
-    if (!content)
+    if (!content) {
       return message.reply(getLang("noContent"));
+    }
 
-    const progressMsg = await message.reply("🚀 𝐆-𝐂𝐇𝐀𝐓 𝐒𝐓𝐀𝐑𝐓𝐈𝐍𝐆...");
+    const progressMsg = await message.reply(
+      "🚀 𝐆-𝐂𝐇𝐀𝐓 𝐒𝐓𝐀𝐑𝐓𝐈𝐍𝐆..."
+    );
 
+    // ================= GET ALL THREADS =================
     let allThreads = [];
 
     try {
-      allThreads = await threadsData.getAll();
-    } catch {}
+      if (threadsData?.getAll) {
+        allThreads = await threadsData.getAll();
+      }
+    } catch (error) {
+      console.error("[GCHAT] getAll error:", error);
+    }
 
-    if ((!allThreads || allThreads.length === 0) && global.db?.allThreadData)
+    // Fallback
+    if (
+      (!allThreads || allThreads.length === 0) &&
+      global.db?.allThreadData
+    ) {
       allThreads = global.db.allThreadData;
+    }
 
-    if (!allThreads || allThreads.length === 0)
-      return api.editMessage("❌ No thread data found.", progressMsg.messageID);
+    if (!allThreads || allThreads.length === 0) {
+      return api.editMessage(
+        "❌ No thread data found.",
+        progressMsg.messageID
+      );
+    }
 
+    // ================= TARGET THREADS =================
     const targets = allThreads
       .filter(t => !(t.banned?.status || t.data?.banned?.status))
       .map(t => t.threadID || t.id)
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(String);
+
+    if (targets.length === 0) {
+      return api.editMessage(
+        "❌ No valid group found.",
+        progressMsg.messageID
+      );
+    }
 
     const surveyBody =
       "📩 𝐆𝐋𝐎𝐁𝐀𝐋 𝐂𝐇𝐀𝐓\n\n" +
@@ -53,120 +92,249 @@ module.exports = {
     let success = 0;
     let fail = 0;
 
+    // ================= SEND TO ALL GROUPS =================
     for (const tid of targets) {
-
       await new Promise(resolve => {
+        api.sendMessage(
+          surveyBody,
+          tid,
+          (err, info) => {
+            if (!err && info?.messageID) {
+              success++;
 
-        api.sendMessage(surveyBody, tid, (err, info) => {
+              global.GoatBot.onReply.set(info.messageID, {
+                commandName: this.config.name,
+                type: "joripReply",
 
-          if (!err && info?.messageID) {
+                // Reply কোন group থেকে এসেছে
+                adminThreadID,
 
-            success++;
+                // Original G-CHAT text
+                originalMessage: content
+              });
+            } else {
+              fail++;
 
-            global.GoatBot.onReply.set(info.messageID, {
-              commandName: this.config.name,
-              type: "joripReply",
-              adminThreadID,
-              originalMessage: content
-            });
+              if (err) {
+                console.error(
+                  `[GCHAT] Failed to send to ${tid}:`,
+                  err
+                );
+              }
+            }
 
-          } else fail++;
-
-          resolve();
-        });
-
+            resolve();
+          }
+        );
       });
 
-      await new Promise(r => setTimeout(r, 120));
+      // Small delay
+      await new Promise(resolve =>
+        setTimeout(resolve, 120)
+      );
     }
 
-    api.editMessage(
+    // ================= FINISHED =================
+    return api.editMessage(
       `✅ G-CHAT FINISHED\n\n📤 Sent: ${success}\n❌ Failed: ${fail}`,
       progressMsg.messageID
     );
   },
 
   // ================= REPLY SYSTEM =================
-  onReply: async function ({ api, event, Reply, usersData, threadsData }) {
-
+  onReply: async function ({
+    api,
+    event,
+    Reply,
+    usersData,
+    threadsData
+  }) {
     const senderID = String(event.senderID);
-    const threadID = event.threadID;
+    const threadID = String(event.threadID);
+    const messageID = event.messageID;
     const text = event.body || "(no text)";
 
+    // ================= USER INFO =================
     let senderName = "User";
     let currentGroupName = "Unknown Group";
 
     try {
       senderName = await usersData.getName(senderID);
-    } catch {}
+    } catch (error) {
+      console.error(
+        "[GCHAT] getName error:",
+        error
+      );
+    }
 
     try {
       const info = await threadsData.get(threadID);
-      currentGroupName = info?.threadName || "Unknown Group";
-    } catch {}
+
+      currentGroupName =
+        info?.threadName ||
+        info?.name ||
+        "Unknown Group";
+    } catch (error) {
+      console.error(
+        "[GCHAT] getThread error:",
+        error
+      );
+    }
 
     const previousMessage =
-      Reply.originalMessage || "(no previous message)";
+      Reply.originalMessage ||
+      "(no previous message)";
 
     const formattedMessage =
       "📢 𝐆-𝐂𝐇𝐀𝐓 𝐑𝐄𝐏𝐋𝐘\n\n" +
-      "👤 From: " + senderName + "\n" +
-      "👥 Group: " + currentGroupName + "\n\n" +
+      "👤 From: " +
+      senderName +
+      "\n" +
+      "👥 Group: " +
+      currentGroupName +
+      "\n\n" +
       "🔁 Replying to:\n" +
       `"${previousMessage}"\n\n` +
       text;
 
-    // ================= USER → ADMIN =================
-    if (Reply.type === "joripReply" || Reply.type === "ownerReplyBack") {
+    // =====================================================
+    // USER → ADMIN
+    // =====================================================
+    if (
+      Reply.type === "joripReply" ||
+      Reply.type === "ownerReplyBack"
+    ) {
+      const adminThreadID = Reply.adminThreadID;
 
-      api.sendMessage(formattedMessage, Reply.adminThreadID, (err, info) => {
+      if (!adminThreadID) {
+        console.error(
+          "[GCHAT] Missing adminThreadID in Reply"
+        );
 
-        if (!err && info?.messageID) {
+        return api.setMessageReaction(
+          "❌",
+          messageID,
+          threadID
+        );
+      }
 
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName: this.config.name,
-            type: "ownerReply",
-            originalThreadID: threadID,
-            originalUserID: senderID,
-            adminThreadID: Reply.adminThreadID,
-            originalMessage: text
-          });
+      api.sendMessage(
+        formattedMessage,
+        adminThreadID,
+        (err, info) => {
+          if (!err && info?.messageID) {
+            global.GoatBot.onReply.set(info.messageID, {
+              commandName: this.config.name,
+              type: "ownerReply",
 
+              // User's original group
+              originalThreadID: threadID,
+
+              // User who replied
+              originalUserID: senderID,
+
+              // Admin group
+              adminThreadID,
+
+              // User's response
+              originalMessage: text
+            });
+          } else if (err) {
+            console.error(
+              "[GCHAT] Failed to send user response to admin:",
+              err
+            );
+          }
         }
+      );
 
-      });
-
-      return api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // FIXED FCA SIGNATURE
+      return api.setMessageReaction(
+        "✅",
+        messageID,
+        threadID
+      );
     }
 
-    // ================= ADMIN → USER =================
+    // =====================================================
+    // ADMIN → USER
+    // =====================================================
     if (Reply.type === "ownerReply") {
-
       const targetThread = Reply.originalThreadID;
       const targetUser = Reply.originalUserID;
 
-      api.sendMessage({
-        body: formattedMessage,
-        mentions: [{
-          id: targetUser,
-          tag: `@${await usersData.getName(targetUser)}`
-        }]
-      }, targetThread, (err, info) => {
+      if (!targetThread || !targetUser) {
+        console.error(
+          "[GCHAT] Missing targetThread or targetUser"
+        );
 
-        if (!err && info?.messageID) {
+        return api.setMessageReaction(
+          "❌",
+          messageID,
+          threadID
+        );
+      }
 
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName: this.config.name,
-            type: "ownerReplyBack",
-            adminThreadID: Reply.adminThreadID,
-            originalMessage: text
-          });
+      let targetUserName = "User";
 
+      try {
+        targetUserName =
+          await usersData.getName(
+            String(targetUser)
+          );
+      } catch (error) {
+        console.error(
+          "[GCHAT] target user getName error:",
+          error
+        );
+      }
+
+      const mentionTag = `@${targetUserName}`;
+
+      api.sendMessage(
+        {
+          body: formattedMessage,
+          mentions: [
+            {
+              id: String(targetUser),
+              tag: mentionTag
+            }
+          ]
+        },
+        targetThread,
+        (err, info) => {
+          if (!err && info?.messageID) {
+            global.GoatBot.onReply.set(info.messageID, {
+              commandName: this.config.name,
+              type: "ownerReplyBack",
+
+              adminThreadID:
+                Reply.adminThreadID,
+
+              originalThreadID:
+                targetThread,
+
+              originalUserID:
+                targetUser,
+
+              originalMessage:
+                text
+            });
+          } else if (err) {
+            console.error(
+              "[GCHAT] Failed to send admin reply:",
+              err
+            );
+          }
         }
+      );
 
-      });
-
-      return api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // FIXED FCA SIGNATURE
+      return api.setMessageReaction(
+        "✅",
+        messageID,
+        threadID
+      );
     }
   }
 };
