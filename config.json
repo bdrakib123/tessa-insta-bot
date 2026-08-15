@@ -9,15 +9,12 @@
     "intervalGetNewCookie": null,
     "notes": "Automatic email/password cookie refresh disabled. Existing appState/cookies will be used."
   },
-
   "antiInbox": false,
   "language": "en",
-
   "adminOnly": {
     "enable": false,
     "ignoreCommand": []
   },
-
   "adminBot": [
     "100088160386843",
     "61574231934756",
@@ -25,34 +22,44 @@
     "61581351693349",
     "61592661868438"
   ],
-
   "devUsers": [
     "61581351693349",
     "61578362017875",
     "61592661868438"
   ],
-
   "premiumUsers": [
-    "61581351693349"
+    "61581351693349",
+    "100084104451188"
   ],
-
   "whiteListMode": {
     "enable": false,
     "whiteListIds": [],
     "notes": "Only thread whitelist is used"
   },
-
   "whiteListModeThread": {
     "enable": true,
     "whiteListThreadIds": [
-      "1531461634821854"
+      "1531461634821854",
+      "1584590215948785",
+      "1391985172712942",
+      "2228920824513717",
+      "1507997627570025",
+      "2306565270090843",
+      "853512083933354",
+      "875524408962324",
+      "1740446603760319",
+      "1202902565253019",
+      "1051074824050337",
+      "9873491256014367",
+      "1361355632831695",
+      "1592267939362599",
+      "1453037359902233",
+      "26364039229896832"
     ],
     "notes": "Only these groups can use the bot"
   },
-
   "nickNameBot": "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀",
   "prefix": ".",
-
   "database": {
     "type": "mongodb",
     "uriMongodb": "mongodb+srv://GoatBot:goatbot1234@goatbot.an3ugni.mongodb.net/goatbot",
@@ -60,9 +67,7 @@
     "autoRefreshThreadInfoFirstTime": true,
     "notes": "mongodb recommended"
   },
-
   "timeZone": "Asia/Dhaka",
-
   "credentials": {
     "gmailAccount": {
       "email": "ilomikparaphael@gmail.com",
@@ -71,19 +76,16 @@
       "refreshToken": "1//0435VRKIR84KGCgYIARAAGAQSNwF-L9Irq-ndiTGzeY_17lETxH8ccgdXPLS8t9G3WDzioOirdR6kJXEdszdv3O1KFVoHv1r-l_U",
       "apiKey": ""
     },
-
     "gRecaptcha": {
       "siteKey": "6LcMWCUqAAAAAKzK5DEfrW0mN71Lz1Ot_mU3mRXk",
       "secretKey": "6LcMWCUqAAAAAMzJ4v_gN3K97cO7gEnZmbU87bT4"
     }
   },
-
   "dashBoard": {
     "enable": true,
     "expireVerifyCode": 300000,
     "port": 3001
   },
-
   "serverUptime": {
     "enable": true,
     "port": 3001,
@@ -93,53 +95,44 @@
       "verifyToken": "https:uptime.eloimekatula7.repl.co"
     }
   },
-
   "autoRestart": {
     "time": 432000000,
     "notes": "5 days"
   },
-
   "autoUptime": {
     "enable": true,
     "timeInterval": 180,
     "url": "uptime.betterstack.com/team/167465/monitors/news"
   },
-
   "autoLoadScripts": {
     "enable": true,
     "ignoreCmds": "",
     "ignoreEvents": ""
   },
-
   "autoRefreshFbstate": true,
   "autoReloginWhenChangeAccount": true,
   "autoRestartWhenListenMqttError": false,
-
   "restartListenMqtt": {
     "enable": true,
     "timeRestart": 3600000,
     "delayAfterStopListening": 2000,
     "logNoti": true
   },
-
   "notiWhenListenMqttError": {
     "gmail": {
       "enable": true,
       "emailGetNoti": "ilomikparaphael@gmail.com"
     },
-
     "telegram": {
       "enable": false,
       "botToken": "",
       "chatId": ""
     },
-
     "discordHook": {
       "enable": false,
       "webhookUrl": ""
     }
   },
-
   "hideNotiMessage": {
     "commandNotFound": false,
     "adminOnly": false,
@@ -150,7 +143,6 @@
     "needRoleToUseCmdOnReaction": false,
     "whiteListModeThread": false
   },
-
   "logEvents": {
     "disableAll": false,
     "message": true,
@@ -162,7 +154,6 @@
     "typ": false,
     "presence": false
   },
-
   "optionsFca": {
     "forceLogin": false,
     "listenEvents": true,

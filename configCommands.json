@@ -29,11 +29,23 @@
     },
     "dhbc": {
       "reward": 1000
+    },
+    "antiout": {
+      "deltaNext": 5
+    },
+    "botnick": {
+      "delayPerGroup": 250
+    },
+    "gcn": {
+      "delayPerGroup": 250
     }
   },
   "envEvents": {
     "logsbot": {
       "allow": true
     }
-  }
+  },
+  "commandUnload": [
+    "gchat.js"
+  ]
 }
