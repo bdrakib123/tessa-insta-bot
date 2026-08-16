@@ -7,7 +7,7 @@ module.exports = {
     version: "1.7",
     author: "Rakib",
     countDown: 5,
-    role: 0,
+    role: 4,
     category: "tts",
     description: "bot will make your text into voice.",
     guide: {
