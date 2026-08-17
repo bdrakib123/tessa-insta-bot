@@ -4,7 +4,7 @@ const fs = require("fs-extra");
 const path = require("path");
 const os = require("os");
 
-const Upscaler = require("upscaler/node").default;
+const Upscaler = require("upscaler/node");
 const { ESRGAN_Slim } = require("@upscalerjs/esrgan-slim");
 
 const upscaler = new Upscaler({
