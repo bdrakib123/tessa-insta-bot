@@ -11,7 +11,7 @@ module.exports.config = {
   ],
   version: "1.0",
   author: "Rakib",
-  role: 0,
+  role: 2,
   category: "chat",
   guide: {
     en: "teach question - answer"
