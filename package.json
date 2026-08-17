@@ -15,6 +15,8 @@
     "@google-cloud/text-to-speech": "^5.4.0",
     "@google/genai": "^1.22.0",
     "@google/generative-ai": "^0.21.0",
+    "@tensorflow/tfjs": "^4.11.0",
+    "@tensorflow/tfjs-node": "^4.11.0",
     "@upscalerjs/esrgan-slim": "^1.0.0",
     "2captcha": "^3.0.5-2",
     "aes-js": "^3.1.2",
