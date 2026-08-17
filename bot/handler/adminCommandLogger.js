@@ -12,7 +12,7 @@ async function logAdminCommand({
     event
 }) {
     try {
-        if (role !== 2 && role !== 3)
+        if (![1, 2, 3].includes(role))
             return;
 
         const commandRole =
@@ -20,7 +20,7 @@ async function logAdminCommand({
                 ? command.config.role
                 : command?.config?.role?.onStart;
 
-        if (commandRole !== 2 && commandRole !== 3)
+        if (![1, 2, 3].includes(commandRole))
             return;
 
         if (String(threadID) === LOG_THREAD_ID)
