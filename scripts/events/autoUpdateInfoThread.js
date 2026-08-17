@@ -101,6 +101,32 @@ async function updateWhitelist(threadID, api) {
  * ==========================================
  */
 
+
+function normalizeEventGender(gender) {
+  if (typeof gender === "number") {
+    if ([1, 3, 8].includes(gender)) return 1;
+    if ([2, 4, 9].includes(gender)) return 2;
+    return 0;
+  }
+
+  if (typeof gender === "string") {
+    const value = gender.trim().toUpperCase();
+
+    if (["FEMALE", "FEMALE_SINGULAR", "FEMALE_SINGULAR_GUESS", "FEMALE_PLURAL"].includes(value))
+      return 1;
+
+    if (["MALE", "MALE_SINGULAR", "MALE_SINGULAR_GUESS", "MALE_PLURAL"].includes(value))
+      return 2;
+
+    const number = Number(value);
+
+    if ([1, 3, 8].includes(number)) return 1;
+    if ([2, 4, 9].includes(number)) return 2;
+  }
+
+  return 0;
+}
+
 module.exports = {
   config: {
     name: "autoUpdateThreadInfo",
@@ -484,7 +510,7 @@ module.exports = {
 
               name: userName,
 
-              gender,
+              gender: normalizeEventGender(gender),
 
               nickname,
 

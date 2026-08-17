@@ -26,7 +26,34 @@ const taskQueue = new TaskQueue(function (task, callback) {
 	}
 });
 
+
 const { creatingThreadData } = global.client.database;
+
+function normalizeThreadGender(gender) {
+        if (typeof gender === "number") {
+                if ([1, 3, 8].includes(gender)) return 1;
+                if ([2, 4, 9].includes(gender)) return 2;
+                return 0;
+        }
+
+        if (typeof gender === "string") {
+                const value = gender.trim().toUpperCase();
+
+                if (["FEMALE", "FEMALE_SINGULAR", "FEMALE_SINGULAR_GUESS", "FEMALE_PLURAL"].includes(value))
+                        return 1;
+
+                if (["MALE", "MALE_SINGULAR", "MALE_SINGULAR_GUESS", "MALE_PLURAL"].includes(value))
+                        return 2;
+
+                const number = Number(value);
+
+                if ([1, 3, 8].includes(number)) return 1;
+                if ([2, 4, 9].includes(number)) return 2;
+        }
+
+        return 0;
+}
+
 
 module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 	let Threads = [];
@@ -203,7 +230,7 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 					arr.push({
 						userID,
 						name: user.name,
-						gender: user.gender,
+						gender: normalizeThreadGender(user.gender),
 						nickname: threadInfo.nicknames[userID] || null,
 						inGroup: true,
 						count: 0,
@@ -279,7 +306,7 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 							userID,
 							...oldDataUser,
 							name: user.name,
-							gender: user.gender,
+							gender: normalizeThreadGender(user.gender),
 							nickname: nicknames[userID] || null,
 							inGroup: true,
 							count: oldDataUser.count || 0,

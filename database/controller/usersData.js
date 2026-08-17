@@ -32,17 +32,24 @@ const { creatingUserData } = global.client.database;
 
 function normalizeGender(gender) {
         if (typeof gender === "number") {
-                return gender === 1 || gender === 2 ? gender : 0;
+                if ([1, 3, 8].includes(gender)) return 1; // Female
+                if ([2, 4, 9].includes(gender)) return 2; // Male
+                return 0; // Unknown / neuter / mixed
         }
 
         if (typeof gender === "string") {
                 const value = gender.trim().toUpperCase();
 
-                if (value === "FEMALE") return 1;
-                if (value === "MALE") return 2;
+                if (["FEMALE", "FEMALE_SINGULAR", "FEMALE_SINGULAR_GUESS", "FEMALE_PLURAL"].includes(value))
+                        return 1;
+
+                if (["MALE", "MALE_SINGULAR", "MALE_SINGULAR_GUESS", "MALE_PLURAL"].includes(value))
+                        return 2;
 
                 const number = Number(value);
-                if (number === 1 || number === 2) return number;
+
+                if ([1, 3, 8].includes(number)) return 1;
+                if ([2, 4, 9].includes(number)) return 2;
         }
 
         return 0;

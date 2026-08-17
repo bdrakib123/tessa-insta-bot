@@ -75,14 +75,36 @@ module.exports = {
 
 			// 📌 জেন্ডার কনভার্ট করার লজিক (String -> Number)
 			const getGenderNumber = (gender) => {
-				if (typeof gender === "number") return gender;
-				if (typeof gender === "string") {
-					const g = gender.toUpperCase();
-					if (g === "FEMALE") return 1;
-					if (g === "MALE") return 2;
-				}
-				return 0; // Unknown
-			};
+                                if (typeof gender === "number") {
+                                        if ([1, 3, 8].includes(gender)) return 1;
+                                        if ([2, 4, 9].includes(gender)) return 2;
+                                        return 0;
+                                }
+
+                                if (typeof gender === "string") {
+                                        const g = gender.trim().toUpperCase();
+
+                                        if ([
+                                                "FEMALE",
+                                                "FEMALE_SINGULAR",
+                                                "FEMALE_SINGULAR_GUESS",
+                                                "FEMALE_PLURAL"
+                                        ].includes(g)) return 1;
+
+                                        if ([
+                                                "MALE",
+                                                "MALE_SINGULAR",
+                                                "MALE_SINGULAR_GUESS",
+                                                "MALE_PLURAL"
+                                        ].includes(g)) return 2;
+
+                                        const n = Number(g);
+                                        if ([1, 3, 8].includes(n)) return 1;
+                                        if ([2, 4, 9].includes(n)) return 2;
+                                }
+
+                                return 0;
+                        };
 
 			// ৩. পুরানো মেম্বারদের মেসেজ কাউন্ট বজায় রেখে শুধু নাম ও জেন্ডার আপডেট
 			const updatedMembers = (threadInfo.userInfo || []).map(newUser => {
