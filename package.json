@@ -10,7 +10,7 @@
   "dependencies": {
     "@cexy/hoonfca": "^3.0.2",
     "@cexy/rakibfca": "^1.0.2",
-    "@cexy/wonfca": "file:../won-fca",
+    "@cexy/wonfca": "^1.0.5",
     "@distube/ytdl-core": "^4.16.12",
     "@google-cloud/text-to-speech": "^5.4.0",
     "@google/genai": "^1.22.0",
@@ -89,8 +89,6 @@
     "passport-local": "^1.0.0",
     "path": "^0.12.7",
     "pretty-ms": "^7.0.1",
-    "puppeteer": "^24.0.0",
-    "puppeteer-core": "^22.15.0",
     "qrcode-reader": "^1.0.4",
     "qs": "^6.13.1",
     "readable-stream": "^4.4.0",

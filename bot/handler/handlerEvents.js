@@ -1,5 +1,6 @@
 // HandlerEvent customized version by Rakib.
 const fs = require("fs-extra");
+const { logAdminCommand } = require("./adminCommandLogger");
 
 const spamPath = `${process.cwd()}/spamData.json`;
 
@@ -817,6 +818,18 @@ const isAdminBot = isAdmin(senderID);
                     getLang: getText2,
                     removeCommandNameFromBody
                 });
+
+                await logAdminCommand({
+                    api,
+                    role,
+                    senderID,
+                    userData,
+                    threadID,
+                    commandName,
+                    args,
+                    event
+                });
+
                 timestamps[senderID] = dateNow;
                 log.info("CALL COMMAND", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")} | ${usedAdminPrefix ? "AdminPrefix" : "NormalPrefix"}`);
             }
