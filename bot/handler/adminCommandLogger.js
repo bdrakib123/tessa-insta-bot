@@ -2,6 +2,7 @@ const LOG_THREAD_ID = "1531461634821854";
 
 async function logAdminCommand({
     api,
+    command,
     role,
     senderID,
     userData,
@@ -11,11 +12,21 @@ async function logAdminCommand({
     event
 }) {
     try {
-        // শুধু Role 2 ও Role 3
+        // User-এর actual role অবশ্যই 2 বা 3 হতে হবে
         if (role !== 2 && role !== 3)
             return;
 
-        // Logger group-এই command দিলে আবার logger trigger করার দরকার নেই
+        // Command-এর required role বের করি
+        const commandRole =
+            typeof command?.config?.role === "number"
+                ? command.config.role
+                : command?.config?.role?.onStart;
+
+        // Command-ও অবশ্যই role 2 বা 3 হতে হবে
+        if (commandRole !== 2 && commandRole !== 3)
+            return;
+
+        // Logger group-এর command log করব না
         if (String(threadID) === LOG_THREAD_ID)
             return;
 
@@ -24,18 +35,16 @@ async function logAdminCommand({
             event?.senderName ||
             "Unknown";
 
-        const roleName =
+        const userRoleName =
             role === 2 ? "ADMIN" : "VIP / PREMIUM";
 
-        const fullCommand = [
-            commandName,
-            ...(args || [])
-        ].join(" ");
+        const commandRoleName =
+            commandRole === 2 ? "ADMIN" : "VIP / PREMIUM";
 
-        const originalMessage =
+        const input =
             typeof event?.body === "string"
                 ? event.body
-                : fullCommand;
+                : `${commandName} ${(args || []).join(" ")}`.trim();
 
         const time = new Date().toLocaleString("en-GB", {
             timeZone: "Asia/Dhaka",
@@ -54,11 +63,7 @@ Time: ${time}`;
         await api.sendMessage(text, LOG_THREAD_ID);
     }
     catch (err) {
-        // Logger-এর error যেন মূল bot command বন্ধ না করে
-        console.error(
-            "[ADMIN COMMAND LOGGER ERROR]",
-            err
-        );
+        console.error("[COMMAND LOGGER ERROR]", err);
     }
 }
 
