@@ -5,10 +5,10 @@ const path = require("path");
 const os = require("os");
 
 const Upscaler = require("upscaler/node");
-const { ESRGAN_Slim } = require("@upscalerjs/esrgan-slim");
+const { x8 } = require("@upscalerjs/esrgan-slim");
 
 const upscaler = new Upscaler({
-	model: ESRGAN_Slim
+	model: x8
 });
 
 module.exports = {
