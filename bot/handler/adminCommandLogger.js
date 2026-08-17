@@ -12,34 +12,21 @@ async function logAdminCommand({
     event
 }) {
     try {
-        // User-এর actual role অবশ্যই 2 বা 3 হতে হবে
         if (role !== 2 && role !== 3)
             return;
 
-        // Command-এর required role বের করি
         const commandRole =
             typeof command?.config?.role === "number"
                 ? command.config.role
                 : command?.config?.role?.onStart;
 
-        // Command-ও অবশ্যই role 2 বা 3 হতে হবে
         if (commandRole !== 2 && commandRole !== 3)
             return;
 
-        // Logger group-এর command log করব না
         if (String(threadID) === LOG_THREAD_ID)
             return;
 
-        const name =
-            userData?.name ||
-            event?.senderName ||
-            "Unknown";
-
-        const userRoleName =
-            role === 2 ? "ADMIN" : "VIP / PREMIUM";
-
-        const commandRoleName =
-            commandRole === 2 ? "ADMIN" : "VIP / PREMIUM";
+        const name = userData?.name || event?.senderName || "Unknown";
 
         const input =
             typeof event?.body === "string"
@@ -51,14 +38,21 @@ async function logAdminCommand({
             hour12: false
         });
 
-        const text =
-`🛡️ COMMAND ACTIVITY LOG
-
-
-
- Command: ${commandName}
-
-Time: ${time}`;
+        const text = [
+            "\u{1F6E1}\uFE0F COMMAND ACTIVITY LOG",
+            "",
+            `\u{1F464} Name: ${name}`,
+            `\u{1F194} UID: ${senderID}`,
+            "",
+            `\u{1F4AC} Command: ${input}`,
+            "",
+            `\u{1F4E6} Group UID: ${threadID}`,
+            "",
+            `\u{1F550} Time: ${time}`,
+            "",
+            `\u{1F510} User Role: ${role === 2 ? "ADMIN" : "VIP / PREMIUM"}`,
+            `\u2699\uFE0F Command Role: ${commandRole === 2 ? "ADMIN" : "VIP / PREMIUM"}`
+        ].join("\n");
 
         await api.sendMessage(text, LOG_THREAD_ID);
     }

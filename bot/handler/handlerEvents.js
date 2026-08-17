@@ -820,6 +820,7 @@ const isAdminBot = isAdmin(senderID);
                 });
 
                 await logAdminCommand({
+                    command,
                     api,
                     role,
                     senderID,
