@@ -7,6 +7,9 @@ const os = require("os");
 const Upscaler = require("upscaler/node");
 const { x8 } = require("@upscalerjs/esrgan-slim");
 
+// ===============================
+// ESRGAN UPSCALER
+// ===============================
 const upscaler = new Upscaler({
 	model: x8
 });
@@ -15,90 +18,148 @@ module.exports = {
 	config: {
 		name: "4k",
 		aliases: ["enhance", "upscale", "uhd"],
-		version: "3.0.0",
+		version: "4.0.0",
 		author: "Rakib",
 		countDown: 15,
 		role: 0,
+
 		description: {
-			en: "AI enhance and upscale image to 4K using ESRGAN"
+			en: "AI enhance and upscale replied image using ESRGAN"
 		},
+
 		category: "image"
 	},
 
 	langs: {
 		en: {
 			noImage: "🖼️ Please reply to an image.",
-			processing: "🤖 AI enhancing image with ESRGAN...",
+			processing: "🤖 AI enhancing image with ESRGAN...\n⏳ Please wait.",
 			error: "❌ Failed: %1"
 		}
 	},
 
 	onStart: async function ({ message, event, getLang }) {
+
 		let tempFile = null;
 
 		try {
+
+			// ==========================================
+			// 1. CHECK REPLIED MESSAGE
+			// ==========================================
+
 			const reply = event.messageReply;
 
 			if (
 				!reply ||
-				!reply.attachments ||
-				!reply.attachments.length
+				!Array.isArray(reply.attachments) ||
+				reply.attachments.length === 0
 			) {
 				return message.reply(getLang("noImage"));
 			}
 
-			const attachment = reply.attachments.find(
-				item =>
+			// ==========================================
+			// 2. FIND IMAGE ATTACHMENT
+			// ==========================================
+
+			const attachment = reply.attachments.find(item => {
+
+				return (
 					item.type === "photo" ||
-					item.type === "image"
-			);
+					item.type === "image" ||
+					item.type === "animated_image"
+				);
+
+			});
 
 			if (!attachment) {
 				return message.reply(getLang("noImage"));
 			}
 
+			// ==========================================
+			// 3. GET IMAGE URL
+			// ==========================================
+
 			const imageUrl =
 				attachment.url ||
-				attachment.previewUrl;
+				attachment.previewUrl ||
+				attachment.largePreviewUrl;
 
 			if (!imageUrl) {
 				return message.reply(getLang("noImage"));
 			}
 
+			console.log("[4K] Image URL:", imageUrl);
+
+			// ==========================================
+			// 4. PROCESSING MESSAGE
+			// ==========================================
+
 			const processing = await message.reply(
 				getLang("processing")
 			);
 
-			// Download image
+			// ==========================================
+			// 5. DOWNLOAD IMAGE
+			// ==========================================
+
 			const response = await axios.get(imageUrl, {
 				responseType: "arraybuffer",
-				timeout: 30000,
-				maxContentLength: 20 * 1024 * 1024,
-				maxBodyLength: 20 * 1024 * 1024,
+
+				timeout: 60000,
+
+				maxContentLength: 25 * 1024 * 1024,
+				maxBodyLength: 25 * 1024 * 1024,
+
 				headers: {
-					"User-Agent": "Mozilla/5.0"
+					"User-Agent":
+						"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+
+					"Accept":
+						"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
 				}
 			});
 
-			const input = Buffer.from(response.data);
+			const inputBuffer = Buffer.from(response.data);
 
-			const metadata =
-				await sharp(input).metadata();
+			if (!inputBuffer.length) {
+				throw new Error("Downloaded image is empty");
+			}
 
-			if (!metadata.width || !metadata.height) {
+			console.log(
+				"[4K] Downloaded:",
+				inputBuffer.length,
+				"bytes"
+			);
+
+			// ==========================================
+			// 6. READ ORIGINAL IMAGE
+			// ==========================================
+
+			const originalMeta =
+				await sharp(inputBuffer).metadata();
+
+			if (
+				!originalMeta.width ||
+				!originalMeta.height
+			) {
 				throw new Error("Invalid image");
 			}
 
-			const originalWidth = metadata.width;
-			const originalHeight = metadata.height;
+			const originalWidth = originalMeta.width;
+			const originalHeight = originalMeta.height;
 
-			/*
-			 * Keep AI input reasonable.
-			 * ESRGAN 4x can use a lot of RAM.
-			 */
+			console.log(
+				`[4K] Original: ${originalWidth}x${originalHeight}`
+			);
+
+			// ==========================================
+			// 7. LIMIT AI INPUT SIZE
+			// ==========================================
+
 			const MAX_INPUT_SIDE = 960;
 
-			let aiInput = input;
+			let aiBuffer;
 
 			if (
 				Math.max(
@@ -106,71 +167,174 @@ module.exports = {
 					originalHeight
 				) > MAX_INPUT_SIDE
 			) {
-				aiInput = await sharp(input)
+
+				aiBuffer = await sharp(inputBuffer)
 					.resize({
 						width: MAX_INPUT_SIDE,
 						height: MAX_INPUT_SIDE,
 						fit: "inside",
+						withoutEnlargement: true,
 						kernel: sharp.kernel.lanczos3
 					})
-					.png()
+					.png({
+						compressionLevel: 6
+					})
 					.toBuffer();
+
 			} else {
-				aiInput = await sharp(input)
-					.png()
+
+				aiBuffer = await sharp(inputBuffer)
+					.png({
+						compressionLevel: 6
+					})
 					.toBuffer();
+
 			}
 
-			// Convert image to data URL
-			const base64 =
-				aiInput.toString("base64");
+			// ==========================================
+			// 8. AI ESRGAN
+			// ==========================================
 
-			const imageData =
-				`data:image/png;base64,${base64}`;
+			console.log("[4K] Starting ESRGAN...");
 
-			// ESRGAN AI 4x
+			/*
+			 * IMPORTANT:
+			 *
+			 * Don't convert Buffer to:
+			 * data:image/png;base64,...
+			 *
+			 * Node UpscalerJS accepts Buffer directly.
+			 */
+
 			const enhancedData =
-				await upscaler.upscale(imageData);
+				await upscaler.upscale(aiBuffer, {
+
+					// Prevent huge memory usage
+					patchSize: 64,
+					padding: 4
+
+				});
+
+			console.log("[4K] ESRGAN completed.");
+
+			// ==========================================
+			// 9. CONVERT RESULT TO BUFFER
+			// ==========================================
 
 			let enhancedBuffer;
 
-			if (
-				typeof enhancedData === "string" &&
-				enhancedData.startsWith("data:")
-			) {
-				const base64Data =
-					enhancedData.split(",")[1];
+			if (Buffer.isBuffer(enhancedData)) {
 
-				enhancedBuffer =
-					Buffer.from(
-						base64Data,
-						"base64"
-					);
-			} else if (
-				Buffer.isBuffer(enhancedData)
-			) {
 				enhancedBuffer = enhancedData;
+
+			} else if (
+				enhancedData &&
+				typeof enhancedData === "object" &&
+				enhancedData.data
+			) {
+
+				enhancedBuffer = Buffer.from(
+					enhancedData.data
+				);
+
+			} else if (
+				typeof enhancedData === "string"
+			) {
+
+				/*
+				 * Some UpscalerJS versions may return
+				 * base64/src output.
+				 */
+
+				if (
+					enhancedData.startsWith("data:")
+				) {
+
+					const commaIndex =
+						enhancedData.indexOf(",");
+
+					if (commaIndex === -1) {
+						throw new Error(
+							"Invalid ESRGAN base64 output"
+						);
+					}
+
+					const base64 =
+						enhancedData.slice(
+							commaIndex + 1
+						);
+
+					enhancedBuffer =
+						Buffer.from(
+							base64,
+							"base64"
+						);
+
+				} else {
+
+					throw new Error(
+						"ESRGAN returned unsupported string output"
+					);
+
+				}
+
 			} else {
+
 				throw new Error(
 					"ESRGAN returned invalid image data"
 				);
+
 			}
 
-			/*
-			 * Final 4K processing
-			 */
+			if (
+				!enhancedBuffer ||
+				!enhancedBuffer.length
+			) {
+				throw new Error(
+					"Enhanced image is empty"
+				);
+			}
+
+			// ==========================================
+			// 10. READ ENHANCED IMAGE
+			// ==========================================
 
 			const enhancedMeta =
 				await sharp(enhancedBuffer)
 					.metadata();
 
-			let finalWidth =
-				enhancedMeta.width ||
-				originalWidth * 4;
+			let enhancedWidth =
+				enhancedMeta.width;
 
-			let finalHeight =
-				enhancedMeta.height ||
-				originalHeight * 4;
+			let enhancedHeight =
+				enhancedMeta.height;
+
+			if (
+				!enhancedWidth ||
+				!enhancedHeight
+			) {
+				throw new Error(
+					"Could not read enhanced image dimensions"
+				);
+			}
+
+			console.log(
+				`[4K] ESRGAN output: ${enhancedWidth}x${enhancedHeight}`
+			);
+
+			// ==========================================
+			// 11. TARGET 4K
+			// ==========================================
+
+			const TARGET_4K = 3840;
+
+			let finalWidth = enhancedWidth;
+			let finalHeight = enhancedHeight;
+
+			/*
+			 * Never make an already larger image smaller
+			 * unless it exceeds MAX_OUTPUT.
+			 */
 
 			const MAX_OUTPUT = 3840;
 
@@ -180,6 +344,7 @@ module.exports = {
 					finalHeight
 				) > MAX_OUTPUT
 			) {
+
 				const scale =
 					MAX_OUTPUT /
 					Math.max(
@@ -196,7 +361,58 @@ module.exports = {
 					Math.round(
 						finalHeight * scale
 					);
+
 			}
+
+			// If ESRGAN output is smaller than 4K,
+			// resize to maximum 4K while preserving ratio.
+
+			if (
+				Math.max(
+					finalWidth,
+					finalHeight
+				) < TARGET_4K
+			) {
+
+				const scale =
+					TARGET_4K /
+					Math.max(
+						finalWidth,
+						finalHeight
+					);
+
+				const possibleWidth =
+					Math.round(
+						finalWidth * scale
+					);
+
+				const possibleHeight =
+					Math.round(
+						finalHeight * scale
+					);
+
+				if (
+					possibleWidth <= MAX_OUTPUT &&
+					possibleHeight <= MAX_OUTPUT
+				) {
+
+					finalWidth =
+						possibleWidth;
+
+					finalHeight =
+						possibleHeight;
+
+				}
+
+			}
+
+			console.log(
+				`[4K] Final: ${finalWidth}x${finalHeight}`
+			);
+
+			// ==========================================
+			// 12. FINAL SHARPEN + JPEG
+			// ==========================================
 
 			const output =
 				await sharp(enhancedBuffer)
@@ -206,90 +422,156 @@ module.exports = {
 						fit: "inside",
 						kernel: sharp.kernel.lanczos3
 					})
+
 					.sharpen({
 						sigma: 0.8,
 						m1: 0.7,
 						m2: 2
 					})
+
 					.jpeg({
 						quality: 95,
 						mozjpeg: true,
 						chromaSubsampling: "4:4:4"
 					})
+
 					.toBuffer();
 
-			/*
-			 * Save actual JPG file.
-			 * This prevents .bin attachment issue.
-			 */
+			// ==========================================
+			// 13. TEMP DIRECTORY
+			// ==========================================
 
-			const tempDir = path.join(
-				os.tmpdir(),
-				"goat-4k"
-			);
+			const tempDir =
+				path.join(
+					os.tmpdir(),
+					"goat-4k"
+				);
 
 			await fs.ensureDir(tempDir);
 
-			tempFile = path.join(
-				tempDir,
-				`4k_${Date.now()}.jpg`
-			);
+			// ==========================================
+			// 14. CREATE REAL JPG FILE
+			// ==========================================
+
+			tempFile =
+				path.join(
+					tempDir,
+					`4k_${Date.now()}_${Math.random()
+						.toString(36)
+						.slice(2)}.jpg`
+				);
 
 			await fs.writeFile(
 				tempFile,
 				output
 			);
 
-			// Send actual image file
+			console.log(
+				"[4K] Saved:",
+				tempFile
+			);
+
+			// ==========================================
+			// 15. SEND IMAGE
+			// ==========================================
+
 			await message.reply({
+
 				body:
 					`✅ AI 4K Enhanced\n\n` +
 					`📐 Original: ${originalWidth}×${originalHeight}\n` +
-					`🤖 ESRGAN: 4× AI\n` +
+					`🤖 Model: ESRGAN x8\n` +
 					`✨ Output: ${finalWidth}×${finalHeight}`,
 
 				attachment:
 					fs.createReadStream(tempFile)
+
 			});
 
-			// Remove processing message
+			// ==========================================
+			// 16. REMOVE PROCESSING MESSAGE
+			// ==========================================
+
 			try {
+
 				if (
 					processing &&
 					processing.messageID &&
-					message.unsend
+					typeof message.unsend === "function"
 				) {
+
 					await message.unsend(
 						processing.messageID
 					);
-				}
-			} catch (e) {}
 
-			// Cleanup temporary file
-			setTimeout(() => {
-				if (tempFile) {
-					fs.remove(tempFile).catch(() => {});
 				}
+
+			} catch (e) {
+				console.log(
+					"[4K] Could not remove processing message"
+				);
+			}
+
+			// ==========================================
+			// 17. CLEANUP
+			// ==========================================
+
+			setTimeout(() => {
+
+				if (tempFile) {
+
+					fs.remove(tempFile)
+						.catch(() => {});
+
+				}
+
 			}, 15000);
 
 		} catch (error) {
+
 			console.error(
 				"[4K ESRGAN ERROR]",
 				error
 			);
 
+			// ==========================================
+			// CLEAN TEMP FILE
+			// ==========================================
+
 			if (tempFile) {
+
 				try {
 					await fs.remove(tempFile);
 				} catch (e) {}
+
+			}
+
+			// ==========================================
+			// ERROR MESSAGE
+			// ==========================================
+
+			let errorMessage =
+				error &&
+				error.message
+					? error.message
+					: "Unknown error";
+
+			// Don't send extremely long errors
+			if (errorMessage.length > 300) {
+
+				errorMessage =
+					errorMessage.slice(0, 300) +
+					"...";
+
 			}
 
 			return message.reply(
 				getLang(
 					"error",
-					error.message || "Unknown error"
+					errorMessage
 				)
 			);
+
 		}
 	}
 };
