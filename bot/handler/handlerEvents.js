@@ -533,8 +533,15 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 console.error("[BAD-WORD FILTER]", err);
             }
 
+            if (protectedRole) {
+                return await message.reply(
+                    "⚠️ This message contains blocked/adult content.\n" +
+                    "Your role is protected, so no ban or kick was applied."
+                );
+            }
+
             return await message.reply(
-                "You are ban from bad word.\n" +
+                "🚫 You are banned for bad word / 18+ content.\n" +
                 "Plz contact for unban:\n" +
                 "fb.com/profile.php?id=61581351693349"
             );
