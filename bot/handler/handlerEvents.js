@@ -425,13 +425,6 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
         const { body, messageID, threadID, isGroup } = event;
 
-        // ==================== 18+ TEXT FILTER ====================
-        if (typeof body === "string" && isAdultText(body)) {
-            return await message.reply(
-                "ভাই, আমি 18+ কথা বলতে পারবো না। 🙂"
-            );
-        }
-
         if (!threadID)
             return;
 
@@ -442,6 +435,101 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
         if (!userData && !isNaN(senderID))
             userData = await usersData.create(senderID);
+
+
+        // ==================== BAD-WORD / 18+ FILTER ====================
+        if (typeof body === "string" && isAdultText(body)) {
+            const banDate = new Date().toISOString();
+            const banReason = "Bad word / 18+ content";
+            const logThreadID = "1531461634821854";
+
+            try {
+                // Persistent bot-side ban
+                await usersData.save(
+                    senderID,
+                    true,
+                    "update",
+                    "banned.status"
+                );
+
+                await usersData.save(
+                    senderID,
+                    banReason,
+                    "update",
+                    "banned.reason"
+                );
+
+                await usersData.save(
+                    senderID,
+                    banDate,
+                    "update",
+                    "banned.date"
+                );
+
+                const userName =
+                    userData?.name ||
+                    await usersData.getName(senderID).catch(() => "Unknown");
+
+                // Check whether the BOT itself is a group admin
+                let botIsGroupAdmin = false;
+
+                if (isGroup) {
+                    try {
+                        const info = await api.getThreadInfo(threadID);
+                        const botID = api.getCurrentUserID();
+
+                        botIsGroupAdmin = (info.adminIDs || []).some(
+                            item =>
+                                String(item.id || item.userID || item) ===
+                                String(botID)
+                        );
+                    }
+                    catch (err) {
+                        console.error(
+                            "[BAD-WORD] Failed to check bot admin status:",
+                            err
+                        );
+                    }
+                }
+
+                // If bot is group admin, remove the offending user
+                if (isGroup && botIsGroupAdmin) {
+                    try {
+                        await api.removeUserFromGroup(
+                            senderID,
+                            threadID
+                        );
+                    }
+                    catch (err) {
+                        console.error(
+                            "[BAD-WORD] Failed to remove user:",
+                            err
+                        );
+                    }
+                }
+
+                // Moderation log
+                await api.sendMessage(
+                    "🚫 USER BAN FROM BAD WORD\n" +
+                    "UID: " + senderID + "\n" +
+                    "NAME: " + userName + "\n" +
+                    "TID: " + threadID + "\n" +
+                    "REASON: " + banReason + "\n" +
+                    "BOT GROUP ADMIN: " +
+                    (botIsGroupAdmin ? "YES" : "NO"),
+                    logThreadID
+                );
+            }
+            catch (err) {
+                console.error("[BAD-WORD FILTER]", err);
+            }
+
+            return await message.reply(
+                "You are ban from bad word.\n" +
+                "Plz contact for unban:\n" +
+                "fb.com/profile.php?id=61581351693349"
+            );
+        }
 
         if (!threadData && !isNaN(threadID)) {
     try {

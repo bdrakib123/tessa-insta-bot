@@ -1,62 +1,10 @@
 // ==================== ADULT FILTER ====================
 
 const blockedWords = [
+  // English — Core NSFW
   'fuck',
   'fucking',
-  'shit',
-  'bitch',
-  'bastard',
-  'asshole',
-  'idiot',
-  'stupid',
-  'dumbass',
   'motherfucker',
-  'jerk',
-  'loser',
-  'moron',
-  'fool',
-  'scumbag',
-  'prick',
-  'damn',
-  'crap',
-  'bullshit',
-  'sonofabitch',
-  'gandu',
-  'bal',
-  'baler',
-  'harami',
-  'haramjada',
-  'beyadob',
-  'bodmaish',
-  'shoytan',
-  'gadha',
-  'goru',
-  'chagol',
-  'shuar',
-  'kutta',
-  'janowar',
-  'faltu',
-  'luchcha',
-  'batpar',
-  'dhapbaz',
-  'chitar',
-  'beiman',
-  'হারামি',
-  'হারামজাদা',
-  'বেয়াদব',
-  'বদমাইশ',
-  'শয়তান',
-  'গাধা',
-  'গরু',
-  'ছাগল',
-  'শুয়োর',
-  'কুত্তা',
-  'জানোয়ার',
-  'ফালতু',
-  'লুচ্চা',
-  'বাটপার',
-  'ধাপ্পাবাজ',
-  'বেইমান',
   'sex',
   'porn',
   'porno',
@@ -73,22 +21,12 @@ const blockedWords = [
   'erotic',
   'erotica',
   'hentai',
-  'lewd',
-  'adult',
-  '18plus',
   'explicit',
   'uncensored',
   'sexcam',
   'camgirl',
   'camshow',
   'webcam',
-  'fetish',
-  'orgasm',
-  'masturbation',
-  'masturbate',
-  'genitals',
-  'intimate',
-  'intimacy',
   'adultcontent',
   'adultvideo',
   'xxxvideo',
@@ -98,6 +36,258 @@ const blockedWords = [
   'adultchat',
   'sexchat',
   'nudesending',
+
+  // Body / sexual
+  'breast',
+  'breasts',
+  'boob',
+  'boobs',
+  'nipple',
+  'nipples',
+  'penis',
+  'vagina',
+  'genitals',
+  'erection',
+
+  // Adult content
+  'pornhub',
+  'onlyfans',
+
+  // Nudity
+  'topless',
+  'bottomless',
+  'undressed',
+  'stripper',
+  'nudist',
+
+  // Fetish-related
+  'fetish',
+  'kink',
+  'bdsm',
+  'bondage',
+  'dominatrix',
+
+  // Explicit labels
+  'hardcore',
+  'softcore',
+  'adultonly',
+  '18+',
+
+  // Bangla
+  'চুদি',
+  'চোদা',
+  'সেক্স',
+  'যৌন',
+  'নগ্ন',
+  'অশ্লীল',
+
+  // Arabic
+  'جنس',
+  'عاري',
+  'عارية',
+  'إباحي',
+  'عري',
+
+  // Korean
+  '섹스',
+  '누드',
+  '알몸',
+  '성인',
+  '음란',
+
+  // Chinese
+  '裸体',
+  '色情',
+  '性爱',
+  '成人',
+  '裸露',
+
+  // Japanese
+  'セックス',
+  'ヌード',
+  '成人',
+  'アダルト',
+
+  // Hindi
+  'सेक्स',
+  'नग्न',
+  'अश्लील',
+  'कामुक',
+
+  // Urdu
+  'سیکس',
+  'ننگا',
+  'فحش',
+  'جنسی',
+
+  // Persian
+  'سکس',
+  'برهنه',
+  'پورنو',
+  'جنسی',
+
+  // Spanish
+  'sexo',
+  'desnudo',
+  'desnuda',
+  'pornografía',
+  'erótico',
+
+  // French
+  'sexe',
+  'nue',
+  'pornographie',
+  'érotique',
+
+  // German
+  'sex',
+  'nackt',
+  'nacktheit',
+  'pornografie',
+  'erotisch',
+
+  // Russian
+  'секс',
+  'голый',
+  'голая',
+  'порно',
+  'эротика',
+
+  // Turkish
+  'seks',
+  'çıplak',
+  'porno',
+  'erotik',
+
+  // Portuguese
+  'sexo',
+  'nua',
+  'pornografia',
+  'erótico',
+
+  // Indonesian
+  'seks',
+  'telanjang',
+  'porno',
+  'dewasa',
+
+  // Thai
+  'เซ็กซ์',
+  'เปลือย',
+  'โป๊',
+  'ผู้ใหญ่',
+
+  // Vietnamese
+  'tình dục',
+  'khỏa thân',
+  'khiêu dâm',
+
+  // Greek
+  'σεξ',
+  'γυμνός',
+  'γυμνή',
+  'πορνό',
+
+  // Dutch
+  'seks',
+  'naakt',
+  'porno',
+
+  // Swedish
+  'sex',
+  'naken',
+  'porr',
+
+  // Norwegian
+  'sex',
+  'naken',
+  'porno',
+
+  // Danish
+  'sex',
+  'nøgen',
+  'porno',
+
+  // Finnish
+  'seksi',
+  'alaston',
+  'porno',
+
+  // Polish
+  'seks',
+  'nagi',
+  'porno',
+
+  // Czech
+  'sex',
+  'nahý',
+  'porno',
+
+  // Hungarian
+  'szex',
+  'meztelen',
+  'pornó',
+
+  // Romanian
+  'sex',
+  'nud',
+  'pornografie',
+
+  // Ukrainian
+  'секс',
+  'оголений',
+  'порно',
+
+  // Hebrew
+  'סקס',
+  'עירום',
+  'פורנו',
+
+  // Marathi
+  'सेक्स',
+  'नग्न',
+  'अश्लील',
+
+  // Gujarati
+  'સેક્સ',
+  'નગ્ન',
+  'પોર્ન',
+
+  // Kannada
+  'ಸೆಕ್ಸ್',
+  'ನಗ್ನ',
+  'ಅಶ್ಲೀಲ',
+
+  // Punjabi
+  'ਸੈਕਸ',
+  'ਨੰਗਾ',
+  'ਅਸ਼ਲੀਲ',
+
+  // Nepali
+  'सेक्स',
+  'नग्न',
+  'अश्लील',
+
+  // Sinhala
+  'ලිංගික',
+  'නිරුවත්',
+  'අසභ්‍ය',
+
+  // Tamil
+  'செக்ஸ்',
+  'நிர்வாணம்',
+
+  // Telugu
+  'సెక్స్',
+  'నగ్నం',
+
+  // Malayalam
+  'സെക്സ്',
+  'നഗ്നം',
+
+  // Other existing blocked words
+  'moron',
+  'haramjada',
 ];
 
 function normalizeText(text = "") {
