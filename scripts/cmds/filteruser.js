@@ -1,288 +1,500 @@
 function sleep(time) {
-	return new Promise(resolve => setTimeout(resolve, time));
+        return new Promise(resolve => setTimeout(resolve, time));
+}
+
+/*
+ * =========================================================
+ * FAST BOT ADMIN CHECK
+ * =========================================================
+ *
+ * 1. First check local threadsData
+ * 2. If bot is not found there, get fresh FCA info
+ * 3. This makes newly-added admin status work without
+ *    waiting for the local database/cache to refresh.
+ */
+async function getBotAdminInfo({
+        api,
+        threadsData,
+        threadID,
+        botID,
+        needUserInfo = false
+}) {
+        let cachedThreadData = null;
+        let cachedAdminIDs = [];
+
+        // -------------------------------------------------
+        // FAST LOCAL CHECK
+        // -------------------------------------------------
+        try {
+                cachedThreadData = await threadsData.get(threadID);
+
+                if (Array.isArray(cachedThreadData?.adminIDs)) {
+                        cachedAdminIDs = cachedThreadData.adminIDs.map(id =>
+                                String(typeof id === "object" ? id.id : id)
+                        );
+                }
+        }
+        catch (error) {
+                cachedThreadData = null;
+                cachedAdminIDs = [];
+        }
+
+        // -------------------------------------------------
+        // CACHE SAYS BOT IS ADMIN
+        // -------------------------------------------------
+        if (cachedAdminIDs.includes(botID) && !needUserInfo) {
+                return {
+                        isAdmin: true,
+                        adminIDs: cachedAdminIDs,
+                        threadInfo: null,
+                        source: "cache"
+                };
+        }
+
+        // -------------------------------------------------
+        // FRESH FCA FALLBACK
+        // Needed when:
+        // - cache does not contain bot as admin
+        // - userInfo is required
+        // -------------------------------------------------
+        try {
+                const freshInfo = await api.getThreadInfo(threadID);
+
+                const freshAdminIDs = (freshInfo?.adminIDs || []).map(admin =>
+                        String(typeof admin === "object" ? admin.id : admin)
+                );
+
+                return {
+                        isAdmin: freshAdminIDs.includes(botID),
+                        adminIDs: freshAdminIDs,
+                        threadInfo: freshInfo,
+                        source: "fca"
+                };
+        }
+        catch (error) {
+                /*
+                 * If cache already confirmed admin and FCA fails,
+                 * keep allowing the command.
+                 */
+                if (cachedAdminIDs.includes(botID)) {
+                        return {
+                                isAdmin: true,
+                                adminIDs: cachedAdminIDs,
+                                threadInfo: null,
+                                source: "cache-fallback"
+                        };
+                }
+
+                return {
+                        isAdmin: false,
+                        adminIDs: cachedAdminIDs,
+                        threadInfo: null,
+                        source: "error",
+                        error
+                };
+        }
 }
 
 module.exports = {
-	config: {
-		name: "filteruser",
-		version: "2.0",
-		aliases: ["filter", "flt"],
-		author: "NTKhang & Rakib",
-		countDown: 5,
-		role: 1,
-		description: {
-			vi: "Lọc thành viên nhóm theo số tin nhắn hoặc tài khoản đã vô hiệu hóa",
-			en: "Filter group members by message count or deactivated accounts"
-		},
-		category: "box chat",
-		guide: {
-			vi: "   {pn} — Xóa tài khoản đã vô hiệu hóa\n   {pn} [số tin nhắn] — Xóa thành viên có ít hơn số tin nhắn",
-			en: "   {pn} — Remove deactivated accounts\n   {pn} [number] — Remove members with fewer messages"
-		}
-	},
+        config: {
+                name: "filteruser",
+                version: "2.1",
+                aliases: ["filter", "flt"],
+                author: "NTKhang & Rakib",
+                countDown: 5,
+                role: 1,
+                description: {
+                        vi: "Lọc thành viên nhóm theo số tin nhắn hoặc tài khoản đã vô hiệu hóa",
+                        en: "Filter group members by message count or deactivated accounts"
+                },
+                category: "box chat",
+                guide: {
+                        vi: "   {pn} — Xóa tài khoản đã vô hiệu hóa\n   {pn} [số tin nhắn] — Xóa thành viên có ít hơn số tin nhắn",
+                        en: "   {pn} — Remove deactivated accounts\n   {pn} [number] — Remove members with fewer messages"
+                }
+        },
 
-	langs: {
-		vi: {
-			confirm: "⚠️ | Bạn có chắc chắn muốn xóa thành viên có số tin nhắn nhỏ hơn %1 không?\nThả cảm xúc vào tin nhắn này để xác nhận.",
-			kickByBlock: "✅ | Đã xóa %1 tài khoản đã vô hiệu hóa.",
-			kickByMsg: "✅ | Đã xóa %1 thành viên có số tin nhắn nhỏ hơn %2.",
-			kickError: "❌ | Không thể xóa %1 thành viên:\n%2",
-			noBlock: "✅ | Không tìm thấy tài khoản đã vô hiệu hóa.",
-			noMsg: "✅ | Không có thành viên nào có số tin nhắn nhỏ hơn %1.",
-			noAdmin: "⚠️ | Bot cần được cấp quyền quản trị nhóm trước."
-		},
+        langs: {
+                vi: {
+                        confirm: "⚠️ | Bạn có chắc chắn muốn xóa thành viên có số tin nhắn nhỏ hơn %1 không?\nThả cảm xúc vào tin nhắn này để xác nhận.",
+                        kickByBlock: "✅ | Đã xóa %1 tài khoản đã vô hiệu hóa.",
+                        kickByMsg: "✅ | Đã xóa %1 thành viên có số tin nhắn nhỏ hơn %2.",
+                        kickError: "❌ | Không thể xóa %1 thành viên:\n%2",
+                        noBlock: "✅ | Không tìm thấy tài khoản đã vô hiệu hóa.",
+                        noMsg: "✅ | Không có thành viên nào có số tin nhắn nhỏ hơn %1.",
+                        noAdmin: "⚠️ | Bot cần được cấp quyền quản trị nhóm trước."
+                },
 
-		en: {
-			confirm: "⚠️ | Are you sure you want to remove members with fewer than %1 messages?\nReact to this message to confirm.",
-			kickByBlock: "✅ | Successfully removed %1 deactivated accounts.",
-			kickByMsg: "✅ | Successfully removed %1 members with fewer than %2 messages.",
-			kickError: "❌ | Failed to remove %1 members:\n%2",
-			noBlock: "✅ | No deactivated accounts found.",
-			noMsg: "✅ | No members have fewer than %1 messages.",
-			noAdmin: "⚠️ | Bot needs group admin permission first."
-		}
-	},
+                en: {
+                        confirm: "⚠️ | Are you sure you want to remove members with fewer than %1 messages?\nReact to this message to confirm.",
+                        kickByBlock: "✅ | Successfully removed %1 deactivated accounts.",
+                        kickByMsg: "✅ | Successfully removed %1 members with fewer than %2 messages.",
+                        kickError: "❌ | Failed to remove %1 members:\n%2",
+                        noBlock: "✅ | No deactivated accounts found.",
+                        noMsg: "✅ | No members have fewer than %1 messages.",
+                        noAdmin: "⚠️ | Bot needs group admin permission first."
+                }
+        },
 
-	onStart: async function ({
-		api,
-		args,
-		threadsData,
-		message,
-		event,
-		commandName,
-		getLang
-	}) {
-		const threadID = String(event.threadID);
-		const botID = String(api.getCurrentUserID());
+        // =========================================================
+        // COMMAND START
+        // =========================================================
 
-		let threadInfo;
+        onStart: async function ({
+                api,
+                args,
+                threadsData,
+                message,
+                event,
+                commandName,
+                getLang
+        }) {
+                const threadID = String(event.threadID);
+                const botID = String(api.getCurrentUserID());
 
-		try {
-			threadInfo = await api.getThreadInfo(threadID);
-		}
-		catch (error) {
-			return message.reply("❌ Failed to get fresh group information.");
-		}
+                /*
+                 * -------------------------------------------------
+                 * ADMIN CHECK
+                 * -------------------------------------------------
+                 *
+                 * First:
+                 *     threadsData
+                 *
+                 * If not found:
+                 *     fresh FCA getThreadInfo()
+                 *
+                 * So newly-added admin can use the command
+                 * without waiting for dbrefresh.
+                 */
+                const adminCheck = await getBotAdminInfo({
+                        api,
+                        threadsData,
+                        threadID,
+                        botID,
+                        needUserInfo: !args[0]
+                });
 
-		const adminIDs = (threadInfo.adminIDs || []).map(admin =>
-			String(typeof admin === "object" ? admin.id : admin)
-		);
+                if (!adminCheck.isAdmin) {
+                        return message.reply(getLang("noAdmin"));
+                }
 
-		// Bot must be admin
-		if (!adminIDs.includes(botID)) {
-			return message.reply(getLang("noAdmin"));
-		}
+                let adminIDs = adminCheck.adminIDs;
+                let threadInfo = adminCheck.threadInfo;
 
-		// =====================================================
-		// NO ARGUMENT = REMOVE ONLY DEACTIVATED ACCOUNTS
-		// =====================================================
+                // =====================================================
+                // NO ARGUMENT
+                // REMOVE ONLY DEACTIVATED ACCOUNTS
+                // =====================================================
 
-		if (!args[0]) {
-			const deactivatedMembers = (threadInfo.userInfo || []).filter(user => {
-				const userID = String(user.id || "");
-				const userType = String(user.type || "");
+                if (!args[0]) {
 
-				return (
-					userID &&
-					userID !== botID &&
-					!adminIDs.includes(userID) &&
-					userType === "UnavailableMessagingActor"
-				);
-			});
+                        /*
+                         * For deactivated accounts we need fresh userInfo.
+                         *
+                         * If the admin check already fetched FCA data,
+                         * reuse it.
+                         *
+                         * Otherwise getThreadInfo only when necessary.
+                         */
+                        if (!threadInfo) {
+                                try {
+                                        threadInfo = await api.getThreadInfo(threadID);
+                                }
+                                catch (error) {
+                                        return message.reply(
+                                                "❌ Failed to get fresh group information."
+                                        );
+                                }
 
-			if (deactivatedMembers.length === 0) {
-				return message.reply(getLang("noBlock"));
-			}
+                                adminIDs = (threadInfo?.adminIDs || []).map(admin =>
+                                        String(
+                                                typeof admin === "object"
+                                                        ? admin.id
+                                                        : admin
+                                        )
+                                );
 
-			const success = [];
-			const errors = [];
+                                // Final safety check
+                                if (!adminIDs.includes(botID)) {
+                                        return message.reply(getLang("noAdmin"));
+                                }
+                        }
 
-			for (const user of deactivatedMembers) {
-				const userID = String(user.id);
+                        const deactivatedMembers =
+                                (threadInfo.userInfo || []).filter(user => {
 
-				try {
-					await api.removeUserFromGroup(userID, threadID);
-					success.push(user.name || userID);
-				}
-				catch (error) {
-					errors.push(user.name || userID);
-				}
+                                        const userID = String(user.id || "");
+                                        const userType = String(user.type || "");
 
-				await sleep(700);
-			}
+                                        return (
+                                                userID &&
+                                                userID !== botID &&
+                                                !adminIDs.includes(userID) &&
+                                                userType === "UnavailableMessagingActor"
+                                        );
+                                });
 
-			let result = "";
+                        if (deactivatedMembers.length === 0) {
+                                return message.reply(getLang("noBlock"));
+                        }
 
-			if (success.length) {
-				result += getLang("kickByBlock", success.length) + "\n";
-			}
+                        const success = [];
+                        const errors = [];
 
-			if (errors.length) {
-				result += getLang(
-					"kickError",
-					errors.length,
-					errors.join("\n")
-				);
-			}
+                        for (const user of deactivatedMembers) {
 
-			return message.reply(result.trim());
-		}
+                                const userID = String(user.id);
 
-		// =====================================================
-		// NUMBER = FILTER LOW MESSAGE USERS
-		// =====================================================
+                                /*
+                                 * Safety check before kicking.
+                                 */
+                                if (
+                                        userID === botID ||
+                                        adminIDs.includes(userID)
+                                ) {
+                                        continue;
+                                }
 
-		const minimum = Number(args[0]);
+                                try {
+                                        await api.removeUserFromGroup(
+                                                userID,
+                                                threadID
+                                        );
 
-		if (!Number.isInteger(minimum) || minimum < 0) {
-			return message.SyntaxError();
-		}
+                                        success.push(
+                                                user.name || userID
+                                        );
+                                }
+                                catch (error) {
+                                        errors.push(
+                                                user.name || userID
+                                        );
+                                }
 
-		message.reply(
-			getLang("confirm", minimum),
-			(err, info) => {
-				if (err || !info?.messageID) {
-					return;
-				}
+                                await sleep(700);
+                        }
 
-				global.GoatBot.onReaction.set(info.messageID, {
-					author: String(event.senderID),
-					messageID: info.messageID,
-					minimum,
-					commandName
-				});
-			}
-		);
-	},
+                        let result = "";
 
-	// =========================================================
-	// REACTION CONFIRMATION
-	// =========================================================
+                        if (success.length) {
+                                result += getLang(
+                                        "kickByBlock",
+                                        success.length
+                                ) + "\n";
+                        }
 
-	onReaction: async function ({
-		api,
-		Reaction,
-		event,
-		threadsData,
-		message,
-		getLang
-	}) {
-		const {
-			minimum = 1,
-			author
-		} = Reaction;
+                        if (errors.length) {
+                                result += getLang(
+                                        "kickError",
+                                        errors.length,
+                                        errors.join("\n")
+                                );
+                        }
 
-		if (String(event.userID) !== String(author)) {
-			return;
-		}
+                        return message.reply(result.trim());
+                }
 
-		const threadID = String(event.threadID);
-		const botID = String(api.getCurrentUserID());
+                // =====================================================
+                // NUMBER = FILTER LOW MESSAGE USERS
+                // =====================================================
 
-		let threadInfo;
+                const minimum = Number(args[0]);
 
-		try {
-			threadInfo = await api.getThreadInfo(threadID);
-		}
-		catch (error) {
-			return message.reply("❌ Failed to get fresh group information.");
-		}
+                if (!Number.isInteger(minimum) || minimum < 0) {
+                        return message.SyntaxError();
+                }
 
-		const adminIDs = (threadInfo.adminIDs || []).map(admin =>
-			String(typeof admin === "object" ? admin.id : admin)
-		);
+                message.reply(
+                        getLang("confirm", minimum),
+                        (err, info) => {
 
-		// Bot must still be admin
-		if (!adminIDs.includes(botID)) {
-			return message.reply(getLang("noAdmin"));
-		}
+                                if (err || !info?.messageID) {
+                                        return;
+                                }
 
-		let threadData;
+                                global.GoatBot.onReaction.set(
+                                        info.messageID,
+                                        {
+                                                author: String(event.senderID),
+                                                messageID: info.messageID,
+                                                minimum,
+                                                commandName
+                                        }
+                                );
+                        }
+                );
+        },
 
-		try {
-			threadData = await threadsData.get(threadID);
-		}
-		catch (error) {
-			return message.reply("❌ Failed to get thread data.");
-		}
+        // =========================================================
+        // REACTION CONFIRMATION
+        // =========================================================
 
-		const members = Array.isArray(threadData?.members)
-			? threadData.members
-			: [];
+        onReaction: async function ({
+                api,
+                Reaction,
+                event,
+                threadsData,
+                message,
+                getLang
+        }) {
+                const {
+                        minimum = 1,
+                        author
+                } = Reaction;
 
-		/*
-		 * IMPORTANT:
-		 * Only members that are currently in the group,
-		 * are not the bot and are not admins can be kicked.
-		 */
+                // Only command author can confirm
+                if (String(event.userID) !== String(author)) {
+                        return;
+                }
 
-		const membersCountLess = members.filter(member => {
-			const userID = String(member.userID || "");
-			const count = Number(member.count);
+                const threadID = String(event.threadID);
+                const botID = String(api.getCurrentUserID());
 
-			if (!userID) return false;
-			if (userID === botID) return false;
-			if (!member.inGroup) return false;
-			if (adminIDs.includes(userID)) return false;
+                /*
+                 * -------------------------------------------------
+                 * FAST ADMIN CHECK
+                 * -------------------------------------------------
+                 *
+                 * We check threadsData first.
+                 *
+                 * If bot is not found as admin, use fresh FCA data.
+                 *
+                 * This is especially important because the user
+                 * may have given the bot admin after the command
+                 * confirmation message was created.
+                 */
+                const adminCheck = await getBotAdminInfo({
+                        api,
+                        threadsData,
+                        threadID,
+                        botID,
+                        needUserInfo: false
+                });
 
-			// Invalid count is NOT considered low activity.
-			if (!Number.isFinite(count)) return false;
+                if (!adminCheck.isAdmin) {
+                        return message.reply(getLang("noAdmin"));
+                }
 
-			return count < minimum;
-		});
+                const adminIDs = adminCheck.adminIDs;
 
-		if (membersCountLess.length === 0) {
-			return message.reply(getLang("noMsg", minimum));
-		}
+                // =====================================================
+                // GET THREAD DATA
+                // =====================================================
 
-		const success = [];
-		const errors = [];
+                let threadData;
 
-		for (const member of membersCountLess) {
-			const userID = String(member.userID);
+                try {
+                        threadData = await threadsData.get(threadID);
+                }
+                catch (error) {
+                        return message.reply(
+                                "❌ Failed to get thread data."
+                        );
+                }
 
-			/*
-			 * Fresh safety check before every kick.
-			 * Prevents kicking someone who became admin
-			 * while the operation was running.
-			 */
-			if (userID === botID || adminIDs.includes(userID)) {
-				continue;
-			}
+                const members = Array.isArray(threadData?.members)
+                        ? threadData.members
+                        : [];
 
-			try {
-				await api.removeUserFromGroup(userID, threadID);
-				success.push(member.name || userID);
-			}
-			catch (error) {
-				errors.push(member.name || userID);
-			}
+                /*
+                 * IMPORTANT:
+                 *
+                 * Only members that:
+                 * - currently exist in group
+                 * - are not bot
+                 * - are not admins
+                 * - have valid message count
+                 * - have count < minimum
+                 *
+                 * can be kicked.
+                 */
 
-			await sleep(700);
-		}
+                const membersCountLess = members.filter(member => {
 
-		let result = "";
+                        const userID = String(member.userID || "");
+                        const count = Number(member.count);
 
-		if (success.length) {
-			result += getLang(
-				"kickByMsg",
-				success.length,
-				minimum
-			) + "\n";
-		}
+                        if (!userID) return false;
 
-		if (errors.length) {
-			result += getLang(
-				"kickError",
-				errors.length,
-				errors.join("\n")
-			);
-		}
+                        // Never kick bot
+                        if (userID === botID) return false;
 
-		if (!result) {
-			result = getLang("noMsg", minimum);
-		}
+                        // Must currently be in group
+                        if (!member.inGroup) return false;
 
-		return message.reply(result.trim());
-	}
+                        // Never kick admins
+                        if (adminIDs.includes(userID)) return false;
+
+                        // Invalid count is not low activity
+                        if (!Number.isFinite(count)) return false;
+
+                        return count < minimum;
+                });
+
+                if (membersCountLess.length === 0) {
+                        return message.reply(
+                                getLang("noMsg", minimum)
+                        );
+                }
+
+                const success = [];
+                const errors = [];
+
+                for (const member of membersCountLess) {
+
+                        const userID = String(member.userID);
+
+                        /*
+                         * Final local safety check before every kick.
+                         */
+                        if (
+                                userID === botID ||
+                                adminIDs.includes(userID)
+                        ) {
+                                continue;
+                        }
+
+                        try {
+                                await api.removeUserFromGroup(
+                                        userID,
+                                        threadID
+                                );
+
+                                success.push(
+                                        member.name || userID
+                                );
+                        }
+                        catch (error) {
+                                errors.push(
+                                        member.name || userID
+                                );
+                        }
+
+                        await sleep(700);
+                }
+
+                let result = "";
+
+                if (success.length) {
+                        result += getLang(
+                                "kickByMsg",
+                                success.length,
+                                minimum
+                        ) + "\n";
+                }
+
+                if (errors.length) {
+                        result += getLang(
+                                "kickError",
+                                errors.length,
+                                errors.join("\n")
+                        );
+                }
+
+                if (!result) {
+                        result = getLang("noMsg", minimum);
+                }
+
+                return message.reply(result.trim());
+        }
 };

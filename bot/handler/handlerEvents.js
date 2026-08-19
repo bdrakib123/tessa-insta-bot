@@ -444,27 +444,34 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             const logThreadID = "1531461634821854";
 
             try {
-                // Persistent bot-side ban
-                await usersData.save(
-                    senderID,
-                    true,
-                    "update",
-                    "banned.status"
-                );
+                // Role 1, 2 and 4 are protected from automatic ban.
+                // They are still logged to the moderation group.
+                const senderRole = getRole(threadData, senderID);
+                const protectedRole = [1, 2, 4].includes(Number(senderRole));
 
-                await usersData.save(
-                    senderID,
-                    banReason,
-                    "update",
-                    "banned.reason"
-                );
+                if (!protectedRole) {
+                    // Persistent bot-side ban
+                    await usersData.save(
+                        senderID,
+                        true,
+                        "update",
+                        "banned.status"
+                    );
 
-                await usersData.save(
-                    senderID,
-                    banDate,
-                    "update",
-                    "banned.date"
-                );
+                    await usersData.save(
+                        senderID,
+                        banReason,
+                        "update",
+                        "banned.reason"
+                    );
+
+                    await usersData.save(
+                        senderID,
+                        banDate,
+                        "update",
+                        "banned.date"
+                    );
+                }
 
                 const userName =
                     userData?.name ||
@@ -492,8 +499,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     }
                 }
 
-                // If bot is group admin, remove the offending user
-                if (isGroup && botIsGroupAdmin) {
+                // If bot is group admin, remove only non-protected users
+                if (isGroup && botIsGroupAdmin && !protectedRole) {
                     try {
                         await api.removeUserFromGroup(
                             senderID,
@@ -516,7 +523,9 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     "TID: " + threadID + "\n" +
                     "REASON: " + banReason + "\n" +
                     "BOT GROUP ADMIN: " +
-                    (botIsGroupAdmin ? "YES" : "NO"),
+                    (botIsGroupAdmin ? "YES" : "NO") +
+                    "\nROLE: " + senderRole +
+                    "\nBAN: " + (protectedRole ? "SKIPPED (PROTECTED ROLE)" : "YES"),
                     logThreadID
                 );
             }
