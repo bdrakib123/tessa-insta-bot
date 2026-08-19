@@ -201,22 +201,25 @@ function normalizeText(text = "") {
   return text
     .toLowerCase()
     .normalize("NFKC")
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
-    .replace(/[\s\-_.:,;'"`~!@#$%^&*()+=[\]{}|\\/<>?]+/g, "");
+    .replace(/[\u200B-\u200D\uFEFF]/g, " ");
 }
 
 function isAdultText(text = "") {
   const normalizedText = normalizeText(text);
 
-  if (!normalizedText) return false;
+  if (!normalizedText.trim()) return false;
 
   return blockedWords.some(word => {
-    const normalizedWord = normalizeText(word);
+    const normalizedWord = normalizeText(word).trim();
 
-    return (
-      normalizedWord.length > 0 &&
-      normalizedText.includes(normalizedWord)
-    );
+    if (!normalizedWord) return false;
+
+    const escapedWord = normalizedWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    return new RegExp(
+      `(^|[^\\p{L}\\p{N}])${escapedWord}([^\\p{L}\\p{N}]|$)`,
+      "iu"
+    ).test(normalizedText);
   });
 }
 
