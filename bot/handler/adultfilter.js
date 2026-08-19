@@ -17,16 +17,13 @@ const blockedWords = [
   'nudity',
   'sexual',
   'sexually',
-  'sexy',
   'erotic',
   'erotica',
-  'hentai',
   'explicit',
   'uncensored',
   'sexcam',
   'camgirl',
   'camshow',
-  'webcam',
   'adultcontent',
   'adultvideo',
   'xxxvideo',
@@ -36,11 +33,17 @@ const blockedWords = [
   'adultchat',
   'sexchat',
   'nudesending',
+  'chudi',
+  'vhoda',
+  'chudmu',
+  'cudmu',
+  'cudi',
+  'madarchud',
+  'motherfucker',
+  'fucker',
+
 
   // Body / sexual
-  'breast',
-  'breasts',
-  'boob',
   'boobs',
   'nipple',
   'nipples',
@@ -51,27 +54,11 @@ const blockedWords = [
 
   // Adult content
   'pornhub',
-  'onlyfans',
-
-  // Nudity
-  'topless',
-  'bottomless',
-  'undressed',
-  'stripper',
-  'nudist',
-
-  // Fetish-related
-  'fetish',
-  'kink',
-  'bdsm',
-  'bondage',
-  'dominatrix',
 
   // Explicit labels
   'hardcore',
   'softcore',
   'adultonly',
-  '18+',
 
   // Bangla
   'চুদি',
@@ -127,7 +114,6 @@ const blockedWords = [
   'جنسی',
 
   // Spanish
-  'sexo',
   'desnudo',
   'desnuda',
   'pornografía',
@@ -135,41 +121,16 @@ const blockedWords = [
 
   // French
   'sexe',
-  'nue',
   'pornographie',
   'érotique',
-
-  // German
-  'sex',
-  'nackt',
-  'nacktheit',
-  'pornografie',
-  'erotisch',
 
   // Russian
   'секс',
   'голый',
   'голая',
   'порно',
-  'эротика',
-
-  // Turkish
-  'seks',
-  'çıplak',
-  'porno',
-  'erotik',
-
-  // Portuguese
-  'sexo',
-  'nua',
-  'pornografia',
-  'erótico',
-
   // Indonesian
-  'seks',
   'telanjang',
-  'porno',
-  'dewasa',
 
   // Thai
   'เซ็กซ์',
@@ -188,53 +149,9 @@ const blockedWords = [
   'γυμνή',
   'πορνό',
 
-  // Dutch
-  'seks',
-  'naakt',
-  'porno',
 
-  // Swedish
-  'sex',
-  'naken',
-  'porr',
-
-  // Norwegian
-  'sex',
-  'naken',
-  'porno',
-
-  // Danish
-  'sex',
-  'nøgen',
-  'porno',
-
-  // Finnish
-  'seksi',
-  'alaston',
-  'porno',
-
-  // Polish
-  'seks',
-  'nagi',
-  'porno',
-
-  // Czech
-  'sex',
-  'nahý',
-  'porno',
-
-  // Hungarian
-  'szex',
-  'meztelen',
-  'pornó',
-
-  // Romanian
-  'sex',
-  'nud',
-  'pornografie',
 
   // Ukrainian
-  'секс',
   'оголений',
   'порно',
 
@@ -284,10 +201,6 @@ const blockedWords = [
   // Malayalam
   'സെക്സ്',
   'നഗ്നം',
-
-  // Other existing blocked words
-  'moron',
-  'haramjada',
 ];
 
 function normalizeText(text = "") {
