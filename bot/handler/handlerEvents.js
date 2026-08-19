@@ -1,5 +1,6 @@
 // HandlerEvent customized version by Rakib.
 const fs = require("fs-extra");
+const isAdultText = require("./adultfilter");
 const { logAdminCommand } = require("./adminCommandLogger");
 
 const spamPath = `${process.cwd()}/spamData.json`;
@@ -423,6 +424,13 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         let { hideNotiMessage = {} } = config;
 
         const { body, messageID, threadID, isGroup } = event;
+
+        // ==================== 18+ TEXT FILTER ====================
+        if (typeof body === "string" && isAdultText(body)) {
+            return await message.reply(
+                "ভাই, আমি 18+ কথা বলতে পারবো না। 🙂"
+            );
+        }
 
         if (!threadID)
             return;
