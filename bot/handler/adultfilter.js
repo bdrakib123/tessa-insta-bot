@@ -17,9 +17,6 @@ const blockedWords = [
   'nudity',
   'sexual',
   'sexually',
-  'erotic',
-  'erotica',
-  'explicit',
   'uncensored',
   'sexcam',
   'camgirl',
@@ -48,9 +45,6 @@ const blockedWords = [
   'nipple',
   'nipples',
   'penis',
-  'vagina',
-  'genitals',
-  'erection',
 
   // Adult content
   'pornhub',
