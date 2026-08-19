@@ -1,16 +1,17 @@
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = ms =>
+	new Promise(resolve => setTimeout(resolve, ms));
 
 module.exports = {
 	config: {
 		name: "pnduser",
 		aliases: ["ap"],
-		version: "2.0",
+		version: "3.0",
 		author: "Rakib",
 		countDown: 5,
 		role: 1,
 
 		description: {
-			en: "View and approve pending group members"
+			en: "View pending group members"
 		},
 
 		category: "box chat",
@@ -18,8 +19,8 @@ module.exports = {
 		guide: {
 			en:
 				"{pn} - View pending members\n" +
-				"{pn} all - Approve all pending members\n" +
-				"Reply with a number to approve that member"
+				"{pn} all - Try to add all pending members\n" +
+				"Reply with a number to process that member"
 		}
 	},
 
@@ -33,157 +34,47 @@ module.exports = {
 		try {
 			const threadID = String(event.threadID);
 
-			// ==========================================
-			// GET THREAD INFO
-			// ==========================================
+			const info = await api.getThreadInfo(
+				threadID
+			);
 
-			const info = await api.getThreadInfo(threadID);
-
-			const queue = Array.isArray(info?.approvalQueue)
+			const queue = Array.isArray(
+				info?.approvalQueue
+			)
 				? info.approvalQueue
 				: [];
 
-			if (queue.length === 0) {
+			if (!queue.length) {
 				return message.reply(
 					"📭 | There are currently no users in the approval queue."
 				);
 			}
 
-			// ==========================================
-			// ALL
-			// ==========================================
+			/*
+			 * NOTE:
+			 * wonfca@1.0.6 does NOT expose a dedicated
+			 * approve-pending-group-member API.
+			 *
+			 * handleMessageRequest() is for Messenger
+			 * message requests, NOT group approval.
+			 *
+			 * Therefore we cannot honestly report
+			 * "Approved" without Facebook confirming it.
+			 */
 
 			if (
-				args.length > 0 &&
+				args.length &&
 				String(args[0]).toLowerCase() === "all"
 			) {
-				const startMessage = await message.reply(
-					`⏳ | Starting approval process...\n\n` +
-					`👥 Pending: ${queue.length}\n` +
-					`Please wait...`
-				);
-
-				let successCount = 0;
-				let failCount = 0;
-
-				const failedUsers = [];
-
-				for (let i = 0; i < queue.length; i++) {
-					const user = queue[i];
-
-					const uid = getUID(user);
-
-					if (!uid) {
-						failCount++;
-
-						failedUsers.push({
-							uid: "Unknown",
-							name: "Unknown User"
-						});
-
-						continue;
-					}
-
-					const name =
-						await getUserName(
-							api,
-							uid,
-							user
-						);
-
-					let success = false;
-
-					/*
-					 * Try more than once.
-					 *
-					 * Pending requests can sometimes fail
-					 * because Facebook/FCA is slow.
-					 */
-
-					for (let attempt = 1; attempt <= 2; attempt++) {
-						try {
-							await api.addUserToGroup(
-								String(uid),
-								threadID
-							);
-
-							success = true;
-							break;
-
-						} catch (error) {
-							console.error(
-								`[PNDUSER] ${uid} attempt ${attempt}:`,
-								error?.message || error
-							);
-
-							if (attempt < 2) {
-								await sleep(2000);
-							}
-						}
-					}
-
-					if (success) {
-						successCount++;
-					} else {
-						failCount++;
-
-						failedUsers.push({
-							uid,
-							name
-						});
-					}
-
-					/*
-					 * Delay between users
-					 */
-					await sleep(1800);
-				}
-
-				/*
-				 * Remove "processing" message
-				 */
-				try {
-					await api.unsendMessage(
-						startMessage.messageID,
-						threadID
-					);
-				} catch {}
-
-				let result =
-`╭──『 APPROVAL COMPLETE 』──╮
-│ 👥 Pending: ${queue.length}
-│ ✅ Approved: ${successCount}
-│ ❌ Failed: ${failCount}
-╰──────────────────────────╯`;
-
-				/*
-				 * Show failed users
-				 */
-				if (failedUsers.length > 0) {
-					result +=
-						`\n\n❌ Failed Users:\n`;
-
-					for (let i = 0; i < failedUsers.length; i++) {
-						const user =
-							failedUsers[i];
-
-						result +=
-							`${i + 1}. ${user.name}\n` +
-							`UID: ${user.uid}\n`;
-					}
-
-					result +=
-						`\n💡 You can try approving failed users individually by using their number from a fresh pnduser list.`;
-				}
-
-				return message.reply(result);
+				return processAll({
+					message,
+					api,
+					threadID,
+					queue
+				});
 			}
 
-			// ==========================================
-			// INVALID ARGUMENT
-			// ==========================================
-
-			if (args.length > 0) {
+			if (args.length) {
 				return message.reply(
 `❌ | Invalid command.
 
@@ -195,51 +86,42 @@ Or reply to the pending list with a number.`
 				);
 			}
 
-			// ==========================================
-			// GET USER IDs
-			// ==========================================
-
 			const users = [];
 
 			for (let i = 0; i < queue.length; i++) {
-				const user = queue[i];
+				const pending = queue[i];
 
-				const uid = getUID(user);
+				const uid = getUID(pending);
 
-				if (!uid) {
+				if (!uid)
 					continue;
-				}
 
 				const name =
 					await getUserName(
 						api,
 						uid,
-						user
+						pending
 					);
 
 				users.push({
 					index: i + 1,
-					uid: String(uid),
+					uid,
 					name
 				});
 			}
 
-			if (users.length === 0) {
+			if (!users.length) {
 				return message.reply(
 					"❌ | No valid pending user IDs were found."
 				);
 			}
-
-			// ==========================================
-			// BUILD LIST
-			// ==========================================
 
 			let msg =
 `╭────『 PENDING USERS 』────╮
 │ 👥 Total: ${users.length}
 │
 │ Reply with a number
-│ to approve that user.
+│ to process that user.
 ╰──────────────────────────╯
 
 `;
@@ -255,19 +137,14 @@ Or reply to the pending list with a number.`
 💡 Reply: 1 / 2 / 3...
 💡 All: pnduser all`;
 
-			/*
-			 * Keep under Messenger limit
-			 */
 			if (msg.length > 10000) {
-				msg = msg.slice(0, 9900) +
+				msg =
+					msg.slice(0, 9900) +
 					"\n\n⚠️ List truncated.";
 			}
 
-			const sent = await message.reply(msg);
-
-			// ==========================================
-			// SAVE REPLY DATA
-			// ==========================================
+			const sent =
+				await message.reply(msg);
 
 			global.GoatBot.onReply.set(
 				sent.messageID,
@@ -275,17 +152,10 @@ Or reply to the pending list with a number.`
 					commandName,
 					messageID: sent.messageID,
 					threadID,
-					author: event.senderID,
-
-					/*
-					 * Save exact queue users.
-					 * This prevents index mismatch later.
-					 */
+					author: String(event.senderID),
 					users
 				}
 			);
-
-			return;
 
 		} catch (error) {
 			console.error(
@@ -294,16 +164,12 @@ Or reply to the pending list with a number.`
 			);
 
 			return message.reply(
-`❌ | Failed to process approval queue.
+`❌ | Failed to read approval queue.
 
 ${error?.message || "Unknown error"}`
 			);
 		}
 	},
-
-	// ==============================================
-	// REPLY
-	// ==============================================
 
 	onReply: async function ({
 		message,
@@ -312,10 +178,6 @@ ${error?.message || "Unknown error"}`
 		Reply
 	}) {
 		try {
-
-			/*
-			 * Only original command user
-			 */
 			if (
 				String(event.senderID) !==
 				String(Reply.author)
@@ -327,21 +189,11 @@ ${error?.message || "Unknown error"}`
 				String(event.body || "").trim();
 
 			const number =
-				parseInt(input, 10);
+				Number.parseInt(input, 10);
 
 			if (
-				Number.isNaN(number) ||
-				number <= 0
-			) {
-				return message.reply(
-`⚠️ | Invalid number.
-
-Reply with a number from:
-1-${Reply.users.length}`
-				);
-			}
-
-			if (
+				!Number.isInteger(number) ||
+				number < 1 ||
 				number > Reply.users.length
 			) {
 				return message.reply(
@@ -361,110 +213,75 @@ Available:
 				);
 			}
 
-			const uid = String(selected.uid);
-			const name = selected.name;
-
 			/*
-			 * Delete old pending list
+			 * Refresh queue before processing.
+			 * This prevents stale reply data.
 			 */
-			try {
-				await api.unsendMessage(
-					Reply.messageID,
-					event.threadID
-				);
-			} catch {}
-
-			/*
-			 * Processing message
-			 */
-			const processing =
-				await message.reply(
-`⏳ | Approving pending user...
-
-👤 ${name}
-🆔 ${uid}`
+			const freshInfo =
+				await api.getThreadInfo(
+					String(event.threadID)
 				);
 
-			let success = false;
-			let lastError = null;
+			const freshQueue =
+				Array.isArray(
+					freshInfo?.approvalQueue
+				)
+					? freshInfo.approvalQueue
+					: [];
 
-			/*
-			 * Try twice
-			 */
-			for (
-				let attempt = 1;
-				attempt <= 2;
-				attempt++
-			) {
+			const stillPending =
+				freshQueue.some(
+					user =>
+						String(getUID(user)) ===
+						String(selected.uid)
+				);
+
+			if (!stillPending) {
 				try {
-
-					await api.addUserToGroup(
-						uid,
-						String(event.threadID)
+					await api.unsendMessage(
+						Reply.messageID,
+						event.threadID
 					);
-
-					success = true;
-					break;
-
-				} catch (error) {
-
-					lastError = error;
-
-					console.error(
-						`[PNDUSER] Reply attempt ${attempt}:`,
-						error?.message || error
-					);
-
-					if (attempt < 2) {
-						await sleep(2000);
-					}
-				}
-			}
-
-			/*
-			 * Remove processing message
-			 */
-			try {
-				await api.unsendMessage(
-					processing.messageID,
-					event.threadID
-				);
-			} catch {}
-
-			if (success) {
+				} catch {}
 
 				return message.reply(
-`╭──『 APPROVED 』──╮
-│ ✅ Successfully approved
-│
-│ 👤 ${name}
-│ 🆔 ${uid}
-╰─────────────────╯`
-				);
+`ℹ️ | ${selected.name} is no longer in the pending queue.
 
+The list was outdated.`
+				);
 			}
 
+			/*
+			 * IMPORTANT:
+			 * Do NOT call addUserToGroup() here and claim
+			 * that the pending request was approved.
+			 *
+			 * wonfca 1.0.6 does not expose the actual
+			 * group approval action.
+			 */
 			return message.reply(
-`❌ | Failed to approve user.
+`⚠️ | Pending approval detected.
 
-👤 ${name}
-🆔 ${uid}
+👤 ${selected.name}
+🆔 ${selected.uid}
 
-Reason:
-${lastError?.message || "Unknown error"}
+❌ This FCA version does not expose a verified
+"approve pending group member" API.
 
-💡 Try running pnduser again and approve the user individually.`
+So I won't falsely report this user as approved.
+
+The user is still waiting in Facebook's
+group approval queue.`
 			);
 
 		} catch (error) {
-
 			console.error(
 				"[PNDUSER] onReply:",
 				error
 			);
 
 			return message.reply(
-`❌ | Approval failed.
+`❌ | Failed to process pending user.
 
 ${error?.message || "Unknown error"}`
 			);
@@ -475,28 +292,87 @@ ${error?.message || "Unknown error"}`
 
 /*
  * ==================================================
+ * PROCESS ALL
+ * ==================================================
+ */
+
+async function processAll({
+	message,
+	api,
+	threadID,
+	queue
+}) {
+	const users = [];
+
+	for (const pending of queue) {
+		const uid = getUID(pending);
+
+		if (!uid)
+			continue;
+
+		const name =
+			await getUserName(
+				api,
+				uid,
+				pending
+			);
+
+		users.push({
+			uid,
+			name
+		});
+	}
+
+	if (!users.length) {
+		return message.reply(
+			"❌ | No valid pending users found."
+		);
+	}
+
+	let msg =
+`╭──『 PENDING APPROVAL 』──╮
+│ 👥 Pending: ${users.length}
+│
+│ ⚠️ Approval action is not
+│ available in wonfca@1.0.6.
+╰──────────────────────────╯
+
+`;
+
+	for (let i = 0; i < users.length; i++) {
+		msg +=
+			`${i + 1}. ${users[i].name}\n` +
+			`🆔 ${users[i].uid}\n\n`;
+	}
+
+	msg +=
+		"❌ No users were falsely marked as approved.";
+
+	return message.reply(msg);
+}
+
+
+/*
+ * ==================================================
  * GET UID
  * ==================================================
  */
 
 function getUID(user) {
-	if (!user) {
+	if (!user)
 		return null;
-	}
 
 	const uid =
-		user.requesterID ||
-		user.requesterId ||
-		user.userID ||
-		user.userId ||
-		user.uid ||
+		user.requesterID ??
+		user.requesterId ??
+		user.userID ??
+		user.userId ??
+		user.uid ??
 		user.id;
 
-	if (!uid) {
-		return null;
-	}
-
-	return String(uid);
+	return uid
+		? String(uid)
+		: null;
 }
 
 
@@ -506,11 +382,11 @@ function getUID(user) {
  * ==================================================
  */
 
-async function getUserName(api, uid, queueUser) {
-
-	/*
-	 * First try name from approval queue
-	 */
+async function getUserName(
+	api,
+	uid,
+	queueUser
+) {
 	const queueName =
 		queueUser?.name ||
 		queueUser?.fullName ||
@@ -523,94 +399,52 @@ async function getUserName(api, uid, queueUser) {
 		return String(queueName);
 	}
 
-	/*
-	 * Try FCA getUserInfo
-	 */
 	try {
-
 		if (
 			typeof api.getUserInfo ===
 			"function"
 		) {
-
 			const result =
-				await api.getUserInfo([String(uid)]);
-
-			/*
-			 * Common FCA response:
-			 * {
-			 *   "123": {
-			 *      name: "Rakib"
-			 *   }
-			 * }
-			 */
+				await api.getUserInfo([
+					String(uid)
+				]);
 
 			const data =
-				result?.[uid] ||
-				result?.[String(uid)];
+				result?.[String(uid)] ||
+				result?.[uid];
 
 			if (data) {
-
 				const name =
 					data.name ||
 					data.fullName ||
 					data.firstName;
 
-				if (
-					name &&
-					String(name).toLowerCase() !== "null"
-				) {
-					return String(name);
-				}
-			}
-		}
-
-	} catch (error) {
-
-		console.log(
-			`[PNDUSER] getUserInfo failed for ${uid}:`,
-			error?.message || error
-		);
-	}
-
-	/*
-	 * Some FCA versions return an array
-	 */
-	try {
-
-		if (
-			typeof api.getUserInfo ===
-			"function"
-		) {
-
-			const result =
-				await api.getUserInfo([String(uid)]);
-
-			if (Array.isArray(result)) {
-
-				const data =
-					result.find(
-						item =>
-							String(
-								item?.id ||
-								item?.uid
-							) === String(uid)
-					);
-
-				const name =
-					data?.name ||
-					data?.fullName;
-
 				if (name) {
 					return String(name);
 				}
 			}
+
+			if (Array.isArray(result)) {
+				const data =
+					result.find(
+						item =>
+							String(
+								item?.id ??
+								item?.uid ??
+								item?.userID
+							) === String(uid)
+					);
+
+				if (data?.name)
+					return String(data.name);
+			}
 		}
+	} catch (error) {
+		console.log(
+			`[PNDUSER] getUserInfo ${uid}:`,
+			error?.message || error
+		);
+	}
 
-	} catch {}
-
-	/*
-	 * Final fallback
-	 */
 	return `Facebook User (${uid})`;
 }

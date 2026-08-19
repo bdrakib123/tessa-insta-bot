@@ -4,137 +4,353 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 module.exports = {
 	config: {
 		name: "adduser",
-		version: "1.5",
-		author: "NTKhang",
+		version: "2.0",
+		author: "Rakib",
 		countDown: 5,
 		role: 1,
 		description: {
-			vi: "Thêm thành viên vào box chat của bạn",
-			en: "Add user to box chat of you"
+			en: "Add user to group chat"
 		},
 		category: "box chat",
 		guide: {
-			en: "   {pn} [link profile | uid]"
+			en: "{pn} [facebook profile link | uid]"
 		}
 	},
 
 	langs: {
-		vi: {
-			alreadyInGroup: "Đã có trong nhóm",
-			successAdd: "- Đã thêm thành công %1 thành viên vào nhóm",
-			failedAdd: "- Không thể thêm %1 thành viên vào nhóm",
-			approve: "- Đã thêm %1 thành viên vào danh sách phê duyệt",
-			invalidLink: "Vui lòng nhập link facebook hợp lệ",
-			cannotGetUid: "Không thể lấy được uid của người dùng này",
-			linkNotExist: "Profile url này không tồn tại",
-			cannotAddUser: "Bot bị chặn tính năng hoặc người dùng này chặn người lạ thêm vào nhóm"
-		},
 		en: {
 			alreadyInGroup: "Already in group",
-			successAdd: "- Successfully added %1 members to the group",
-			failedAdd: "- Failed to add %1 members to the group",
-			approve: "- Added %1 members to the approval list",
-			invalidLink: "Please enter a valid facebook link",
-			cannotGetUid: "Cannot get uid of this user",
-			linkNotExist: "This profile url does not exist",
-			cannotAddUser: "Bot is blocked or this user blocked strangers from adding to the group"
+			successAdd: "✅ Successfully added %1 user(s) to the group.",
+			waitApproval: "⏳ %1 user(s) were sent for group approval.",
+			failedAdd: "❌ Failed to add %1 user(s):",
+			invalidLink: "Please enter a valid Facebook profile link.",
+			cannotGetUid: "Cannot get UID of this user.",
+			linkNotExist: "This Facebook profile does not exist.",
+			cannotAddUser: "Facebook did not confirm that this user was added.",
+			verificationFailed: "Add request was sent, but membership could not be verified."
 		}
 	},
 
-	onStart: async function ({ message, api, event, args, threadsData, getLang }) {
-		const { members, adminIDs, approvalMode } = await threadsData.get(event.threadID);
-		const botID = api.getCurrentUserID();
-
-		const success = [
-			{
-				type: "success",
-				uids: []
-			},
-			{
-				type: "waitApproval",
-				uids: []
-			}
-		];
-		const failed = [];
-
-		function checkErrorAndPush(messageError, item) {
-			item = item.replace(/(?:https?:\/\/)?(?:www\.)?(?:facebook|fb|m\.facebook)\.(?:com|me)/i, '');
-			const findType = failed.find(error => error.type == messageError);
-			if (findType)
-				findType.uids.push(item);
-			else
-				failed.push({
-					type: messageError,
-					uids: [item]
-				});
+	onStart: async function ({
+		message,
+		api,
+		event,
+		args,
+		threadsData,
+		getLang
+	}) {
+		if (!args.length) {
+			return message.reply(
+				"❌ Please provide a Facebook profile link or UID."
+			);
 		}
 
-		const regExMatchFB = /(?:https?:\/\/)?(?:www\.)?(?:facebook|fb|m\.facebook)\.(?:com|me)\/(?:(?:\w)*#!\/)?(?:pages\/)?(?:[\w\-]*\/)*([\w\-\.]+)(?:\/)?/i;
-		for (const item of args) {
-			let uid;
-			let continueLoop = false;
+		const threadID = String(event.threadID);
+		const botID = String(api.getCurrentUserID());
 
-			if (isNaN(item) && regExMatchFB.test(item)) {
-				for (let i = 0; i < 10; i++) {
-					try {
-						uid = await findUid(item);
-						break;
+		let threadData;
+
+		try {
+			threadData = await threadsData.get(threadID);
+		} catch (error) {
+			console.error("[ADDUSER] threadsData.get:", error);
+			return message.reply("❌ Failed to load group information.");
+		}
+
+		const members = Array.isArray(threadData?.members)
+			? threadData.members
+			: [];
+
+		const approvalMode = Boolean(threadData?.approvalMode);
+
+		const regExMatchFB =
+			/(?:https?:\/\/)?(?:www\.)?(?:facebook|fb|m\.facebook)\.(?:com|me)\/(?:(?:\w)*#!\/)?(?:pages\/)?(?:[\w\-]*\/)*([\w\-\.]+)(?:\/)?/i;
+
+		const failed = [];
+		const added = [];
+		const sentForApproval = [];
+
+		function pushFailed(input, reason) {
+			failed.push({
+				input: String(input),
+				reason: reason || getLang("cannotAddUser")
+			});
+		}
+
+		async function verifyMember(uid) {
+			/*
+			 * Give Facebook/FCA a little time to update.
+			 */
+			for (let attempt = 1; attempt <= 3; attempt++) {
+				try {
+					const info = await api.getThreadInfo(threadID);
+
+					/*
+					 * Most FCA versions expose participantIDs.
+					 */
+					if (Array.isArray(info?.participantIDs)) {
+						const found = info.participantIDs.some(
+							id => String(id) === String(uid)
+						);
+
+						if (found)
+							return true;
 					}
-					catch (err) {
-						if (err.name == "SlowDown" || err.name == "CannotGetData") {
-							await sleep(1000);
+
+					/*
+					 * Some versions expose userInfo.
+					 */
+					if (info?.userInfo && typeof info.userInfo === "object") {
+						if (info.userInfo[String(uid)])
+							return true;
+					}
+
+					/*
+					 * Some versions expose participants.
+					 */
+					if (Array.isArray(info?.participants)) {
+						const found = info.participants.some(user =>
+							String(
+								user?.userID ??
+								user?.id ??
+								user?.uid
+							) === String(uid)
+						);
+
+						if (found)
+							return true;
+					}
+
+				} catch (error) {
+					console.error(
+						`[ADDUSER] Verification attempt ${attempt}:`,
+						error?.message || error
+					);
+				}
+
+				if (attempt < 3)
+					await sleep(1500);
+			}
+
+			return false;
+		}
+
+		for (const item of args) {
+			const input = String(item).trim();
+
+			if (!input)
+				continue;
+
+			let uid = null;
+
+			/*
+			 * Direct UID
+			 */
+			if (/^\d+$/.test(input)) {
+				uid = input;
+			}
+
+			/*
+			 * Facebook profile URL
+			 */
+			else if (regExMatchFB.test(input)) {
+				for (let attempt = 1; attempt <= 10; attempt++) {
+					try {
+						uid = await findUid(input);
+						break;
+					} catch (error) {
+						const name = error?.name;
+
+						if (
+							name === "SlowDown" ||
+							name === "CannotGetData"
+						) {
+							if (attempt < 10)
+								await sleep(1000);
+
 							continue;
 						}
-						else if (i == 9 || (err.name != "SlowDown" && err.name != "CannotGetData")) {
-							checkErrorAndPush(
-								err.name == "InvalidLink" ? getLang('invalidLink') :
-									err.name == "CannotGetData" ? getLang('cannotGetUid') :
-										err.name == "LinkNotExist" ? getLang('linkNotExist') :
-											err.message,
-								item
-							);
-							continueLoop = true;
-							break;
-						}
+
+						pushFailed(
+							input,
+							name === "InvalidLink"
+								? getLang("invalidLink")
+								: name === "CannotGetData"
+								? getLang("cannotGetUid")
+								: name === "LinkNotExist"
+								? getLang("linkNotExist")
+								: error?.message || getLang("cannotGetUid")
+						);
+
+						break;
 					}
 				}
 			}
-			else if (!isNaN(item))
-				uid = item;
-			else
-				continue;
 
-			if (continueLoop == true)
-				continue;
-
-			if (members.some(m => m.userID == uid && m.inGroup)) {
-				checkErrorAndPush(getLang("alreadyInGroup"), item);
-			}
 			else {
-				try {
-					await api.addUserToGroup(uid, event.threadID);
-					if (approvalMode === true && !adminIDs.includes(botID))
-						success[1].uids.push(uid);
-					else
-						success[0].uids.push(uid);
+				pushFailed(
+					input,
+					getLang("invalidLink")
+				);
+
+				continue;
+			}
+
+			if (!uid)
+				continue;
+
+			uid = String(uid);
+
+			/*
+			 * Never try to add the bot itself.
+			 */
+			if (uid === botID) {
+				pushFailed(
+					input,
+					"Bot is already in this group."
+				);
+				continue;
+			}
+
+			/*
+			 * Local cache check.
+			 */
+			const cachedMember = members.find(
+				member =>
+					String(member?.userID) === uid &&
+					member?.inGroup
+			);
+
+			if (cachedMember) {
+				pushFailed(
+					input,
+					getLang("alreadyInGroup")
+				);
+				continue;
+			}
+
+			/*
+			 * Fresh check before adding.
+			 */
+			try {
+				const freshInfo = await api.getThreadInfo(threadID);
+
+				if (Array.isArray(freshInfo?.participantIDs)) {
+					const alreadyThere =
+						freshInfo.participantIDs.some(
+							id => String(id) === uid
+						);
+
+					if (alreadyThere) {
+						pushFailed(
+							input,
+							getLang("alreadyInGroup")
+						);
+						continue;
+					}
 				}
-				catch (err) {
-					checkErrorAndPush(getLang("cannotAddUser"), item);
+			} catch (error) {
+				console.error(
+					"[ADDUSER] Fresh member check:",
+					error?.message || error
+				);
+			}
+
+			/*
+			 * Actual add operation.
+			 */
+			try {
+				console.log(
+					`[ADDUSER] Trying to add ${uid} -> ${threadID}`
+				);
+
+				const result = await api.addUserToGroup(
+					uid,
+					threadID
+				);
+
+				console.log(
+					`[ADDUSER] FCA response for ${uid}:`,
+					result
+				);
+
+				/*
+				 * IMPORTANT:
+				 * addUserToGroup() in wonfca can resolve after
+				 * MQTT acknowledgement, not necessarily after
+				 * the member appears in the group.
+				 *
+				 * Therefore verify with fresh thread info.
+				 */
+				const verified = await verifyMember(uid);
+
+				if (verified) {
+					added.push(uid);
 				}
+				else if (approvalMode) {
+					/*
+					 * The request may now be waiting for group approval.
+					 * Do NOT call it successfully added.
+					 */
+					sentForApproval.push(uid);
+				}
+				else {
+					pushFailed(
+						input,
+						getLang("verificationFailed")
+					);
+				}
+
+			} catch (error) {
+				console.error(
+					`[ADDUSER] Failed ${uid}:`,
+					error
+				);
+
+				pushFailed(
+					input,
+					error?.message ||
+					getLang("cannotAddUser")
+				);
+			}
+
+			await sleep(800);
+		}
+
+		let msg = "";
+
+		if (added.length) {
+			msg += getLang(
+				"successAdd",
+				added.length
+			) + "\n\n";
+		}
+
+		if (sentForApproval.length) {
+			msg += getLang(
+				"waitApproval",
+				sentForApproval.length
+			) + "\n";
+			msg += `🆔 ${sentForApproval.join(", ")}\n\n`;
+		}
+
+		if (failed.length) {
+			msg += getLang(
+				"failedAdd",
+				failed.length
+			) + "\n";
+
+			for (const item of failed) {
+				msg +=
+					`• ${item.input}\n` +
+					`  └ ${item.reason}\n`;
 			}
 		}
 
-		const lengthUserSuccess = success[0].uids.length;
-		const lengthUserWaitApproval = success[1].uids.length;
-		const lengthUserError = failed.length;
+		if (!msg) {
+			msg = "❌ No users were processed.";
+		}
 
-		let msg = "";
-		if (lengthUserSuccess)
-			msg += `${getLang("successAdd", lengthUserSuccess)}\n`;
-		if (lengthUserWaitApproval)
-			msg += `${getLang("approve", lengthUserWaitApproval)}\n`;
-		if (lengthUserError)
-			msg += `${getLang("failedAdd", failed.reduce((a, b) => a + b.uids.length, 0))} ${failed.reduce((a, b) => a += `\n    + ${b.uids.join('\n       ')}: ${b.type}`, "")}`;
-		await message.reply(msg);
+		return message.reply(msg.trim());
 	}
 };
