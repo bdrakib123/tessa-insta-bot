@@ -21,7 +21,7 @@ module.exports = {
     // cancel
     if (input.toLowerCase() === "cancel") {
       try {
-        api.unsendMessage(messageID);
+        message.unsend(messageID);
       } catch (e) {}
 
       return message.reply("❌ Operation cancelled.");

@@ -154,11 +154,11 @@ module.exports = {
 			const infoChoice = result[choice - 1];
 			const idvideo = infoChoice.id;
 			const infoVideo = await getVideoInfo(idvideo);
-			api.unsendMessage(Reply.messageID);
+			message.unsend(Reply.messageID);
 			await handle({ type, infoVideo, message, getLang });
 		}
 		else
-			api.unsendMessage(Reply.messageID);
+			message.unsend(Reply.messageID);
 	}
 };
 

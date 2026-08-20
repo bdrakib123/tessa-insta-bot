@@ -82,9 +82,8 @@ module.exports = {
         !data.result
       ) {
         try {
-          await api.unsendMessage(
-            searchingMsg.messageID,
-            event.threadID
+          await message.unsend(
+            searchingMsg.messageID
           );
         } catch (error) {
           console.log(
@@ -102,9 +101,8 @@ module.exports = {
 
       if (!song.audio) {
         try {
-          await api.unsendMessage(
-            searchingMsg.messageID,
-            event.threadID
+          await message.unsend(
+            searchingMsg.messageID
           );
         } catch {}
 
@@ -149,9 +147,8 @@ module.exports = {
 
       // Remove searching message
       try {
-        await api.unsendMessage(
-          searchingMsg.messageID,
-          event.threadID
+        await message.unsend(
+          searchingMsg.messageID
         );
       } catch (error) {
         console.log(
@@ -204,9 +201,8 @@ modified:hoon`,
       // Remove searching message if exists
       if (searchingMsg?.messageID) {
         try {
-          await api.unsendMessage(
-            searchingMsg.messageID,
-            event.threadID
+          await message.unsend(
+            searchingMsg.messageID
           );
         } catch {}
       }

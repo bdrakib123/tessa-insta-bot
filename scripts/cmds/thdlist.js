@@ -212,9 +212,8 @@ Please reply with a number between 1-${Reply.threads.length}.`
        * Delete old list message
        */
       try {
-        await api.unsendMessage(
-          Reply.messageID,
-          event.threadID
+        await message.unsend(
+          Reply.messageID
         );
       } catch (error) {
         console.log(

@@ -170,7 +170,7 @@ module.exports = {
 
       // remove old search message
       try {
-        await api.unsendMessage(
+        await message.unsend(
           event.messageReply.messageID
         );
       } catch {}
@@ -205,7 +205,7 @@ module.exports = {
 
       // remove loading msg
       try {
-        await api.unsendMessage(
+        await message.unsend(
           loading.messageID
         );
       } catch {}

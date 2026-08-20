@@ -26,7 +26,7 @@ async function downloadTikTok(link, message, api) {
 
     const res = await axios.get(apiUrl);
     if (!res.data || !res.data.status || !res.data.data) {
-      if (wait?.messageID) await api.unsendMessage(wait.messageID).catch(() => {});
+      if (wait?.messageID) await message.unsend(wait.messageID).catch(() => {});
       return message.reply("❌ | দুঃখিত, ভিডিওটি ডাউনলোড করা সম্ভব হয়নি।");
     }
 
@@ -34,7 +34,7 @@ async function downloadTikTok(link, message, api) {
     const videoUrl = data.no_watermark || data.nowatermark || data.video || data.play || data.download;
 
     if (!videoUrl) {
-      if (wait?.messageID) await api.unsendMessage(wait.messageID).catch(() => {});
+      if (wait?.messageID) await message.unsend(wait.messageID).catch(() => {});
       return message.reply("❌ | ভিডিও ফাইলটি খুঁজে পাওয়া যায়নি।");
     }
 
@@ -58,7 +58,7 @@ async function downloadTikTok(link, message, api) {
       writer.on("error", reject);
     });
 
-    if (wait?.messageID) await api.unsendMessage(wait.messageID).catch(() => {});
+    if (wait?.messageID) await message.unsend(wait.messageID).catch(() => {});
 
     return message.reply(
       {
@@ -82,7 +82,7 @@ ${data.title || "TikTok Video"}
     );
   } catch (err) {
     console.log(err);
-    if (wait?.messageID) await api.unsendMessage(wait.messageID).catch(() => {});
+    if (wait?.messageID) await message.unsend(wait.messageID).catch(() => {});
     return message.reply("❌ | ত্রুটি হয়েছে: " + err.message);
   } finally {
     setTimeout(() => recentLinks.delete(link), 30000);

@@ -324,9 +324,8 @@ async function joinByThreadID({
      */
     if (oldMessageID) {
       try {
-        await api.unsendMessage(
-          oldMessageID,
-          event.threadID
+        await message.unsend(
+          oldMessageID
         );
       } catch (error) {
         console.log(

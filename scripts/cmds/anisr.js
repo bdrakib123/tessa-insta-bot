@@ -126,7 +126,7 @@ module.exports = {
           }
         );
 
-        api.unsendMessage(loadingMsg.messageID);
+        message.unsend(loadingMsg.messageID);
       });
 
       writer.on("error", (err) => {
