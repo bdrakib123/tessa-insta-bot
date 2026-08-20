@@ -82,9 +82,7 @@ module.exports = {
         !data.result
       ) {
         try {
-          await message.unsend(
-            searchingMsg.messageID
-          );
+          await message.unsend(searchingMsg.messageID, event.threadID);
         } catch (error) {
           console.log(
             "Failed to unsend searching message:",
@@ -101,9 +99,7 @@ module.exports = {
 
       if (!song.audio) {
         try {
-          await message.unsend(
-            searchingMsg.messageID
-          );
+          await message.unsend(searchingMsg.messageID, event.threadID);
         } catch {}
 
         return message.reply(
@@ -147,9 +143,7 @@ module.exports = {
 
       // Remove searching message
       try {
-        await message.unsend(
-          searchingMsg.messageID
-        );
+        await message.unsend(searchingMsg.messageID, event.threadID);
       } catch (error) {
         console.log(
           "Failed to unsend searching message:",
@@ -201,9 +195,7 @@ modified:hoon`,
       // Remove searching message if exists
       if (searchingMsg?.messageID) {
         try {
-          await message.unsend(
-            searchingMsg.messageID
-          );
+          await message.unsend(searchingMsg.messageID, event.threadID);
         } catch {}
       }
 

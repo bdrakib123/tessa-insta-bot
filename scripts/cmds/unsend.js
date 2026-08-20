@@ -36,7 +36,7 @@ module.exports = {
         }
 
         try {
-            await message.unsend(event.messageReply.messageID);
+            await message.unsend(event.messageReply.messageID, event.threadID);
         } catch (err) {
             console.error("Unsend Error:", err);
             return message.reply(

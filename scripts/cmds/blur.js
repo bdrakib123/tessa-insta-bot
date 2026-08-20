@@ -63,7 +63,7 @@ try {
 
   await image.writeAsync(filePath);
 
-  message.unsend(wait.messageID);
+  message.unsend(wait.messageID, event.threadID);
 
   message.reply({
     body: `🌫️ Here's your ${blurLevel}% blurred image`,

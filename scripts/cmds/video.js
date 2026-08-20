@@ -170,9 +170,7 @@ module.exports = {
 
       // remove old search message
       try {
-        await message.unsend(
-          event.messageReply.messageID
-        );
+        await message.unsend(event.messageReply.messageID, event.threadID);
       } catch {}
 
       const loading =
@@ -205,9 +203,7 @@ module.exports = {
 
       // remove loading msg
       try {
-        await message.unsend(
-          loading.messageID
-        );
+        await message.unsend(loading.messageID, event.threadID);
       } catch {}
 
       return message.reply({

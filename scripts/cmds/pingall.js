@@ -49,7 +49,7 @@ module.exports = {
 
       // 🧹 delete loading msg (optional)
       try {
-        await message.unsend(loading.messageID);
+        await message.unsend(loading.messageID, event.threadID);
       } catch {}
 
       // 📩 send result

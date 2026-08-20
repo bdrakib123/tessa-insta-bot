@@ -154,11 +154,11 @@ module.exports = {
 			const infoChoice = result[choice - 1];
 			const idvideo = infoChoice.id;
 			const infoVideo = await getVideoInfo(idvideo);
-			message.unsend(Reply.messageID);
+			message.unsend(Reply.messageID, event.threadID);
 			await handle({ type, infoVideo, message, getLang });
 		}
 		else
-			message.unsend(Reply.messageID);
+			message.unsend(Reply.messageID, event.threadID);
 	}
 };
 
@@ -207,7 +207,7 @@ async function handle({ type, infoVideo, message, getLang }) {
 				if (err)
 					return message.reply(getLang("error", err.message));
 				fs.unlinkSync(savePath);
-				message.unsend((await msgSend).messageID);
+				message.unsend((await msgSend).messageID, event.threadID);
 			});
 		});
 	}
@@ -254,7 +254,7 @@ async function handle({ type, infoVideo, message, getLang }) {
 				if (err)
 					return message.reply(getLang("error", err.message));
 				fs.unlinkSync(savePath);
-				message.unsend((await msgSend).messageID);
+				message.unsend((await msgSend).messageID, event.threadID);
 			});
 		});
 	}

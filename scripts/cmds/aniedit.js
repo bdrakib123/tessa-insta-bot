@@ -128,7 +128,7 @@ module.exports = {
           }
         );
 
-        message.unsend(loadingMsg.messageID);
+        message.unsend(loadingMsg.messageID, event.threadID);
       });
 
       writer.on("error", (err) => {

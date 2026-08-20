@@ -446,7 +446,7 @@ module.exports = {
 
       try {
         if (Reply.messageID)
-          message.unsend(Reply.messageID);
+          message.unsend(Reply.messageID, event.threadID);
       } catch {}
 
       global.GoatBot.onReply.set(

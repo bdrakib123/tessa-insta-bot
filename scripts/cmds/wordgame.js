@@ -55,11 +55,11 @@ module.exports = {
       const reward = 100;
       await usersData.addMoney(event.senderID, reward);
 
-      message.unsend(messageID);
+      message.unsend(messageID, event.threadID);
 
       message.reply(`✅ | Correct baby.\nYou won ${reward}$`);
     } else {
-      message.unsend(messageID);
+      message.unsend(messageID, event.threadID);
       message.reply(`❌ | Wrong Answer baby\nThe Correct answer was: ${answer}`);
     }
   }

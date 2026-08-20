@@ -61,7 +61,7 @@ module.exports = {
     });
 
     setTimeout(() => {
-      message.unsend(helpMsg.messageID);
+      message.unsend(helpMsg.messageID, event.threadID);
     }, 80000);
   },
 
@@ -72,7 +72,7 @@ module.exports = {
     if (!body || isNaN(body)) return;
     const pageInput = parseInt(body);
 
-    message.unsend(Reply.messageID);
+    message.unsend(Reply.messageID, event.threadID);
 
     const { msg } = generateHelpMenu(prefix, Reply.role, pageInput);
     const helpMsg = await message.reply(msg);

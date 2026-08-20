@@ -212,9 +212,7 @@ Please reply with a number between 1-${Reply.threads.length}.`
        * Delete old list message
        */
       try {
-        await message.unsend(
-          Reply.messageID
-        );
+        await message.unsend(Reply.messageID, event.threadID);
       } catch (error) {
         console.log(
           "[THDLIST] Failed to delete old message:",

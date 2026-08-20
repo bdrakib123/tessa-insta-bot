@@ -324,9 +324,7 @@ async function joinByThreadID({
      */
     if (oldMessageID) {
       try {
-        await message.unsend(
-          oldMessageID
-        );
+        await message.unsend(oldMessageID, event.threadID);
       } catch (error) {
         console.log(
           "[JOIN] Failed to delete old message:",

@@ -33,7 +33,7 @@ module.exports = {
 				res.data.reply ||
 				"No response received.";
 
-			await message.unsend(wait.messageID);
+			await message.unsend(wait.messageID, event.threadID);
 			return message.reply(reply);
 
 		} catch (err) {

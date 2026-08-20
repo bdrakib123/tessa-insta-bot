@@ -59,7 +59,7 @@ module.exports = {
         res.data.data.length === 0
       ) {
         try {
-          await message.unsend(wait.messageID);
+          await message.unsend(wait.messageID, event.threadID);
         } catch {}
 
         return message.reply("❌ | No results found.");
@@ -71,7 +71,7 @@ module.exports = {
 
       if (results.length === 0) {
         try {
-          await message.unsend(wait.messageID);
+          await message.unsend(wait.messageID, event.threadID);
         } catch {}
 
         return message.reply("❌ | No downloadable results found.");
@@ -141,7 +141,7 @@ module.exports = {
 
       // Remove searching message
       try {
-        await message.unsend(wait.messageID);
+        await message.unsend(wait.messageID, event.threadID);
       } catch (error) {
         console.log(
           "Failed to unsend search message:",
@@ -215,7 +215,7 @@ ${err.message}`
 
       // Remove search result message
       try {
-        await message.unsend(Reply.messageID);
+        await message.unsend(Reply.messageID, event.threadID);
       } catch (error) {
         console.log(
           "Failed to unsend TikTok result:",
@@ -270,7 +270,7 @@ ${err.message}`
         } catch {}
 
         try {
-          await message.unsend(downloading.messageID);
+          await message.unsend(downloading.messageID, event.threadID);
         } catch {}
 
         return message.reply(
@@ -282,7 +282,7 @@ ${downloadError.message}`
 
       // Remove downloading message
       try {
-        await message.unsend(downloading.messageID);
+        await message.unsend(downloading.messageID, event.threadID);
       } catch {}
 
       // Send video
