@@ -1,450 +1,558 @@
 const sleep = ms =>
-	new Promise(resolve => setTimeout(resolve, ms));
+        new Promise(resolve => setTimeout(resolve, ms));
+
+const adduserCommand =
+        require("./adduser");
+
+const addUsers =
+        adduserCommand.addUsers;
 
 module.exports = {
-	config: {
-		name: "pnduser",
-		aliases: ["ap"],
-		version: "3.0",
-		author: "Rakib",
-		countDown: 5,
-		role: 1,
+        config: {
+                name: "pnduser",
+                aliases: ["ap"],
+                version: "4.0",
+                author: "Rakib",
+                countDown: 5,
+                role: 1,
 
-		description: {
-			en: "View pending group members"
-		},
+                description: {
+                        en: "Manage pending group members"
+                },
 
-		category: "box chat",
+                category: "box chat",
 
-		guide: {
-			en:
-				"{pn} - View pending members\n" +
-				"{pn} all - Try to add all pending members\n" +
-				"Reply with a number to process that member"
-		}
-	},
+                guide: {
+                        en:
+                                "{pn} - Show pending users\n" +
+                                "{pn} all - Add all pending users\n" +
+                                "{pn} 1 3 - Add users 1 and 3\n" +
+                                "Reply 1 3 - Add users 1 and 3"
+                }
+        },
 
-	onStart: async function ({
-		message,
-		api,
-		event,
-		args,
-		commandName
-	}) {
-		try {
-			const threadID = String(event.threadID);
+        onStart: async function ({
+                message,
+                api,
+                event,
+                args,
+                commandName
+        }) {
+                try {
+                        const threadID =
+                                String(event.threadID);
 
-			const info = await api.getThreadInfo(
-				threadID
-			);
+                        const info =
+                                await api.getThreadInfo(
+                                        threadID
+                                );
 
-			const queue = Array.isArray(
-				info?.approvalQueue
-			)
-				? info.approvalQueue
-				: [];
+                        const queue =
+                                Array.isArray(
+                                        info?.approvalQueue
+                                )
+                                        ? info.approvalQueue
+                                        : [];
 
-			if (!queue.length) {
-				return message.reply(
-					"📭 | There are currently no users in the approval queue."
-				);
-			}
+                        if (!queue.length) {
+                                return message.reply(
+                                        "📭 | There are currently no users in the approval queue."
+                                );
+                        }
 
-			/*
-			 * NOTE:
-			 * wonfca@1.0.6 does NOT expose a dedicated
-			 * approve-pending-group-member API.
-			 *
-			 * handleMessageRequest() is for Messenger
-			 * message requests, NOT group approval.
-			 *
-			 * Therefore we cannot honestly report
-			 * "Approved" without Facebook confirming it.
-			 */
+                        const users =
+                                await makeUsers(
+                                        api,
+                                        queue
+                                );
 
-			if (
-				args.length &&
-				String(args[0]).toLowerCase() === "all"
-			) {
-				return processAll({
-					message,
-					api,
-					threadID,
-					queue
-				});
-			}
+                        if (!users.length) {
+                                return message.reply(
+                                        "❌ | No valid pending user IDs were found."
+                                );
+                        }
 
-			if (args.length) {
-				return message.reply(
-`❌ | Invalid command.
+                        /*
+                         * pnduser all
+                         */
+                        if (
+                                String(args[0] || "")
+                                        .toLowerCase() ===
+                                "all"
+                        ) {
+                                return processUsers({
+                                        message,
+                                        api,
+                                        threadID,
+                                        users
+                                });
+                        }
 
-Use:
-• pnduser
-• pnduser all
+                        /*
+                         * pnduser 1 3
+                         */
+                        if (args.length) {
+                                const indexes =
+                                        parseIndexes(
+                                                args,
+                                                users.length
+                                        );
 
-Or reply to the pending list with a number.`
-				);
-			}
+                                if (!indexes.length) {
+                                        return message.reply(
+                                                `❌ Invalid selection.\n\nUse:\npnduser 1 3\npnduser all`
+                                        );
+                                }
 
-			const users = [];
+                                const selected =
+                                        indexes.map(
+                                                i =>
+                                                        users[
+                                                                i - 1
+                                                        ]
+                                        );
 
-			for (let i = 0; i < queue.length; i++) {
-				const pending = queue[i];
+                                return processUsers({
+                                        message,
+                                        api,
+                                        threadID,
+                                        users:
+                                                selected
+                                });
+                        }
 
-				const uid = getUID(pending);
-
-				if (!uid)
-					continue;
-
-				const name =
-					await getUserName(
-						api,
-						uid,
-						pending
-					);
-
-				users.push({
-					index: i + 1,
-					uid,
-					name
-				});
-			}
-
-			if (!users.length) {
-				return message.reply(
-					"❌ | No valid pending user IDs were found."
-				);
-			}
-
-			let msg =
+                        /*
+                         * Show list
+                         */
+                        let msg =
 `╭────『 PENDING USERS 』────╮
-│ 👥 Total: ${users.length}
-│
-│ Reply with a number
-│ to process that user.
-╰──────────────────────────╯
+ 👥 Total: ${users.length}
+
+ pnduser all
+ pnduser 1 3
+
+ Or reply:
+ 1 3
+
 
 `;
 
-			for (const user of users) {
-				msg +=
-					`〔 ${user.index} 〕 ${user.name}\n` +
-					`🆔 ${user.uid}\n\n`;
-			}
+                        for (
+                                const user of users
+                        ) {
+                                msg +=
+                                        `〔 ${user.index} 〕 ${user.name}\n` +
+                                        `🆔 ${user.uid}\n\n`;
+                        }
 
-			msg +=
-`━━━━━━━━━━━━━━━━━━
-💡 Reply: 1 / 2 / 3...
-💡 All: pnduser all`;
+                        if (
+                                msg.length > 10000
+                        ) {
+                                msg =
+                                        msg.slice(
+                                                0,
+                                                9900
+                                        ) +
+                                        "\n\n⚠️ List truncated.";
+                        }
 
-			if (msg.length > 10000) {
-				msg =
-					msg.slice(0, 9900) +
-					"\n\n⚠️ List truncated.";
-			}
+                        const sent =
+                                await message.reply(
+                                        msg
+                                );
 
-			const sent =
-				await message.reply(msg);
+                        global.GoatBot.onReply.set(
+                                sent.messageID,
+                                {
+                                        commandName,
+                                        messageID:
+                                                sent.messageID,
+                                        threadID,
+                                        author:
+                                                String(
+                                                        event.senderID
+                                                ),
+                                        users
+                                }
+                        );
+                } catch (error) {
+                        console.error(
+                                "[PNDUSER]",
+                                error
+                        );
 
-			global.GoatBot.onReply.set(
-				sent.messageID,
-				{
-					commandName,
-					messageID: sent.messageID,
-					threadID,
-					author: String(event.senderID),
-					users
-				}
-			);
+                        return message.reply(
+                                "❌ Failed to read approval queue.\n\n" +
+                                (error?.message ||
+                                        "Unknown error")
+                        );
+                }
+        },
 
-		} catch (error) {
-			console.error(
-				"[PNDUSER] onStart:",
-				error
-			);
+        onReply: async function ({
+                message,
+                api,
+                event,
+                Reply
+        }) {
+                try {
+                        if (
+                                String(
+                                        event.senderID
+                                ) !==
+                                String(Reply.author)
+                        )
+                                return;
 
-			return message.reply(
-`❌ | Failed to read approval queue.
+                        const input =
+                                String(
+                                        event.body || ""
+                                ).trim();
 
-${error?.message || "Unknown error"}`
-			);
-		}
-	},
+                        /*
+                         * Reply:
+                         * 1 3
+                         */
+                        if (
+                                input.toLowerCase() ===
+                                "all"
+                        ) {
+                                return processUsers({
+                                        message,
+                                        api,
+                                        threadID:
+                                                String(
+                                                        event.threadID
+                                                ),
+                                        users:
+                                                Reply.users
+                                });
+                        }
 
-	onReply: async function ({
-		message,
-		api,
-		event,
-		Reply
-	}) {
-		try {
-			if (
-				String(event.senderID) !==
-				String(Reply.author)
-			) {
-				return;
-			}
+                        const indexes =
+                                parseIndexes(
+                                        input.split(
+                                                /\s+/
+                                        ),
+                                        Reply.users
+                                                .length
+                                );
 
-			const input =
-				String(event.body || "").trim();
+                        if (!indexes.length) {
+                                return message.reply(
+                                        `❌ Invalid selection.\n\nAvailable: 1-${Reply.users.length}\nExample: 1 3`
+                                );
+                        }
 
-			const number =
-				Number.parseInt(input, 10);
+                        const selected =
+                                indexes.map(
+                                        i =>
+                                                Reply.users[
+                                                        i - 1
+                                                ]
+                                );
 
-			if (
-				!Number.isInteger(number) ||
-				number < 1 ||
-				number > Reply.users.length
-			) {
-				return message.reply(
-`⚠️ | Invalid number.
+                        return processUsers({
+                                message,
+                                api,
+                                threadID:
+                                        String(
+                                                event.threadID
+                                        ),
+                                users: selected
+                        });
+                } catch (error) {
+                        console.error(
+                                "[PNDUSER REPLY]",
+                                error
+                        );
 
-Available:
-1-${Reply.users.length}`
-				);
-			}
-
-			const selected =
-				Reply.users[number - 1];
-
-			if (!selected) {
-				return message.reply(
-					"❌ | Pending user not found."
-				);
-			}
-
-			/*
-			 * Refresh queue before processing.
-			 * This prevents stale reply data.
-			 */
-			const freshInfo =
-				await api.getThreadInfo(
-					String(event.threadID)
-				);
-
-			const freshQueue =
-				Array.isArray(
-					freshInfo?.approvalQueue
-				)
-					? freshInfo.approvalQueue
-					: [];
-
-			const stillPending =
-				freshQueue.some(
-					user =>
-						String(getUID(user)) ===
-						String(selected.uid)
-				);
-
-			if (!stillPending) {
-				try {
-					await api.unsendMessage(
-						Reply.messageID,
-						event.threadID
-					);
-				} catch {}
-
-				return message.reply(
-`ℹ️ | ${selected.name} is no longer in the pending queue.
-
-The list was outdated.`
-				);
-			}
-
-			/*
-			 * IMPORTANT:
-			 * Do NOT call addUserToGroup() here and claim
-			 * that the pending request was approved.
-			 *
-			 * wonfca 1.0.6 does not expose the actual
-			 * group approval action.
-			 */
-			return message.reply(
-`⚠️ | Pending approval detected.
-
-👤 ${selected.name}
-🆔 ${selected.uid}
-
-❌ This FCA version does not expose a verified
-"approve pending group member" API.
-
-So I won't falsely report this user as approved.
-
-The user is still waiting in Facebook's
-group approval queue.`
-			);
-
-		} catch (error) {
-			console.error(
-				"[PNDUSER] onReply:",
-				error
-			);
-
-			return message.reply(
-`❌ | Failed to process pending user.
-
-${error?.message || "Unknown error"}`
-			);
-		}
-	}
+                        return message.reply(
+                                "❌ Failed to process pending users.\n" +
+                                (error?.message ||
+                                        "Unknown error")
+                        );
+                }
+        }
 };
 
 
 /*
- * ==================================================
- * PROCESS ALL
- * ==================================================
+ * ==========================================
+ * PROCESS USERS
+ * ==========================================
  */
 
-async function processAll({
-	message,
-	api,
-	threadID,
-	queue
+async function processUsers({
+        message,
+        api,
+        threadID,
+        users
 }) {
-	const users = [];
+        if (!users?.length) {
+                return message.reply(
+                        "❌ No users selected."
+                );
+        }
 
-	for (const pending of queue) {
-		const uid = getUID(pending);
+        /*
+         * Remove duplicates
+         */
+        const unique =
+                users.filter(
+                        (user, index, arr) =>
+                                arr.findIndex(
+                                        x =>
+                                                String(
+                                                        x.uid
+                                                ) ===
+                                                String(
+                                                        user.uid
+                                                )
+                                ) === index
+                );
 
-		if (!uid)
-			continue;
+        const result =
+                await addUsers({
+                        api,
+                        threadID,
+                        userIDs:
+                                unique.map(
+                                        user =>
+                                                String(
+                                                        user.uid
+                                                )
+                                )
+                });
 
-		const name =
-			await getUserName(
-				api,
-				uid,
-				pending
-			);
+        let msg =
+                `╭──『 PENDING USER RESULT 』──╮\n`;
 
-		users.push({
-			uid,
-			name
-		});
-	}
+        if (result.added.length) {
+                msg +=
+                        `│ ✅ Added: ${result.added.length}\n`;
+        }
 
-	if (!users.length) {
-		return message.reply(
-			"❌ | No valid pending users found."
-		);
-	}
+        if (
+                result.sentForApproval.length
+        ) {
+                msg +=
+                        `│ ⏳ Approval: ${result.sentForApproval.length}\n`;
+        }
 
-	let msg =
-`╭──『 PENDING APPROVAL 』──╮
-│ 👥 Pending: ${users.length}
-│
-│ ⚠️ Approval action is not
-│ available in wonfca@1.0.6.
-╰──────────────────────────╯
+        if (result.failed.length) {
+                msg +=
+                        `│ ❌ Failed: ${result.failed.length}\n`;
+        }
 
-`;
+        msg +=
+                `╰──────────────────────────╯\n\n`;
 
-	for (let i = 0; i < users.length; i++) {
-		msg +=
-			`${i + 1}. ${users[i].name}\n` +
-			`🆔 ${users[i].uid}\n\n`;
-	}
+        if (result.added.length) {
+                msg +=
+                        `✅ Added:\n${result.added
+                                .map(
+                                        uid =>
+                                                `• ${uid}`
+                                )
+                                .join("\n")}\n\n`;
+        }
 
-	msg +=
-		"❌ No users were falsely marked as approved.";
+        if (
+                result.sentForApproval.length
+        ) {
+                msg +=
+                        `⏳ Sent for approval:\n${result.sentForApproval
+                                .map(
+                                        uid =>
+                                                `• ${uid}`
+                                )
+                                .join("\n")}\n\n`;
+        }
 
-	return message.reply(msg);
+        if (result.failed.length) {
+                msg +=
+                        `❌ Failed:\n${result.failed
+                                .map(
+                                        item =>
+                                                `• ${item.uid} — ${item.reason}`
+                                )
+                                .join("\n")}`;
+        }
+
+        return message.reply(
+                msg.trim()
+        );
 }
 
 
 /*
- * ==================================================
+ * ==========================================
+ * MAKE USER LIST
+ * ==========================================
+ */
+
+async function makeUsers(
+        api,
+        queue
+) {
+        const users = [];
+
+        for (
+                let i = 0;
+                i < queue.length;
+                i++
+        ) {
+                const pending =
+                        queue[i];
+
+                const uid =
+                        getUID(pending);
+
+                if (!uid)
+                        continue;
+
+                const name =
+                        await getUserName(
+                                api,
+                                uid,
+                                pending
+                        );
+
+                users.push({
+                        index:
+                                users.length + 1,
+                        uid,
+                        name
+                });
+        }
+
+        return users;
+}
+
+
+/*
+ * ==========================================
+ * PARSE 1 3 5
+ * ==========================================
+ */
+
+function parseIndexes(
+        values,
+        max
+) {
+        const result = [];
+
+        for (
+                const value of values
+        ) {
+                const n =
+                        Number.parseInt(
+                                String(value)
+                                        .trim(),
+                                10
+                        );
+
+                if (
+                        Number.isInteger(n) &&
+                        n >= 1 &&
+                        n <= max &&
+                        !result.includes(n)
+                ) {
+                        result.push(n);
+                }
+        }
+
+        return result;
+}
+
+
+/*
+ * ==========================================
  * GET UID
- * ==================================================
+ * ==========================================
  */
 
 function getUID(user) {
-	if (!user)
-		return null;
+        if (!user)
+                return null;
 
-	const uid =
-		user.requesterID ??
-		user.requesterId ??
-		user.userID ??
-		user.userId ??
-		user.uid ??
-		user.id;
+        const uid =
+                user.requesterID ??
+                user.requesterId ??
+                user.userID ??
+                user.userId ??
+                user.uid ??
+                user.id;
 
-	return uid
-		? String(uid)
-		: null;
+        return uid
+                ? String(uid)
+                : null;
 }
 
 
 /*
- * ==================================================
- * GET USER NAME
- * ==================================================
+ * ==========================================
+ * GET NAME
+ * ==========================================
  */
 
 async function getUserName(
-	api,
-	uid,
-	queueUser
+        api,
+        uid,
+        queueUser
 ) {
-	const queueName =
-		queueUser?.name ||
-		queueUser?.fullName ||
-		queueUser?.displayName;
+        const queueName =
+                queueUser?.name ||
+                queueUser?.fullName ||
+                queueUser?.displayName;
 
-	if (
-		queueName &&
-		String(queueName).toLowerCase() !== "null"
-	) {
-		return String(queueName);
-	}
+        if (
+                queueName &&
+                String(queueName)
+                        .toLowerCase() !==
+                "null"
+        ) {
+                return String(
+                        queueName
+                );
+        }
 
-	try {
-		if (
-			typeof api.getUserInfo ===
-			"function"
-		) {
-			const result =
-				await api.getUserInfo([
-					String(uid)
-				]);
+        try {
+                if (
+                        typeof api.getUserInfo ===
+                        "function"
+                ) {
+                        const result =
+                                await api.getUserInfo(
+                                        [String(uid)]
+                                );
 
-			const data =
-				result?.[String(uid)] ||
-				result?.[uid];
+                        const data =
+                                result?.[
+                                        String(uid)
+                                ] ||
+                                result?.[uid];
 
-			if (data) {
-				const name =
-					data.name ||
-					data.fullName ||
-					data.firstName;
+                        if (data) {
+                                const name =
+                                        data.name ||
+                                        data.fullName ||
+                                        data.firstName;
 
-				if (name) {
-					return String(name);
-				}
-			}
+                                if (name)
+                                        return String(
+                                                name
+                                        );
+                        }
+                }
+        } catch (error) {
+                console.log(
+                        `[PNDUSER] getUserInfo ${uid}:`,
+                        error?.message ||
+                                error
+                );
+        }
 
-			if (Array.isArray(result)) {
-				const data =
-					result.find(
-						item =>
-							String(
-								item?.id ??
-								item?.uid ??
-								item?.userID
-							) === String(uid)
-					);
-
-				if (data?.name)
-					return String(data.name);
-			}
-		}
-	} catch (error) {
-		console.log(
-			`[PNDUSER] getUserInfo ${uid}:`,
-			error?.message || error
-		);
-	}
-
-	return `Facebook User (${uid})`;
+        return `Facebook User (${uid})`;
 }
