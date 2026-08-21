@@ -28,6 +28,19 @@ async function logAdminCommand({
 
         const name = userData?.name || event?.senderName || "Unknown";
 
+        let groupName = "Unknown Group";
+
+        try {
+            const threadInfo = await api.getThreadInfo(threadID);
+            groupName =
+                threadInfo?.threadName ||
+                threadInfo?.name ||
+                "Unknown Group";
+        }
+        catch (err) {
+            console.error("[COMMAND LOGGER] Failed to get group name:", err);
+        }
+
         const input =
             typeof event?.body === "string"
                 ? event.body
@@ -46,7 +59,8 @@ async function logAdminCommand({
             "",
             `\u{1F4AC} Command: ${input}`,
             "",
-            `\u{1F4E6} Group UID: ${threadID}`,
+            `\u{1F4E6} Group: ${groupName}`,
+            `\u{1F194} Group UID: ${threadID}`,
             "",
             `\u{1F550} Time: ${time}`,
             "",
