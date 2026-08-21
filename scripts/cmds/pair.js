@@ -127,13 +127,13 @@ module.exports = {
       if (
         myGender === "M" ||
         myGender === "MALE" ||
-        myGender === "1"
+        myGender === "2"
       ) {
         myGender = "MALE";
       } else if (
         myGender === "F" ||
         myGender === "FEMALE" ||
-        myGender === "2"
+        myGender === "1"
       ) {
         myGender = "FEMALE";
       }
@@ -166,13 +166,13 @@ module.exports = {
         if (
           gender === "M" ||
           gender === "MALE" ||
-          gender === "1"
+          gender === "2"
         ) {
           gender = "MALE";
         } else if (
           gender === "F" ||
           gender === "FEMALE" ||
-          gender === "2"
+          gender === "1"
         ) {
           gender = "FEMALE";
         }

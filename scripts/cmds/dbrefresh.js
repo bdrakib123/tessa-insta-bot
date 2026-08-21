@@ -148,8 +148,8 @@ module.exports = {
 				`🧹 FAST REFRESH COMPLETE\n\n` +
 				`🆔 Thread ID: ${targetThreadID}\n` +
 				`📌 Group Name: ${threadInfo.threadName || "No Name"}\n` +
-				`👥 Total Members Refreshed: ${threadInfo.participantIDs.length}\n` +
-				`🛡 Admin Count: ${threadInfo.adminIDs.length}\n\n` +
+				`👥 Total Members Refreshed: ${(threadInfo.participantIDs || []).length}\n` +
+				`🛡 Admin Count: ${(threadInfo.adminIDs || []).length}\n\n` +
 				`✅ Refresh all user this group!`
 			);
 
