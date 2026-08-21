@@ -248,8 +248,8 @@ module.exports = {
           url: "https://drive.google.com/uc?export=download&id=1v3ix13pgp9Lkbl7MaF968SNPTOlkf_Y_",
           type: "circle",
           pos: [
-            { x: 955, y: 185, size: 200 },
-            { x: 115, y: 185, size: 200 }
+            { x: 115, y: 185, size: 200 },
+            { x: 955, y: 185, size: 200 }
           ]
         },
         {
