@@ -77,7 +77,7 @@ module.exports = {
   // =========================================================
   // REPLY HANDLER
   // =========================================================
-  onReply: async function ({ Reply, event, api }) {
+  onReply: async function ({ Reply, event, api, message }) {
     if (Reply.author !== event.senderID) return;
 
     clearTimeout(Reply.unsendTimeout);
@@ -237,7 +237,7 @@ module.exports = {
       event.messageID
     );
 
-    api.unsendMessage(Reply.messageID);
+    await message.unsend(Reply.messageID, event.threadID);
   },
 
   // =========================================================

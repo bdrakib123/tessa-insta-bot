@@ -443,6 +443,11 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             const banReason = "Bad word / 18+ content";
             const logThreadID = "1531461634821854";
 
+            const detectedWords =
+                typeof isAdultText.getDetectedWords === "function"
+                    ? isAdultText.getDetectedWords(body)
+                    : [];
+
             try {
                 // Role 1, 2 and 4 are protected from automatic ban.
                 // They are still logged to the moderation group.
@@ -476,6 +481,32 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 const userName =
                     userData?.name ||
                     await usersData.getName(senderID).catch(() => "Unknown");
+
+                // Get group name for moderation log
+                let groupName = "Unknown Group";
+
+                if (isGroup) {
+                    groupName =
+                        threadData?.name ||
+                        threadData?.threadName ||
+                        "Unknown Group";
+
+                    if (groupName === "Unknown Group") {
+                        try {
+                            const groupInfo = await api.getThreadInfo(threadID);
+                            groupName =
+                                groupInfo?.threadName ||
+                                groupInfo?.name ||
+                                "Unknown Group";
+                        }
+                        catch (err) {
+                            console.error(
+                                "[BAD-WORD] Failed to get group name:",
+                                err
+                            );
+                        }
+                    }
+                }
 
                 // Check whether the BOT itself is a group admin
                 let botIsGroupAdmin = false;
@@ -520,12 +551,17 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     "🚫 USER BAN FROM BAD WORD\n" +
                     "UID: " + senderID + "\n" +
                     "NAME: " + userName + "\n" +
+                    "GROUP: " + groupName + "\n" +
                     "TID: " + threadID + "\n" +
                     "REASON: " + banReason + "\n" +
                     "BOT GROUP ADMIN: " +
                     (botIsGroupAdmin ? "YES" : "NO") +
                     "\nROLE: " + senderRole +
-                    "\nBAN: " + (protectedRole ? "SKIPPED (PROTECTED ROLE)" : "YES"),
+                    "\nBAN: " + (protectedRole ? "SKIPPED (PROTECTED ROLE)" : "YES") +
+                    "\n🚨 DETECTED: " +
+                    (detectedWords.length ? detectedWords.join(", ") : "Unknown") +
+                    "\n💬 MESSAGE: " +
+                    String(body || "").replace(/\\n/g, " "),
                     logThreadID
                 );
             }

@@ -204,15 +204,17 @@ function normalizeText(text = "") {
     .replace(/[\u200B-\u200D\uFEFF]/g, " ");
 }
 
-function isAdultText(text = "") {
+function getDetectedWords(text = "") {
   const normalizedText = normalizeText(text);
 
-  if (!normalizedText.trim()) return false;
+  if (!normalizedText.trim())
+    return [];
 
-  return blockedWords.some(word => {
+  return blockedWords.filter(word => {
     const normalizedWord = normalizeText(word).trim();
 
-    if (!normalizedWord) return false;
+    if (!normalizedWord)
+      return false;
 
     const escapedWord = normalizedWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -222,5 +224,11 @@ function isAdultText(text = "") {
     ).test(normalizedText);
   });
 }
+
+function isAdultText(text = "") {
+  return getDetectedWords(text).length > 0;
+}
+
+isAdultText.getDetectedWords = getDetectedWords;
 
 module.exports = isAdultText;

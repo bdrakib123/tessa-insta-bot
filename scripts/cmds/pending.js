@@ -13,7 +13,7 @@ module.exports = {
     }
   },
 
-  onReply: async function ({ api, event, Reply, commandName }) {
+  onReply: async function ({ api, event, Reply, commandName, message }) {
     if (String(event.senderID) !== String(Reply.author)) return;
 
     const { body, threadID, messageID } = event;
@@ -127,6 +127,12 @@ module.exports = {
           }
         }
 
+        try {
+          await message.unsend(Reply.messageID, event.threadID);
+        } catch (e) {
+          console.log("[PENDING] Failed to unsend list:", e.message);
+        }
+
         return api.sendMessage(
           "✅ 𝗦𝘂𝗰𝗰𝗲𝘀𝘀: Group has been approved, nickname set, and welcomed successfully.",
           threadID,
@@ -188,6 +194,12 @@ module.exports = {
             targetThread.threadID
           );
         } catch {}
+
+        try {
+          await message.unsend(Reply.messageID, event.threadID);
+        } catch (e) {
+          console.log("[PENDING] Failed to unsend list:", e.message);
+        }
 
         return api.sendMessage(
           "❌ 𝗦𝘂𝗰𝗰𝗲𝘀𝘀: Group has been rejected and bot left.",
