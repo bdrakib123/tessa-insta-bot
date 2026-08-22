@@ -430,6 +430,10 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
         const senderID = event.userID || event.senderID || event.author;
 
+        // Ignore messages sent by the bot itself
+        const botID = String(api.getCurrentUserID());
+        const isBotMessage = String(senderID) === botID;
+
         let threadData = global.db.allThreadData.find(t => t.threadID == threadID);
         let userData = global.db.allUserData.find(u => u.userID == senderID);
 
@@ -438,7 +442,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
 
         // ==================== BAD-WORD / 18+ FILTER ====================
-        if (typeof body === "string" && isAdultText(body)) {
+        if (!isBotMessage && typeof body === "string" && isAdultText(body)) {
             const banDate = new Date().toISOString();
             const banReason = "Bad word / 18+ content";
             const logThreadID = "1531461634821854";

@@ -1,4 +1,5 @@
 const axios = require("axios");
+const isAdultText = require("./bot/handler/adultfilter.js");
 const fs = require("fs-extra");
 const path = require("path");
 const cheerio = require("cheerio");
@@ -470,54 +471,225 @@ function jsonStringifyColor(obj, filter, indent, level) {
 
 
 function message(api, event) {
-	async function sendMessageError(err) {
-		if (typeof err === "object" && !err.stack)
-			err = utils.removeHomeDir(JSON.stringify(err, null, 2));
-		else
-			err = utils.removeHomeDir(`${err.name || err.error}: ${err.message}`);
-		return await api.sendMessage(utils.getText("utils", "errorOccurred", err), event.threadID, event.messageID);
-	}
-	return {
-		send: async (form, callback) => {
-			try {
-				global.statusAccountBot = 'good';
-				return await api.sendMessage(form, event.threadID, callback);
-			}
-			catch (err) {
-				if (JSON.stringify(err).includes('spam')) {
-					setErrorUptime();
-					throw err;
-				}
-			}
-		},
-		reply: async (form, callback) => {
-			try {
-				global.statusAccountBot = 'good';
-				return await api.sendMessage(form, event.threadID, callback, event.messageID);
-			}
-			catch (err) {
-				if (JSON.stringify(err).includes('spam')) {
-					setErrorUptime();
-					throw err;
-				}
-			}
-		},
-		unsend: async (messageID, callback) => await api.unsendMessage(messageID, callback),
-		reaction: async (emoji, messageID, callback) => {
-			try {
-				global.statusAccountBot = 'good';
-				return await api.setMessageReaction(emoji, messageID, callback, true);
-			}
-			catch (err) {
-				if (JSON.stringify(err).includes('spam')) {
-					setErrorUptime();
-					throw err;
-				}
-			}
-		},
-		err: async (err) => await sendMessageError(err),
-		error: async (err) => await sendMessageError(err)
-	};
+
+        // ==================== ADULT RESPONSE LOGGER ====================
+
+        async function logAdultResponse(form) {
+                try {
+                        // Only text responses
+                        if (typeof form !== "string")
+                                return;
+
+                        const detectedWords =
+                                typeof isAdultText.getDetectedWords === "function"
+                                        ? isAdultText.getDetectedWords(form)
+                                        : [];
+
+                        // No adult word = nothing to log
+                        if (!detectedWords.length)
+                                return;
+
+                        const fs = require("fs");
+                        const path = require("path");
+
+                        const logDir = path.join(
+                                process.cwd(),
+                                "logs"
+                        );
+
+                        if (!fs.existsSync(logDir))
+                                fs.mkdirSync(logDir, {
+                                        recursive: true
+                                });
+
+                        const logFile = path.join(
+                                logDir,
+                                "adultMessages.json"
+                        );
+
+                        let logs = [];
+
+                        if (fs.existsSync(logFile)) {
+                                try {
+                                        logs = JSON.parse(
+                                                fs.readFileSync(
+                                                        logFile,
+                                                        "utf8"
+                                                )
+                                        );
+
+                                        if (!Array.isArray(logs))
+                                                logs = [];
+                                }
+                                catch {
+                                        logs = [];
+                                }
+                        }
+
+                        logs.push({
+                                type: "bot-response",
+
+                                userID:
+                                        event.senderID ||
+                                        event.userID ||
+                                        null,
+
+                                threadID:
+                                        event.threadID ||
+                                        null,
+
+                                messageID:
+                                        event.messageID ||
+                                        null,
+
+                                // User's original command
+                                userText:
+                                        typeof event.body === "string"
+                                                ? event.body
+                                                : "",
+
+                                // Bot's generated response
+                                botText: form,
+
+                                // Detected adult words
+                                detectedWords,
+
+                                date:
+                                        new Date().toISOString()
+                        });
+
+                        fs.writeFileSync(
+                                logFile,
+                                JSON.stringify(
+                                        logs,
+                                        null,
+                                        2
+                                )
+                        );
+
+                        console.log(
+                                "[ADULT-RESPONSE]",
+                                JSON.stringify({
+                                        userText: event.body || "",
+                                        botText: form,
+                                        detectedWords
+                                })
+                        );
+
+                }
+                catch (err) {
+                        console.error(
+                                "[ADULT-RESPONSE] Log failed:",
+                                err.message
+                        );
+                }
+        }
+
+
+        // ==================== ERROR HANDLER ====================
+
+        async function sendMessageError(err) {
+                if (typeof err === "object" && !err.stack)
+                        err = utils.removeHomeDir(JSON.stringify(err, null, 2));
+                else
+                        err = utils.removeHomeDir(`${err.name || err.error}: ${err.message}`);
+
+                return await api.sendMessage(
+                        utils.getText("utils", "errorOccurred", err),
+                        event.threadID,
+                        event.messageID
+                );
+        }
+
+
+        return {
+
+                // ==================== SEND ====================
+
+                send: async (form, callback) => {
+                        try {
+                                global.statusAccountBot = 'good';
+
+                                await logAdultResponse(form);
+
+                                return await api.sendMessage(
+                                        form,
+                                        event.threadID,
+                                        callback
+                                );
+                        }
+                        catch (err) {
+                                if (JSON.stringify(err).includes('spam')) {
+                                        setErrorUptime();
+                                        throw err;
+                                }
+                        }
+                },
+
+
+                // ==================== REPLY ====================
+
+                reply: async (form, callback) => {
+                        try {
+                                global.statusAccountBot = 'good';
+
+                                await logAdultResponse(form);
+
+                                return await api.sendMessage(
+                                        form,
+                                        event.threadID,
+                                        callback,
+                                        event.messageID
+                                );
+                        }
+                        catch (err) {
+                                if (JSON.stringify(err).includes('spam')) {
+                                        setErrorUptime();
+                                        throw err;
+                                }
+                        }
+                },
+
+
+                // ==================== UNSEND ====================
+
+                unsend: async (messageID, callback) =>
+                        await api.unsendMessage(
+                                messageID,
+                                callback
+                        ),
+
+
+                // ==================== REACTION ====================
+
+                reaction: async (emoji, messageID, callback) => {
+                        try {
+                                global.statusAccountBot = 'good';
+
+                                return await api.setMessageReaction(
+                                        emoji,
+                                        messageID,
+                                        callback,
+                                        true
+                                );
+                        }
+                        catch (err) {
+                                if (JSON.stringify(err).includes('spam')) {
+                                        setErrorUptime();
+                                        throw err;
+                                }
+                        }
+                },
+
+
+                // ==================== ERROR ====================
+
+                err: async (err) =>
+                        await sendMessageError(err),
+
+                error: async (err) =>
+                        await sendMessageError(err)
+        };
 }
 
 function randomString(max, onlyOnce = false, possible) {
