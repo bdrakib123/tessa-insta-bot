@@ -1,5 +1,6 @@
 const createFuncMessage = global.utils.message;
 const handlerCheckDB = require("./handlerCheckData.js");
+const adultOutgoing = require("./adultOutgoing.js");
 
 module.exports = (
 	api,
@@ -30,6 +31,10 @@ module.exports = (
 	);
 
 	return async function (event) {
+
+                // Give outgoing filter the current user's event
+                adultOutgoing.install(api);
+                adultOutgoing.setEvent(event);
 
 		// Anti Inbox
 		if (
