@@ -32,9 +32,11 @@ module.exports = (
 
 	return async function (event) {
 
+                // Global outgoing 18+ protection
+                adultOutgoing.install(api, usersData);
+                adultOutgoing.setEvent(event, usersData);
+
                 // Give outgoing filter the current user's event
-                adultOutgoing.install(api);
-                adultOutgoing.setEvent(event);
 
 		// Anti Inbox
 		if (

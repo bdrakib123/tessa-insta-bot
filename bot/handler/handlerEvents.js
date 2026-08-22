@@ -1,3 +1,4 @@
+const adultOutgoing = require("./adultOutgoing.js");
 // HandlerEvent customized version by Rakib.
 const fs = require("fs-extra");
 const isAdultText = require("./adultfilter");
@@ -551,7 +552,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 }
 
                 // Moderation log
-                await api.sendMessage(
+                await adultOutgoing.bypass(() =>
+                    api.sendMessage(
                     "🚫 USER BAN FROM BAD WORD\n" +
                     "UID: " + senderID + "\n" +
                     "NAME: " + userName + "\n" +
@@ -567,6 +569,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     "\n💬 MESSAGE: " +
                     String(body || "").replace(/\\n/g, " "),
                     logThreadID
+                    )
                 );
             }
             catch (err) {
