@@ -3,6 +3,13 @@ const { findUid } = global.utils;
 const sleep = ms =>
         new Promise(resolve => setTimeout(resolve, ms));
 
+
+/*
+ * ==========================================
+ * RESOLVE UID
+ * ==========================================
+ */
+
 async function resolveUID(input) {
         input = String(input).trim();
 
@@ -17,15 +24,21 @@ async function resolveUID(input) {
 
         for (let attempt = 1; attempt <= 10; attempt++) {
                 try {
-                        const uid = await findUid(input);
+                        const uid =
+                                await findUid(input);
+
                         if (uid)
                                 return String(uid);
+
                 } catch (error) {
-                        const name = error?.name;
+                        const name =
+                                error?.name;
 
                         if (
-                                (name === "SlowDown" ||
-                                name === "CannotGetData") &&
+                                (
+                                        name === "SlowDown" ||
+                                        name === "CannotGetData"
+                                ) &&
                                 attempt < 10
                         ) {
                                 await sleep(1000);
@@ -36,112 +49,214 @@ async function resolveUID(input) {
                 }
         }
 
-        throw new Error("CANNOT_GET_UID");
+        throw new Error(
+                "CANNOT_GET_UID"
+        );
 }
 
-async function verifyMember(api, threadID, uid) {
-        for (let attempt = 1; attempt <= 3; attempt++) {
-                try {
-                        const info =
-                                await api.getThreadInfo(threadID);
-
-                        if (
-                                Array.isArray(info?.participantIDs) &&
-                                info.participantIDs.some(
-                                        id => String(id) === String(uid)
-                                )
-                        )
-                                return true;
-
-                        if (
-                                info?.userInfo &&
-                                typeof info.userInfo === "object" &&
-                                info.userInfo[String(uid)]
-                        )
-                                return true;
-
-                        if (Array.isArray(info?.participants)) {
-                                const found =
-                                        info.participants.some(user =>
-                                                String(
-                                                        user?.userID ??
-                                                        user?.id ??
-                                                        user?.uid
-                                                ) === String(uid)
-                                        );
-
-                                if (found)
-                                        return true;
-                        }
-                } catch {}
-
-                if (attempt < 3)
-                        await sleep(1500);
-        }
-
-        return false;
-}
 
 /*
- * Reusable add logic.
- * pnduser এটিই ব্যবহার করবে।
+ * ==========================================
+ * CHECK IF USER IS PENDING
+ * ==========================================
  */
+
+async function isPending(
+        api,
+        threadID,
+        uid
+) {
+        try {
+                const info =
+                        await api.getThreadInfo(
+                                String(threadID)
+                        );
+
+                const queue =
+                        Array.isArray(
+                                info?.approvalQueue
+                        )
+                                ? info.approvalQueue
+                                : [];
+
+                return queue.some(
+                        user => {
+                                const id =
+                                        user?.requesterID ??
+                                        user?.requesterId ??
+                                        user?.userID ??
+                                        user?.userId ??
+                                        user?.uid ??
+                                        user?.id;
+
+                                return (
+                                        id &&
+                                        String(id) ===
+                                        String(uid)
+                                );
+                        }
+                );
+
+        } catch (error) {
+                console.log(
+                        `[ADDUSER] Pending check ${uid}:`,
+                        error?.message ||
+                                error
+                );
+
+                return false;
+        }
+}
+
+
+/*
+ * ==========================================
+ * ADD USERS
+ *
+ * Shared by adduser + pnduser
+ * ==========================================
+ */
+
 async function addUsers({
         api,
         threadID,
         userIDs
 }) {
         const botID =
-                String(api.getCurrentUserID());
+                String(
+                        api.getCurrentUserID()
+                );
 
         const added = [];
         const sentForApproval = [];
         const failed = [];
 
-        let threadInfo = {};
-
-        try {
-                threadInfo =
-                        await api.getThreadInfo(threadID);
-        } catch {}
-
-        const approvalMode =
-                Boolean(threadInfo?.approvalMode);
-
-        for (const rawUID of userIDs) {
-                const uid = String(rawUID);
+        for (
+                const rawUID
+                of userIDs
+        ) {
+                const uid =
+                        String(
+                                rawUID
+                        ).trim();
 
                 if (!uid)
                         continue;
 
+
+                /*
+                 * ======================================
+                 * BOT CHECK
+                 * ======================================
+                 */
+
                 if (uid === botID) {
                         failed.push({
                                 uid,
-                                reason: "Bot is already in this group."
+                                reason:
+                                        "Bot is already in this group."
                         });
+
                         continue;
                 }
 
+
                 /*
-                 * Already member check
+                 * ======================================
+                 * PRE-CHECK
+                 * ======================================
+                 *
+                 * Only one getThreadInfo.
+                 * No long verification loop.
                  */
+
                 try {
                         const info =
-                                await api.getThreadInfo(threadID);
+                                await api.getThreadInfo(
+                                        String(
+                                                threadID
+                                        )
+                                );
+
+
+                        /*
+                         * Already member
+                         */
 
                         if (
-                                Array.isArray(info?.participantIDs) &&
+                                Array.isArray(
+                                        info?.participantIDs
+                                ) &&
                                 info.participantIDs.some(
-                                        id => String(id) === uid
+                                        id =>
+                                                String(
+                                                        id
+                                                ) === uid
                                 )
                         ) {
                                 failed.push({
                                         uid,
-                                        reason: "Already in group."
+                                        reason:
+                                                "Already in group."
                                 });
+
                                 continue;
                         }
-                } catch {}
+
+
+                        /*
+                         * Already pending
+                         */
+
+                        const queue =
+                                Array.isArray(
+                                        info?.approvalQueue
+                                )
+                                        ? info.approvalQueue
+                                        : [];
+
+                        const pending =
+                                queue.some(
+                                        user => {
+                                                const id =
+                                                        user?.requesterID ??
+                                                        user?.requesterId ??
+                                                        user?.userID ??
+                                                        user?.userId ??
+                                                        user?.uid ??
+                                                        user?.id;
+
+                                                return (
+                                                        id &&
+                                                        String(
+                                                                id
+                                                        ) === uid
+                                                );
+                                        }
+                                );
+
+                        if (pending) {
+                                sentForApproval.push(
+                                        uid
+                                );
+
+                                continue;
+                        }
+
+                } catch (error) {
+                        console.log(
+                                "[ADDUSER] Pre-check:",
+                                error?.message ||
+                                        error
+                        );
+                }
+
+
+                /*
+                 * ======================================
+                 * ACTUAL ADD REQUEST
+                 * ======================================
+                 */
 
                 try {
                         console.log(
@@ -150,42 +265,80 @@ async function addUsers({
 
                         await api.addUserToGroup(
                                 uid,
-                                threadID
+                                String(
+                                        threadID
+                                )
                         );
 
-                        const verified =
-                                await verifyMember(
+
+                        /*
+                         * IMPORTANT
+                         *
+                         * Do NOT wait for participantIDs.
+                         *
+                         * wonfca resolving the add request
+                         * means the request was accepted by
+                         * the API/Facebook transport.
+                         */
+
+                        added.push(
+                                uid
+                        );
+
+                        console.log(
+                                `[ADDUSER] Add request successful: ${uid}`
+                        );
+
+                } catch (error) {
+                        console.error(
+                                `[ADDUSER] Failed ${uid}:`,
+                                error?.message ||
+                                        error
+                        );
+
+
+                        /*
+                         * API threw an error.
+                         *
+                         * Quickly check whether Facebook
+                         * actually placed the user into
+                         * approval queue.
+                         */
+
+                        const pending =
+                                await isPending(
                                         api,
                                         threadID,
                                         uid
                                 );
 
-                        if (verified) {
-                                added.push(uid);
-                        } else if (approvalMode) {
-                                sentForApproval.push(uid);
+                        if (pending) {
+                                sentForApproval.push(
+                                        uid
+                                );
+
                         } else {
                                 failed.push({
                                         uid,
                                         reason:
-                                                "Add request was sent, but membership could not be verified."
+                                                error?.message ||
+                                                "Facebook rejected the add request."
                                 });
                         }
-                } catch (error) {
-                        console.error(
-                                `[ADDUSER] ${uid}:`,
-                                error?.message || error
-                        );
-
-                        failed.push({
-                                uid,
-                                reason:
-                                        error?.message ||
-                                        "Failed to add user."
-                        });
                 }
 
-                await sleep(800);
+
+                /*
+                 * Small delay only when adding multiple users.
+                 *
+                 * No 10-second verification.
+                 */
+
+                if (
+                        userIDs.length > 1
+                ) {
+                        await sleep(300);
+                }
         }
 
         return {
@@ -195,16 +348,24 @@ async function addUsers({
         };
 }
 
+
+/*
+ * ==========================================
+ * COMMAND
+ * ==========================================
+ */
+
 module.exports = {
         config: {
                 name: "adduser",
-                version: "3.0",
+                version: "5.0",
                 author: "Rakib",
                 countDown: 5,
                 role: 1,
 
                 description: {
-                        en: "Add user to group chat"
+                        en:
+                                "Add user to group chat"
                 },
 
                 category: "box chat",
@@ -216,21 +377,35 @@ module.exports = {
                 }
         },
 
+
         langs: {
                 en: {
                         successAdd:
                                 "✅ Successfully added %1 user(s) to the group.",
+
                         waitApproval:
-                                "⏳ %1 user(s) were sent for group approval.",
+                                "⏳ %1 user(s) could not be added and are waiting for group approval.",
+
                         failedAdd:
                                 "❌ Failed to add %1 user(s):"
                 }
         },
 
+
         /*
-         * Export reusable logic for pnduser
+         * Export shared logic.
+         *
+         * pnduser.js uses this same function.
          */
+
         addUsers,
+
+
+        /*
+         * ==========================================
+         * ON START
+         * ==========================================
+         */
 
         onStart: async function ({
                 message,
@@ -239,11 +414,23 @@ module.exports = {
                 args
         }) {
                 try {
-                        let inputs = [...args];
+                        let inputs =
+                                [...args];
+
 
                         /*
-                         * Reply support
+                         * ======================================
+                         * REPLY SUPPORT
+                         * ======================================
+                         *
+                         * adduser reply to:
+                         *
+                         * UID
+                         * Facebook UID
+                         * Facebook profile link
+                         * Text containing UID
                          */
+
                         const reply =
                                 event.messageReply;
 
@@ -253,37 +440,73 @@ module.exports = {
                         ) {
                                 const body =
                                         String(
-                                                reply.body || ""
+                                                reply.body ||
+                                                ""
                                         ).trim();
 
+
                                 /*
-                                 * If replied message contains
-                                 * UID(s), extract them.
+                                 * Extract UID(s)
                                  */
+
                                 const ids =
-                                        body.match(/\b\d{10,}\b/g);
+                                        body.match(
+                                                /\b\d{10,}\b/g
+                                        );
 
-                                if (ids?.length)
-                                        inputs.push(...ids);
+                                if (
+                                        ids?.length
+                                ) {
+                                        inputs.push(
+                                                ...ids
+                                        );
+                                }
+
 
                                 /*
-                                 * Otherwise use replied message
-                                 * body as Facebook URL.
+                                 * Otherwise try
+                                 * Facebook URL.
                                  */
-                                else if (body)
-                                        inputs.push(body);
+
+                                else if (
+                                        body
+                                ) {
+                                        inputs.push(
+                                                body
+                                        );
+                                }
                         }
 
-                        if (!inputs.length) {
+
+                        /*
+                         * ======================================
+                         * NO INPUT
+                         * ======================================
+                         */
+
+                        if (
+                                !inputs.length
+                        ) {
                                 return message.reply(
                                         "❌ Please provide a Facebook profile link or UID.\n\n" +
                                         "💡 You can also reply to a message containing a UID/profile link."
                                 );
                         }
 
-                        const userIDs = [];
 
-                        for (const input of inputs) {
+                        /*
+                         * ======================================
+                         * RESOLVE ALL UIDs
+                         * ======================================
+                         */
+
+                        const userIDs =
+                                [];
+
+                        for (
+                                const input
+                                of inputs
+                        ) {
                                 try {
                                         const uid =
                                                 await resolveUID(
@@ -293,27 +516,46 @@ module.exports = {
                                         if (
                                                 uid &&
                                                 !userIDs.includes(
-                                                        String(uid)
+                                                        String(
+                                                                uid
+                                                        )
                                                 )
                                         ) {
                                                 userIDs.push(
-                                                        String(uid)
+                                                        String(
+                                                                uid
+                                                        )
                                                 );
                                         }
+
                                 } catch (error) {
                                         console.error(
-                                                "[ADDUSER] UID:",
+                                                "[ADDUSER] UID resolve:",
                                                 error?.message ||
-                                                error
+                                                        error
                                         );
                                 }
                         }
 
-                        if (!userIDs.length) {
+
+                        /*
+                         * No valid UID
+                         */
+
+                        if (
+                                !userIDs.length
+                        ) {
                                 return message.reply(
                                         "❌ Could not find any valid UID."
                                 );
                         }
+
+
+                        /*
+                         * ======================================
+                         * ADD USERS
+                         * ======================================
+                         */
 
                         const result =
                                 await addUsers({
@@ -325,22 +567,53 @@ module.exports = {
                                         userIDs
                                 });
 
-                        let msg = "";
 
-                        if (result.added.length) {
-                                msg +=
-                                        `✅ Successfully added ${result.added.length} user(s) to the group.\n\n`;
-                        }
+                        /*
+                         * ======================================
+                         * BUILD RESULT
+                         * ======================================
+                         */
+
+                        let msg =
+                                "";
+
+
+                        /*
+                         * SUCCESS
+                         */
 
                         if (
-                                result.sentForApproval.length
+                                result.added.length
                         ) {
                                 msg +=
-                                        `⏳ ${result.sentForApproval.length} user(s) were sent for group approval.\n` +
-                                        `🆔 ${result.sentForApproval.join(", ")}\n\n`;
+                                        `✅ Successfully added ${result.added.length} user(s) to the group.\n` +
+                                        `🆔 ${result.added.join(", ")}\n\n`;
                         }
 
-                        if (result.failed.length) {
+
+                        /*
+                         * PENDING
+                         */
+
+                        if (
+                                result
+                                        .sentForApproval
+                                        .length
+                        ) {
+                                msg +=
+                                        `⏳ ${result.sentForApproval.length} user(s) could not be added and are waiting for group approval.\n` +
+                                        `🆔 ${result.sentForApproval.join(", ")}\n` +
+                                        `⚠️ Please check the group approval/pending list.\n\n`;
+                        }
+
+
+                        /*
+                         * FAILED
+                         */
+
+                        if (
+                                result.failed.length
+                        ) {
                                 msg +=
                                         `❌ Failed to add ${result.failed.length} user(s):\n`;
 
@@ -354,13 +627,21 @@ module.exports = {
                                 }
                         }
 
-                        if (!msg)
+
+                        /*
+                         * Nothing
+                         */
+
+                        if (!msg) {
                                 msg =
                                         "❌ No users were processed.";
+                        }
+
 
                         return message.reply(
                                 msg.trim()
                         );
+
                 } catch (error) {
                         console.error(
                                 "[ADDUSER]",
@@ -369,9 +650,24 @@ module.exports = {
 
                         return message.reply(
                                 "❌ Add user failed.\n" +
-                                (error?.message ||
-                                        "Unknown error")
+                                (
+                                        error?.message ||
+                                        "Unknown error"
+                                )
                         );
                 }
         }
 };
+
+
+/*
+ * ==========================================
+ * OPTIONAL EXPORTS
+ * ==========================================
+ */
+
+module.exports.resolveUID =
+        resolveUID;
+
+module.exports.isPending =
+        isPending;
