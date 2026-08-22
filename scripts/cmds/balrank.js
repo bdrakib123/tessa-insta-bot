@@ -4,14 +4,16 @@ module.exports = {
   config: {
     name: "balrank",
     aliases: ["rankbal", "wealthrank"],
-    version: "1.0",
+    version: "1.1",
     author: "Rakib",
     countDown: 5,
     role: 0,
+
     description: {
       en: "View balance rank or user wealth profile",
       bn: "র‍্যাংক অথবা ইউজারের সম্পদের তথ্য দেখুন"
     },
+
     category: "economy"
   },
 
@@ -21,6 +23,7 @@ module.exports = {
       invalidRank: "Please enter a valid rank number.",
       notFound: "User not found."
     },
+
     bn: {
       noData: "কোনো ইউজারের ডাটা পাওয়া যায়নি।",
       invalidRank: "সঠিক র‍্যাংক নাম্বার দিন।",
@@ -38,21 +41,37 @@ module.exports = {
     getLang
   }) {
 
+    /* =========================
+       GET ALL USERS
+    ========================= */
+
     let allUsers;
 
-    if (typeof usersData.getAll === "function")
+    if (typeof usersData.getAll === "function") {
       allUsers = await usersData.getAll();
-    else if (global.db?.allUserData)
-      allUsers = global.db.allUserData;
-    else
-      return message.reply(getLang("noData"));
+    }
 
-    if (!allUsers || !allUsers.length)
+    else if (global.db?.allUserData) {
+      allUsers = global.db.allUserData;
+    }
+
+    else {
       return message.reply(getLang("noData"));
+    }
+
+    if (!allUsers || !allUsers.length) {
+      return message.reply(getLang("noData"));
+    }
+
+
+    /* =========================
+       BUILD LEADERBOARD
+    ========================= */
 
     const leaderboard = [];
 
     for (const user of allUsers) {
+
       let wallet = 0n;
       let bank = 0n;
 
@@ -64,117 +83,263 @@ module.exports = {
         bank = BigInt(user.data?.bank || 0);
       } catch {}
 
+      const uid = String(
+        user.userID ||
+        user.id ||
+        ""
+      );
+
+      if (!uid) continue;
+
       leaderboard.push({
-        uid: String(user.userID || user.id),
-        name: user.name || user.data?.name || "Unknown User",
+        uid,
+
+        name:
+          user.name ||
+          user.data?.name ||
+          "Unknown User",
+
         wallet,
         bank,
+
         total: wallet + bank
       });
     }
 
-    leaderboard.sort((a, b) =>
-      a.total > b.total ? -1 : a.total < b.total ? 1 : 0
-    );
+
+    /* =========================
+       SORT BY TOTAL WEALTH
+    ========================= */
+
+    leaderboard.sort((a, b) => {
+      if (a.total > b.total) return -1;
+      if (a.total < b.total) return 1;
+      return 0;
+    });
+
+
+    /* =========================
+       FIND TARGET
+    ========================= */
 
     let target;
     let rankPosition;
 
-    // .balrank 5
-    if (args[0] && !isNaN(args[0])) {
-      const rank = parseInt(args[0]);
+    /*
+     * .balrank 5
+     * .balrank 176728268227772
+     */
 
-      if (rank < 1)
-        return message.reply(getLang("invalidRank"));
+    if (args[0]) {
 
-      target = leaderboard[rank - 1];
+      const input = String(args[0]).trim();
 
-      if (!target)
-        return message.reply(getLang("notFound"));
-
-      rankPosition = rank;
-    }
-
-    // Reply User
-    else if (event.messageReply) {
-      const uid = String(event.messageReply.senderID);
+      /*
+       * IMPORTANT:
+       * First search as UID.
+       */
 
       target = leaderboard.find(
-        u => String(u.uid) === uid
+        user => String(user.uid) === input
       );
 
-      if (!target)
-        return message.reply(getLang("notFound"));
+      /*
+       * If UID found
+       */
+
+      if (target) {
+
+        rankPosition =
+          leaderboard.findIndex(
+            user =>
+              String(user.uid) === input
+          ) + 1;
+      }
+
+      /*
+       * UID not found,
+       * then treat input as rank.
+       */
+
+      else {
+
+        if (!/^\d+$/.test(input)) {
+          return message.reply(
+            getLang("invalidRank")
+          );
+        }
+
+        const rank = Number(input);
+
+        if (!Number.isSafeInteger(rank) || rank < 1) {
+          return message.reply(
+            getLang("invalidRank")
+          );
+        }
+
+        target = leaderboard[rank - 1];
+
+        if (!target) {
+          return message.reply(
+            getLang("notFound")
+          );
+        }
+
+        rankPosition = rank;
+      }
+    }
+
+
+    /* =========================
+       REPLY USER
+    ========================= */
+
+    else if (event.messageReply) {
+
+      const uid = String(
+        event.messageReply.senderID
+      );
+
+      target = leaderboard.find(
+        user =>
+          String(user.uid) === uid
+      );
+
+      if (!target) {
+        return message.reply(
+          getLang("notFound")
+        );
+      }
 
       rankPosition =
         leaderboard.findIndex(
-          u => String(u.uid) === uid
+          user =>
+            String(user.uid) === uid
         ) + 1;
     }
 
-    // Mention User
+
+    /* =========================
+       MENTION USER
+    ========================= */
+
     else if (
       event.mentions &&
       Object.keys(event.mentions).length
     ) {
-      const uid = Object.keys(event.mentions)[0];
+
+      const uid =
+        Object.keys(event.mentions)[0];
 
       target = leaderboard.find(
-        u => String(u.uid) === String(uid)
+        user =>
+          String(user.uid) === String(uid)
       );
 
-      if (!target)
-        return message.reply(getLang("notFound"));
+      if (!target) {
+        return message.reply(
+          getLang("notFound")
+        );
+      }
 
       rankPosition =
         leaderboard.findIndex(
-          u => String(u.uid) === String(uid)
+          user =>
+            String(user.uid) === String(uid)
         ) + 1;
     }
 
-    // Self
+
+    /* =========================
+       SELF
+    ========================= */
+
     else {
-      const uid = String(event.senderID);
 
-      target = leaderboard.find(
-        u => String(u.uid) === uid
+      const uid = String(
+        event.senderID
       );
 
-      if (!target)
-        return message.reply(getLang("notFound"));
+      target = leaderboard.find(
+        user =>
+          String(user.uid) === uid
+      );
+
+      if (!target) {
+        return message.reply(
+          getLang("notFound")
+        );
+      }
 
       rankPosition =
         leaderboard.findIndex(
-          u => String(u.uid) === uid
+          user =>
+            String(user.uid) === uid
         ) + 1;
     }
 
-    /* GROUP COUNT */
+
+    /* =========================
+       GROUP COUNT
+    ========================= */
+
     let groupCount = 0;
 
     try {
-      const allThreads = await threadsData.getAll();
+
+      const allThreads =
+        await threadsData.getAll();
 
       for (const thread of allThreads) {
+
         const members =
           thread.members ||
           thread.participants ||
           thread.userInfo ||
           [];
 
-        if (JSON.stringify(members).includes(target.uid))
+        if (
+          JSON.stringify(members)
+            .includes(target.uid)
+        ) {
           groupCount++;
+        }
       }
-    } catch (e) {}
 
-    const totalUsers = leaderboard.length;
+    } catch (e) {
+      console.log(
+        "Group count error:",
+        e.message
+      );
+    }
 
-    const top3 = leaderboard
-      .slice(0, 3)
-      .map((user, index) =>
-        `${["🥇", "🥈", "🥉"][index]} ${user.name}`
-      )
-      .join("\n");
+
+    /* =========================
+       TOP 3
+    ========================= */
+
+    const totalUsers =
+      leaderboard.length;
+
+    const top3 =
+      leaderboard
+        .slice(0, 3)
+        .map((user, index) => {
+
+          const medals = [
+            "🥇",
+            "🥈",
+            "🥉"
+          ];
+
+          return `${medals[index]} ${user.name}`;
+        })
+        .join("\n");
+
+
+    /* =========================
+       FORMAT MESSAGE
+    ========================= */
 
     const msg = `
 ╭━━━━━━━━━━━━━━━━━━╮
@@ -210,6 +375,8 @@ ${top3}
 ━━━━━━━━━━━━━━━━━━
 `;
 
-    return message.reply(msg.trim());
+    return message.reply(
+      msg.trim()
+    );
   }
 };
