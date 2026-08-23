@@ -225,13 +225,13 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 					return _;
 				}, []);
 
-				const newMembers = userInfo.reduce(function (arr, user) {
+				const newMembers = (Array.isArray(userInfo) ? userInfo : []).reduce(function (arr, user) {
 					const userID = user.id;
 					arr.push({
 						userID,
 						name: user.name,
 						gender: normalizeThreadGender(user.gender),
-						nickname: threadInfo.nicknames[userID] || null,
+						nickname: (threadInfo.nicknames || {})[userID] || null,
 						inGroup: true,
 						count: 0,
 						permissionConfigDashboard: false
