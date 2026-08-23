@@ -1154,24 +1154,7 @@ async function startBot(loginWithEmail = false) {
 
 					// —————————————————— CALLBACK LISTEN —————————————————— //
 					async function callBackListen(error, event) {
-    // ===== TESSA EVENT TEST =====
-    try {
-        console.log(
-            "[TESSA EVENT TEST]",
-            error ? "ERROR" : "EVENT",
-            event?.type || "NO_TYPE",
-            event?.threadID || "NO_THREAD",
-            event?.senderID || "NO_SENDER",
-            "isGroup=" + String(event?.isGroup)
-        );
-    } catch (e) {
-        console.error("[TESSA EVENT TEST ERROR]", e?.message || e);
-    }
-
-
-
-
-						if (error) {
+    if (error) {
 							global.responseUptimeCurrent = responseUptimeError;
 							if (
 								error.error == "Not logged in" ||
