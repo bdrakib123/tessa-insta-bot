@@ -214,11 +214,14 @@ function filterKeysAppState(appState) {
 	return appState.filter(item => item && item.key && item.value && item.key !== "x-referer");
 }
 
+
 global.responseUptimeCurrent = responseUptimeSuccess;
 global.responseUptimeSuccess = responseUptimeSuccess;
 global.responseUptimeError = responseUptimeError;
 
 global.statusAccountBot = 'good';
+
+
 let changeFbStateByCode = false;
 let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
 let dashBoardIsRunning = false;
@@ -818,7 +821,6 @@ async function startBot(loginWithEmail = false) {
 					}
 
 					global.GoatBot.fcaApi = api;
-					global.GoatBot.botID = api.getCurrentUserID();
 					log.info("LOGIN FACEBOOK", getText('login', 'loginSuccess'));
 
 					// 📌 SAFE REFRESH COOKIE TIMER
@@ -1152,6 +1154,23 @@ async function startBot(loginWithEmail = false) {
 
 					// —————————————————— CALLBACK LISTEN —————————————————— //
 					async function callBackListen(error, event) {
+    // ===== TESSA EVENT TEST =====
+    try {
+        console.log(
+            "[TESSA EVENT TEST]",
+            error ? "ERROR" : "EVENT",
+            event?.type || "NO_TYPE",
+            event?.threadID || "NO_THREAD",
+            event?.senderID || "NO_SENDER",
+            "isGroup=" + String(event?.isGroup)
+        );
+    } catch (e) {
+        console.error("[TESSA EVENT TEST ERROR]", e?.message || e);
+    }
+
+
+
+
 						if (error) {
 							global.responseUptimeCurrent = responseUptimeError;
 							if (
@@ -1223,7 +1242,8 @@ async function startBot(loginWithEmail = false) {
 						}
 						global.responseUptimeCurrent = responseUptimeSuccess;
 						global.statusAccountBot = 'good';
-						const configLog = global.GoatBot.config.logEvents;
+						
+const configLog = global.GoatBot.config.logEvents;
 						if (isSendNotiErrorMessage == true)
 							isSendNotiErrorMessage = false;
 
