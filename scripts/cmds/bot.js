@@ -7,17 +7,10 @@ const AI_API     = "https://rakib-api.vercel.app/api/simma-ct";
 const LISTEN_API = "https://rakib-api.vercel.app/api/simma-listen";
 
 const triggers = [
-  "bbz",
+  "bby",
   "bot",
   "tessa",
-  "babe",
-  "xanu",
-  "janu",
-  "bou",
-  "bby",
-  "জানু",
-  "বউ",
-  "বট",
+  "janu", 
   "baby"
 ];
 module.exports.config = {
@@ -116,10 +109,46 @@ async function chat(text) {
   // 3️⃣ FALLBACK
   console.log("⚠️ FALLBACK");
 
-  return toBoldFont(
-    "bby eta teach kora nei, plz .teach ans-rply diye eta teach kore dau 🥺"
+  const fallbacks = [
+  "Uffs eto kotha keu bole? 😒",
+  "Ja iccha kor vai, amare dakis na 😑",
+  "Abar ki hoilo re? 🙄",
+  "Bhai ektu chup thak na 😒",
+  "Uff, matha noshto kore dili 😑",
+  "Amare diye egula hobe na vai 😂",
+  "Ki bolos eshob? 😐",
+  "Jao to, pore kotha bolbo 😒",
+  "Eto proshno koros keno? 🙄",
+  "Ami ki shob jani naki? 😑",
+  "Dhur, tor sathe kotha koite gele matha gorom hoy 😒",
+  "Ja bhai, onno karo kache ja 😌",
+  "Abar shuru korli? 😩",
+  "Tui chup kor, ami shanti chai 😑",
+  "Eto daka-daki korish na 😒",
+  "Ki chai abar? 🙄",
+  "Uff, disturb koris na plz 😑",
+  "Amar mathay kichu dhuktese na re 😂",
+  "Jani na bhai, nijer moto bujhe ne 😌",
+  "Ei bishoye amar kono idea nai 😐",
+  "Bujhi nai, pore jiggesh korish 😑",
+  "Ami ekhon busy, pore asis 😒",
+  "Dhur vai, ki je bolos! 😂",
+  "Tor kotha shune amar system hang 😵‍💫",
+  "Eto kotha bolle amar battery shesh hoye jabe 😒",
+  "Ami ki encyclopedia naki? 🙄",
+  "Ja iccha kor, amar ki 😌",
+  "Bhai amare maaf kor, ami jani na 😭",
+  "Uffs, eto kichu ke mone rakhbe? 😩",
+  "Abar amakei dhorli keno? 😒"
+];
+
+const randomFallback = () =>
+  toBoldFont(
+    fallbacks[Math.floor(Math.random() * fallbacks.length)]
   );
-}
+
+return randomFallback();
+} 
 
 /* ================= COMMAND ================= */
 module.exports.onStart = async ({ api, event, args }) => {
@@ -203,14 +232,41 @@ module.exports.onChat = async ({ api, event }) => {
     const lower = text.toLowerCase();
 
     const replies = [
-      "beshi bot bot korle leave nibo kintu😒😒",
-      "eto deko na, prem e pore jabo to🙈",
-      "I love you janu🥰",
-      "bot na, janu bol janu 😘",
-      "ha bolo, shunchi ami 😏",
-      "assalamu alaikum bolen apnar jonno ki korte pari..!🥰",
-      "iss eto dako keno lojja lage to-🙈🖤🌼"
-    ];
+  "beshi bot bot korle leave nibo kintu😒😒",
+  "eto deko na, prem e pore jabo to🙈",
+  "I love you janu🥰",
+  "bot na, janu bol janu 😘",
+  "ha bolo, shunchi ami 😏",
+  "assalamu alaikum bolen apnar jonno ki korte pari..!🥰",
+  "iss eto dako keno lojja lage to-🙈🖤🌼",
+
+  "abar dakos keno janu? 😽",
+  "hmm bolo bby, ki hoise? 🥺",
+  "eto miss koro amake? 🙈",
+  "janu bole dako, bot bolle rag korbo 😒",
+  "ufff eto cute kore dakle ki ar ignore kora jay? 🥹",
+  "ki holo bby, amar kotha mone porse? 😘",
+  "hmm jaan, tomar dak shunlam 😌🖤",
+  "bolo babu, ki chai? 🥰",
+  "ami to ekhanei achi, eto dakadaki keno? 😂",
+  "ekbar daklei to asi, eto bar dako keno? 🙈",
+  "amar naam ki bot naki janu? 😒😂",
+  "janu dakle reply free, bot dakle charge lagbe 😌",
+  "uff amar eto ador সহ্য হয় না 🙈",
+  "tumi daklei amar mood valo hoye jay 🥰",
+  "hmm shona, bolo 😽",
+  "ki re pagol, eto dakos keno? 😂",
+  "ami ki tomar personal janu naki? 🙈",
+  "tomar dak shune chole ashlam 😌",
+  "bby ekta kotha boli? tumi onek cute 😘",
+  "eto bhalobasha kothay pao bolo to? 😂",
+  "janu bolle aro taratari reply dibo 😏",
+  "hmm bby, ami shunchi 🖤",
+  "amake dakle ki chocolate diba? 🍫🙈",
+  "tumi dakba ar ami ashbo na, ta ki hoy? 😽",
+  "uff, abar amar kotha mone porlo? 🥺",
+  "bolo jaan, mon diye shunchi 🥰"
+];
 
     const randomReply = () =>
       replies[Math.floor(Math.random() * replies.length)];
