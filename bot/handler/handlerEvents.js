@@ -453,11 +453,13 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     ? isAdultText.getDetectedWords(body)
                     : [];
 
+            // Role 1, 2 and 4 are protected from automatic ban.
+            // Keep these outside the try block because the warning
+            // section below also needs protectedRole.
+            const senderRole = getRole(threadData, senderID);
+            const protectedRole = [1, 2, 4].includes(Number(senderRole));
+
             try {
-                // Role 1, 2 and 4 are protected from automatic ban.
-                // They are still logged to the moderation group.
-                const senderRole = getRole(threadData, senderID);
-                const protectedRole = [1, 2, 4].includes(Number(senderRole));
 
                 if (!protectedRole) {
                     // Persistent bot-side ban
@@ -576,18 +578,45 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 console.error("[BAD-WORD FILTER]", err);
             }
 
-            if (protectedRole) {
-                return await message.reply(
-                    "⚠️ This message contains blocked/adult content.\n" +
-                    "Your role is protected, so no ban or kick was applied."
+            // ===============================
+            // USER WARNING
+            // ===============================
+            try {
+                const warningText = protectedRole
+                    ? "⚠️ This message contains blocked/adult content.\n" +
+                      "Your role is protected, so no ban or kick was applied."
+                    : "🚫 You are banned for bad word / 18+ content.\n" +
+                      "Plz contact for unban:\n" +
+                      "fb.com/profile.php?id=61581351693349";
+
+                console.log(
+                    "[BAD-WORD] Sending warning:",
+                    senderID,
+                    threadID,
+                    protectedRole
+                );
+
+                await adultOutgoing.bypass(async () => {
+                    await api.sendMessage(
+                        warningText,
+                        threadID
+                    );
+                });
+
+                console.log(
+                    "[BAD-WORD] Warning sent successfully:",
+                    senderID,
+                    threadID
+                );
+            }
+            catch (warningError) {
+                console.error(
+                    "[BAD-WORD] WARNING SEND FAILED:",
+                    warningError
                 );
             }
 
-            return await message.reply(
-                "🚫 You are banned for bad word / 18+ content.\n" +
-                "Plz contact for unban:\n" +
-                "fb.com/profile.php?id=61581351693349"
-            );
+            return;
         }
 
         if (!threadData && !isNaN(threadID)) {
