@@ -2,17 +2,17 @@ module.exports = {
   config: {
     name: "thdlist",
     aliases: ["threadlist"],
-    version: "2.0",
+    version: "3.0",
     author: "Rakib",
     role: 2,
     category: "owner",
 
     shortDescription: {
-      en: "Show all active thread list"
+      en: "Show all active group threads"
     },
 
     longDescription: {
-      en: "Show all active group threads and get their Thread ID by replying with a number."
+      en: "Show all active group threads and get Thread ID by replying with a number."
     },
 
     guide: {
@@ -20,73 +20,29 @@ module.exports = {
     }
   },
 
-  onStart: async function ({
-    threadsData,
-    message,
-    event,
-    role
-  }) {
+  onStart: async function ({ threadsData, message, event, role }) {
     try {
-      /*
-       * Permission check
-       */
-      if (role < 2) {
-        return message.reply(
-          "❌ | You don't have permission."
-        );
-      }
+      if (role < 2)
+        return message.reply("❌ | You don't have permission.");
 
-      /*
-       * Get all threads
-       */
       const allThreads = await threadsData.getAll();
 
-      if (!Array.isArray(allThreads)) {
-        return message.reply(
-          "❌ | Failed to get thread list."
-        );
-      }
+      if (!Array.isArray(allThreads))
+        return message.reply("❌ | Failed to get thread list.");
 
-      /*
-       * Only active groups where bot is present
-       */
-      const botID = String(global.GoatBot.botID);
+      const activeThreads = allThreads.filter(thread =>
+        thread &&
+        thread.threadID &&
+        thread.isGroup !== false
+      );
 
-      const activeThreads = allThreads.filter(thread => {
-        if (!thread) return false;
+      if (!activeThreads.length)
+        return message.reply("❌ | No active groups found.");
 
-        /*
-         * Must have a Thread ID
-         */
-        if (!thread.threadID) return false;
+      let msg = `╭────『 THREAD LIST 』────╮
+ 🤖 TESSA BOT
+ 📦 Active Groups: ${activeThreads.length}
 
-        /*
-         * Check bot membership
-         */
-        const members = Array.isArray(thread.members)
-          ? thread.members
-          : [];
-
-        return members.some(member =>
-          String(member.userID) === botID &&
-          member.inGroup === true
-        );
-      });
-
-      if (!activeThreads.length) {
-        return message.reply(
-          "❌ | No active groups found."
-        );
-      }
-
-      /*
-       * Create list
-       */
-      let msg =
-`╭────『 THREAD LIST 』────╮
-│ 🤖 TESSA BOT
-│ 📦 Active Groups: ${activeThreads.length}
-╰────────────────────────╯
 
 `;
 
@@ -97,27 +53,17 @@ module.exports = {
           thread.title ||
           "Unnamed Group";
 
-        msg +=
-`〔 ${index + 1} 〕 ${name}
-🆔 ${thread.threadID}
+        msg += `〔 ${index + 1} 〕 ${name}
 
 `;
       });
 
-      msg +=
-`━━━━━━━━━━━━━━━━━━
-💬 Reply with a number
+      msg += `━━━━━━━━━━━━━━━━━━
 Example: 1
-━━━━━━━━━━━━━━━━━━`;
+`;
 
-      /*
-       * Send list
-       */
       const sent = await message.reply(msg);
 
-      /*
-       * Save reply data
-       */
       global.GoatBot.onReply.set(sent.messageID, {
         commandName: "thdlist",
         messageID: sent.messageID,
@@ -126,121 +72,60 @@ Example: 1
       });
 
     } catch (error) {
-      console.error(
-        "[THDLIST] Error:",
-        error
-      );
+      console.error("[THDLIST]", error);
 
       return message.reply(
-`❌ | Failed to get thread list.
-
-${error.message}`
+        `❌ | Failed to get thread list.\n\n${error.message}`
       );
     }
   },
 
-  onReply: async function ({
-    message,
-    Reply,
-    event,
-    api
-  }) {
+  onReply: async function ({ message, Reply, event }) {
     try {
-      /*
-       * Only command owner
-       */
-      if (
-        String(event.senderID) !==
-        String(Reply.author)
-      ) {
+      if (String(event.senderID) !== String(Reply.author))
         return;
-      }
 
-      /*
-       * Get reply number
-       */
-      const input = String(
-        event.body || ""
-      ).trim();
-
-      const num = parseInt(input, 10);
+      const input = String(event.body || "").trim();
+      const num = Number(input);
 
       if (
-        Number.isNaN(num) ||
+        !Number.isInteger(num) ||
         num < 1 ||
         num > Reply.threads.length
       ) {
         return message.reply(
-`⚠️ | Invalid number.
-
-Please reply with a number between 1-${Reply.threads.length}.`
+          `⚠️ | Invalid number.\n\nReply with a number between 1-${Reply.threads.length}.`
         );
       }
 
-      /*
-       * Get selected thread
-       */
-      const selected =
-        Reply.threads[num - 1];
+      const selected = Reply.threads[num - 1];
 
-      if (!selected) {
-        return message.reply(
-          "❌ | Thread not found."
-        );
-      }
+      if (!selected || !selected.threadID)
+        return message.reply("❌ | Thread not found.");
 
-      const tid = String(
-        selected.threadID || ""
-      ).trim();
-
-      if (!tid) {
-        return message.reply(
-          "❌ | Thread ID not found."
-        );
-      }
-
-      /*
-       * Get group name
-       */
       const groupName =
         selected.threadName ||
         selected.name ||
         selected.title ||
         "Unnamed Group";
 
-      /*
-       * Delete old list message
-       */
       try {
-        await message.unsend(Reply.messageID, event.threadID);
-      } catch (error) {
-        console.log(
-          "[THDLIST] Failed to delete old message:",
-          error.message
-        );
-      }
+        await message.unsend(Reply.messageID);
+      } catch {}
 
-      /*
-       * Return Thread ID
-       */
       return message.reply(
 `╭──『 THREAD INFO 』──╮
-│ 📌 Group: ${groupName}
-│ 🆔 Thread ID:
-│ ${tid}
-╰────────────────────╯`
+ 📌 Group: ${groupName}
+ 🆔 Thread ID:
+ ${selected.threadID}
+`
       );
 
     } catch (error) {
-      console.error(
-        "[THDLIST REPLY] Error:",
-        error
-      );
+      console.error("[THDLIST REPLY]", error);
 
       return message.reply(
-`❌ | Failed.
-
-${error.message}`
+        `❌ | Failed.\n\n${error.message}`
       );
     }
   }
