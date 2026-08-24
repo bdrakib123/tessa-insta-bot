@@ -32,8 +32,8 @@ const blockedWords = [
   'nudesending',
   'chudi',
   'vhoda',
-  'khankirpola'
-  'khankimagi'
+  'khankirpola',,
+  'khankimagi',
   'chudmu',
   'cudmu',
   'cudi',
