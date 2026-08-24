@@ -1,54 +1,83 @@
 module.exports = {
-  config: {
-    name: "thdinactive",
-    aliases: ["thread-inactive", "thdun"],
-    version: "3.0",
-    author: "Rakib",
-    role: 2,
-    category: "owner",
-
-    shortDescription: {
-      en: "Show inactive threads"
+    config: {
+        name: "thdinactive",
+        aliases: ["thread-inactive", "thdun"],
+        version: "3.0",
+        author: "Rakib",
+        role: 2,
+        category: "owner",
+        shortDescription: {
+            en: "Show inactive groups"
+        },
+        longDescription: {
+            en: "Show groups that are still in database but the bot has left."
+        },
+        guide: {
+            en: "{pn}"
+        }
     },
 
-    longDescription: {
-      en: "Show the number of inactive threads in database."
-    },
+    onStart: async function ({ threadsData, message, role }) {
+        try {
+            if (role < 2)
+                return message.reply("❌ | You don't have permission.");
 
-    guide: {
-      en: "{pn}"
-    }
-  },
+            const allThreads = await threadsData.getAll();
 
-  onStart: async function ({ threadsData, message, role }) {
-    try {
-      if (role < 2)
-        return message.reply("❌ | You don't have permission.");
+            if (!Array.isArray(allThreads))
+                return message.reply("❌ | Failed to get thread data.");
 
-      const allThreads = await threadsData.getAll();
+            const botID = String(global.GoatBot.botID);
 
-      if (!Array.isArray(allThreads))
-        return message.reply("❌ | Failed to get thread data.");
+            const inactiveThreads = allThreads.filter(thread => {
+                if (!thread || !thread.threadID)
+                    return true;
 
-      const inactiveThreads = allThreads.filter(thread =>
-        !thread ||
-        !thread.threadID ||
-        thread.isGroup === false
-      );
+                const members = Array.isArray(thread.members)
+                    ? thread.members
+                    : [];
 
-      return message.reply(
+                return !members.some(member =>
+                    member &&
+                    String(member.userID) === botID &&
+                    member.inGroup === true
+                );
+            });
+
+            if (!inactiveThreads.length) {
+                return message.reply(
 `╭────『 INACTIVE THREADS 』────╮
- 💀 Inactive: ${inactiveThreads.length}
+ 💀 Inactive Groups: 0
  📦 Total Threads: ${allThreads.length}
 `
-      );
+                );
+            }
 
-    } catch (error) {
-      console.error("[THDINACTIVE]", error);
+            let msg =
+`╭────『 INACTIVE THREADS 』────╮
+ 💀 Inactive Groups: ${inactiveThreads.length}
+ 📦 Total Threads: ${allThreads.length}
 
-      return message.reply(
-        `❌ | Failed to get inactive threads.\n\n${error.message}`
-      );
+
+`;
+
+            inactiveThreads.forEach((thread, index) => {
+                msg +=
+`〔 ${index + 1} 〕 ${thread.threadName || "Unnamed Group"}
+
+`;
+            });
+
+            return message.reply(msg);
+
+        } catch (error) {
+            console.error("[THDINACTIVE]", error);
+
+            return message.reply(
+`❌ | Failed to get inactive threads.
+
+${error.message}`
+            );
+        }
     }
-  }
 };

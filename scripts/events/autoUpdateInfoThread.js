@@ -631,9 +631,7 @@ module.exports = {
 
           if (index !== -1) {
 
-            members[index].inGroup =
-              false;
-
+            members[index].inGroup = false;
 
             await threadsData.set(
               threadID,

@@ -1,61 +1,65 @@
 module.exports = {
-  config: {
-    name: "thdactive",
-    aliases: ["thread-active", "thdin"],
-    version: "3.0",
-    author: "Rakib",
-    role: 2,
-    category: "owner",
-
-    shortDescription: {
-      en: "Show active group count"
+    config: {
+        name: "thdactive",
+        aliases: ["thread-active", "thdin"],
+        version: "3.0",
+        author: "Rakib",
+        role: 2,
+        category: "owner",
+        shortDescription: {
+            en: "Show active groups"
+        },
+        longDescription: {
+            en: "Show groups where the bot is currently a member."
+        },
+        guide: {
+            en: "{pn}"
+        }
     },
 
-    longDescription: {
-      en: "Show active groups, inactive threads and total database threads."
-    },
+    onStart: async function ({ threadsData, message, role }) {
+        try {
+            if (role < 2)
+                return message.reply("❌ | You don't have permission.");
 
-    guide: {
-      en: "{pn}"
-    }
-  },
+            const allThreads = await threadsData.getAll();
 
-  onStart: async function ({ threadsData, message, role }) {
-    try {
-      if (role < 2)
-        return message.reply("❌ | You don't have permission.");
+            if (!Array.isArray(allThreads))
+                return message.reply("❌ | Failed to get thread data.");
 
-      const allThreads = await threadsData.getAll();
+            const botID = String(global.GoatBot.botID);
 
-      if (!Array.isArray(allThreads))
-        return message.reply("❌ | Failed to get thread data.");
+            const activeThreads = allThreads.filter(thread => {
+                if (!thread || !thread.threadID)
+                    return false;
 
-      const activeThreads = allThreads.filter(thread =>
-        thread &&
-        thread.threadID &&
-        thread.isGroup !== false
-      );
+                const members = Array.isArray(thread.members)
+                    ? thread.members
+                    : [];
 
-      const inactiveThreads = allThreads.filter(thread =>
-        !thread ||
-        !thread.threadID ||
-        thread.isGroup === false
-      );
+                return members.some(member =>
+                    member &&
+                    String(member.userID) === botID &&
+                    member.inGroup === true
+                );
+            });
 
-      return message.reply(
-`╭────『 THREAD STATUS 』────╮
+            return message.reply(
+`╭────『 ACTIVE THREADS 』────╮
  🤖 Active Groups: ${activeThreads.length}
- 💀 Inactive: ${inactiveThreads.length}
  📦 Total Threads: ${allThreads.length}
+ 💀 Inactive: ${allThreads.length - activeThreads.length}
 `
-      );
+            );
 
-    } catch (error) {
-      console.error("[THDACTIVE]", error);
+        } catch (error) {
+            console.error("[THDACTIVE]", error);
 
-      return message.reply(
-        `❌ | Failed to get thread status.\n\n${error.message}`
-      );
+            return message.reply(
+`❌ | Failed to get active threads.
+
+${error.message}`
+            );
+        }
     }
-  }
 };

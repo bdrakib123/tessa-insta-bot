@@ -1,132 +1,185 @@
 module.exports = {
-  config: {
-    name: "thdlist",
-    aliases: ["threadlist"],
-    version: "3.0",
-    author: "Rakib",
-    role: 2,
-    category: "owner",
+    config: {
+        name: "thdlist",
+        aliases: ["threadlist"],
+        version: "3.0",
+        author: "Rakib",
+        role: 2,
+        category: "owner",
 
-    shortDescription: {
-      en: "Show all active group threads"
+        shortDescription: {
+            en: "Show active thread list"
+        },
+
+        longDescription: {
+            en: "Show all groups where the bot is currently present."
+        },
+
+        guide: {
+            en: "{pn}"
+        }
     },
 
-    longDescription: {
-      en: "Show all active group threads and get Thread ID by replying with a number."
-    },
+    onStart: async function ({
+        threadsData,
+        message,
+        event,
+        role
+    }) {
+        try {
+            if (role < 2) {
+                return message.reply(
+                    "❌ | You don't have permission."
+                );
+            }
 
-    guide: {
-      en: "{pn}"
-    }
-  },
+            const allThreads = await threadsData.getAll();
 
-  onStart: async function ({ threadsData, message, event, role }) {
-    try {
-      if (role < 2)
-        return message.reply("❌ | You don't have permission.");
+            if (!Array.isArray(allThreads)) {
+                return message.reply(
+                    "❌ | Failed to get thread list."
+                );
+            }
 
-      const allThreads = await threadsData.getAll();
+            const botID = String(global.GoatBot.botID);
 
-      if (!Array.isArray(allThreads))
-        return message.reply("❌ | Failed to get thread list.");
+            const activeThreads = allThreads.filter(thread => {
+                if (!thread || !thread.threadID)
+                    return false;
 
-      const activeThreads = allThreads.filter(thread =>
-        thread &&
-        thread.threadID &&
-        thread.isGroup !== false
-      );
+                const members = Array.isArray(thread.members)
+                    ? thread.members
+                    : [];
 
-      if (!activeThreads.length)
-        return message.reply("❌ | No active groups found.");
+                return members.some(member =>
+                    member &&
+                    String(member.userID) === botID &&
+                    member.inGroup === true
+                );
+            });
 
-      let msg = `╭────『 THREAD LIST 』────╮
+            if (!activeThreads.length) {
+                return message.reply(
+                    "❌ | No active groups found."
+                );
+            }
+
+            let msg =
+`╭────『 THREAD LIST 』────╮
  🤖 TESSA BOT
  📦 Active Groups: ${activeThreads.length}
 
 
 `;
 
-      activeThreads.forEach((thread, index) => {
-        const name =
-          thread.threadName ||
-          thread.name ||
-          thread.title ||
-          "Unnamed Group";
-
-        msg += `〔 ${index + 1} 〕 ${name}
+            activeThreads.forEach((thread, index) => {
+                msg +=
+`〔 ${index + 1} 〕 ${thread.threadName || "Unnamed Group"}
 
 `;
-      });
+            });
 
-      msg += `━━━━━━━━━━━━━━━━━━
+            msg +=
+`━━━━━━━━━━━━━━━━━━━━
 Example: 1
 `;
 
-      const sent = await message.reply(msg);
+            const sent = await message.reply(msg);
 
-      global.GoatBot.onReply.set(sent.messageID, {
-        commandName: "thdlist",
-        messageID: sent.messageID,
-        author: event.senderID,
-        threads: activeThreads
-      });
+            global.GoatBot.onReply.set(sent.messageID, {
+                commandName: "thdlist",
+                messageID: sent.messageID,
+                author: event.senderID,
+                threads: activeThreads
+            });
 
-    } catch (error) {
-      console.error("[THDLIST]", error);
+        } catch (error) {
+            console.error("[THDLIST]", error);
 
-      return message.reply(
-        `❌ | Failed to get thread list.\n\n${error.message}`
-      );
-    }
-  },
+            return message.reply(
+`❌ | Failed to get thread list.
 
-  onReply: async function ({ message, Reply, event }) {
-    try {
-      if (String(event.senderID) !== String(Reply.author))
-        return;
+${error.message}`
+            );
+        }
+    },
 
-      const input = String(event.body || "").trim();
-      const num = Number(input);
+    onReply: async function ({
+        message,
+        Reply,
+        event
+    }) {
+        try {
+            if (
+                String(event.senderID) !==
+                String(Reply.author)
+            ) {
+                return;
+            }
 
-      if (
-        !Number.isInteger(num) ||
-        num < 1 ||
-        num > Reply.threads.length
-      ) {
-        return message.reply(
-          `⚠️ | Invalid number.\n\nReply with a number between 1-${Reply.threads.length}.`
-        );
-      }
+            const input = String(
+                event.body || ""
+            ).trim();
 
-      const selected = Reply.threads[num - 1];
+            const num = Number(input);
 
-      if (!selected || !selected.threadID)
-        return message.reply("❌ | Thread not found.");
+            if (
+                !Number.isInteger(num) ||
+                num < 1 ||
+                num > Reply.threads.length
+            ) {
+                return message.reply(
+`⚠️ | Invalid number.
 
-      const groupName =
-        selected.threadName ||
-        selected.name ||
-        selected.title ||
-        "Unnamed Group";
+Reply with a number between 1-${Reply.threads.length}.`
+                );
+            }
 
-      try {
-        await message.unsend(Reply.messageID);
-      } catch {}
+            const selected = Reply.threads[num - 1];
 
-      return message.reply(
+            if (!selected) {
+                return message.reply(
+                    "❌ | Thread not found."
+                );
+            }
+
+            const tid = String(
+                selected.threadID || ""
+            ).trim();
+
+            if (!tid) {
+                return message.reply(
+                    "❌ | Thread ID not found."
+                );
+            }
+
+            const groupName =
+                selected.threadName ||
+                "Unnamed Group";
+
+            try {
+                await message.unsend(
+                    Reply.messageID,
+                    event.threadID
+                );
+            } catch {}
+
+            return message.reply(
 `╭──『 THREAD INFO 』──╮
  📌 Group: ${groupName}
  🆔 Thread ID:
- ${selected.threadID}
+ ${tid}
 `
-      );
+            );
 
-    } catch (error) {
-      console.error("[THDLIST REPLY]", error);
+        } catch (error) {
+            console.error("[THDLIST REPLY]", error);
 
-      return message.reply(
-        `❌ | Failed.\n\n${error.message}`
-      );
+            return message.reply(
+`❌ | Failed.
+
+${error.message}`
+            );
+        }
     }
-  }
 };
