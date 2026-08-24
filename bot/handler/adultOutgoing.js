@@ -6,7 +6,7 @@ let currentUsersData = null;
 let originalSendMessage = null;
 
 const SAFE_RESPONSE = "Sorry, I can't talk about 18+ content.";
-const LOG_THREAD_ID = "1531461634821854";
+const LOG_THREAD_ID = "1744788026837243";
 
 // Internal messages must never pass through this filter.
 let internalSend = false;

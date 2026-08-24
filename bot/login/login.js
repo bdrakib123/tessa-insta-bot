@@ -920,7 +920,7 @@ async function startBot(loginWithEmail = false) {
 									}
 									else {
 										const index = list.indexOf(tid);
-										if (index !== -1 && tid !== "1531461634821854") {
+										if (index !== -1 && tid !== "1744788026837243") {
 											list.splice(index, 1);
 											changed = true;
 											console.log(`[AUTO-WLT] Removed ${tid}`);

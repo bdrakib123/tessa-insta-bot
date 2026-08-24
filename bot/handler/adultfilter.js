@@ -32,6 +32,8 @@ const blockedWords = [
   'nudesending',
   'chudi',
   'vhoda',
+  'khankirpola'
+  'khankimagi'
   'chudmu',
   'cudmu',
   'cudi',
@@ -60,7 +62,6 @@ const blockedWords = [
   'সেক্স',
   'যৌন',
   'নগ্ন',
-  'অশ্লীল',
 
   // Arabic
   'جنس',

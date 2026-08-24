@@ -1,223 +1,683 @@
 const { getStreamFromURL, uploadImgbb } = global.utils;
 
 module.exports = {
-	config: {
-		name: "antichangeinfobox",
-   aliases: ["aci"],
-		version: "1.9",
-		author: "NTKhang",
-		countDown: 5,
-		role: 0,
-		description: {
-			vi: "Bật tắt chức năng chống thành viên đổi thông tin box chat của bạn",
-			en: "Turn on/off anti change info box"
-		},
-		category: "box chat",
-		guide: {
-			vi: "   {pn} avt [on | off]: chống đổi avatar box chat"
-				+ "\n   {pn} name [on | off]: chống đổi tên box chat"
-				+ "\n   {pn} nickname [on | off]: chống đổi nickname trong box chat"
-				+ "\n   {pn} theme [on | off]: chống đổi theme (chủ đề) box chat"
-				+ "\n   {pn} emoji [on | off]: chống đổi trạng emoji box chat",
-			en: "   {pn} avt [on | off]: anti change avatar box chat"
-				+ "\n   {pn} name [on | off]: anti change name box chat"
-				+ "\n   {pn} nickname [on | off]: anti change nickname in box chat"
-				+ "\n   {pn} theme [on | off]: anti change theme (chủ đề) box chat"
-				+ "\n   {pn} emoji [on | off]: anti change emoji box chat"
-		}
-	},
+  config: {
+    name: "antichangeinfobox",
+    aliases: ["aci"],
+    version: "2.0",
+    author: "Rakib",
+    countDown: 5,
+    role: 0,
 
-	langs: {
-		vi: {
-			antiChangeAvatarOn: "Đã bật chức năng chống đổi avatar box chat",
-			antiChangeAvatarOff: "Đã tắt chức năng chống đổi avatar box chat",
-			missingAvt: "Bạn chưa đặt avatar cho box chat",
-			antiChangeNameOn: "Đã bật chức năng chống đổi tên box chat",
-			antiChangeNameOff: "Đã tắt chức năng chống đổi tên box chat",
-			antiChangeNicknameOn: "Đã bật chức năng chống đổi nickname box chat",
-			antiChangeNicknameOff: "Đã tắt chức năng chống đổi nickname box chat",
-			antiChangeThemeOn: "Đã bật chức năng chống đổi theme (chủ đề) box chat",
-			antiChangeThemeOff: "Đã tắt chức năng chống đổi theme (chủ đề) box chat",
-			antiChangeEmojiOn: "Đã bật chức năng chống đổi emoji box chat",
-			antiChangeEmojiOff: "Đã tắt chức năng chống đổi emoji box chat",
-			antiChangeAvatarAlreadyOn: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi avatar",
-			antiChangeAvatarAlreadyOnButMissingAvt: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi avatar box chat chưa được đặt avatar",
-			antiChangeNameAlreadyOn: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi tên",
-			antiChangeNicknameAlreadyOn: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi nickname",
-			antiChangeThemeAlreadyOn: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi theme (chủ đề)",
-			antiChangeEmojiAlreadyOn: "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi emoji"
-		},
-		en: {
-			antiChangeAvatarOn: "Turn on anti change avatar box chat",
-			antiChangeAvatarOff: "Turn off anti change avatar box chat",
-			missingAvt: "You have not set avatar for box chat",
-			antiChangeNameOn: "Turn on anti change name box chat",
-			antiChangeNameOff: "Turn off anti change name box chat",
-			antiChangeNicknameOn: "Turn on anti change nickname box chat",
-			antiChangeNicknameOff: "Turn off anti change nickname box chat",
-			antiChangeThemeOn: "Turn on anti change theme box chat",
-			antiChangeThemeOff: "Turn off anti change theme box chat",
-			antiChangeEmojiOn: "Turn on anti change emoji box chat",
-			antiChangeEmojiOff: "Turn off anti change emoji box chat",
-			antiChangeAvatarAlreadyOn: "Your box chat is currently on anti change avatar",
-			antiChangeAvatarAlreadyOnButMissingAvt: "Your box chat is currently on anti change avatar but your box chat has not set avatar",
-			antiChangeNameAlreadyOn: "Your box chat is currently on anti change name",
-			antiChangeNicknameAlreadyOn: "Your box chat is currently on anti change nickname",
-			antiChangeThemeAlreadyOn: "Your box chat is currently on anti change theme",
-			antiChangeEmojiAlreadyOn: "Your box chat is currently on anti change emoji"
-		}
-	},
+    description: {
+      vi: "Bật tắt chức năng chống thành viên đổi thông tin box chat của bạn",
+      en: "Turn on/off anti change info box"
+    },
 
-	onStart: async function ({ message, event, args, threadsData, getLang }) {
-		if (!["on", "off"].includes(args[1]))
-			return message.SyntaxError();
-		const { threadID } = event;
-		const dataAntiChangeInfoBox = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-		async function checkAndSaveData(key, data) {
-			// dataAntiChangeInfoBox[key] = args[1] === "on" ? data : false;
-			if (args[1] === "off")
-				delete dataAntiChangeInfoBox[key];
-			else
-				dataAntiChangeInfoBox[key] = data;
+    category: "box chat",
 
-			await threadsData.set(threadID, dataAntiChangeInfoBox, "data.antiChangeInfoBox");
-			message.reply(getLang(`antiChange${key.slice(0, 1).toUpperCase()}${key.slice(1)}${args[1].slice(0, 1).toUpperCase()}${args[1].slice(1)}`));
-		}
-		switch (args[0]) {
-			case "avt":
-			case "avatar":
-			case "image": {
-				const { imageSrc } = await threadsData.get(threadID);
-				if (!imageSrc)
-					return message.reply(getLang("missingAvt"));
-				const newImageSrc = await uploadImgbb(imageSrc);
-				await checkAndSaveData("avatar", newImageSrc.image.url);
-				break;
-			}
-			case "name": {
-				const { threadName } = await threadsData.get(threadID);
-				await checkAndSaveData("name", threadName);
-				break;
-			}
-			case "nickname": {
-				const { members } = await threadsData.get(threadID);
-				await checkAndSaveData("nickname", members.map(user => ({ [user.userID]: user.nickname })).reduce((a, b) => ({ ...a, ...b }), {}));
-				break;
-			}
-			case "theme": {
-				const { threadThemeID } = await threadsData.get(threadID);
-				await checkAndSaveData("theme", threadThemeID);
-				break;
-			}
-			case "emoji": {
-				const { emoji } = await threadsData.get(threadID);
-				await checkAndSaveData("emoji", emoji);
-				break;
-			}
-			default: {
-				return message.SyntaxError();
-			}
-		}
-	},
+    guide: {
+      en:
+        "{pn} avt [on|off]\n" +
+        "{pn} name [on|off]\n" +
+        "{pn} nickname [on|off]\n" +
+        "{pn} theme [on|off]\n" +
+        "{pn} emoji [on|off]"
+    }
+  },
 
-	onEvent: async function ({ message, event, threadsData, role, api, getLang }) {
-		const { threadID, logMessageType, logMessageData, author } = event;
-		switch (logMessageType) {
-			case "log:thread-image": {
-				const dataAntiChange = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-				if (!dataAntiChange.avatar && role < 1)
-					return;
-				return async function () {
-					// check if user not is admin or bot then change avatar back
-					if (role < 1 && api.getCurrentUserID() !== author) {
-						if (dataAntiChange.avatar != "REMOVE") {
-							message.reply(getLang("antiChangeAvatarAlreadyOn"));
-							api.changeGroupImage(await getStreamFromURL(dataAntiChange.avatar), threadID);
-						}
-						else {
-							message.reply(getLang("antiChangeAvatarAlreadyOnButMissingAvt"));
-						}
-					}
-					// else save new avatar
-					else {
-						const imageSrc = logMessageData.url;
-						if (!imageSrc)
-							return await threadsData.set(threadID, "REMOVE", "data.antiChangeInfoBox.avatar");
+  langs: {
+    en: {
+      antiChangeAvatarOn: "✅ Anti-change avatar enabled.",
+      antiChangeAvatarOff: "❌ Anti-change avatar disabled.",
+      missingAvt: "❌ This group does not have a saved avatar.",
 
-						const newImageSrc = await uploadImgbb(imageSrc);
-						await threadsData.set(threadID, newImageSrc.image.url, "data.antiChangeInfoBox.avatar");
-					}
-				};
-			}
-			case "log:thread-name": {
-				const dataAntiChange = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-				// const name = await threadsData.get(threadID, "data.antiChangeInfoBox.name");
-				// if (name == false)
-				if (!dataAntiChange.hasOwnProperty("name"))
-					return;
-				return async function () {
-					if (role < 1 && api.getCurrentUserID() !== author) {
-						message.reply(getLang("antiChangeNameAlreadyOn"));
-						api.setTitle(dataAntiChange.name, threadID);
-					}
-					else {
-						const threadName = logMessageData.name;
-						await threadsData.set(threadID, threadName, "data.antiChangeInfoBox.name");
-					}
-				};
-			}
-			case "log:user-nickname": {
-				const dataAntiChange = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-				// const nickname = await threadsData.get(threadID, "data.antiChangeInfoBox.nickname");
-				// if (nickname == false)
-				if (!dataAntiChange.hasOwnProperty("nickname"))
-					return;
-				return async function () {
-					const { nickname, participant_id } = logMessageData;
+      antiChangeNameOn: "✅ Anti-change group name enabled.",
+      antiChangeNameOff: "❌ Anti-change group name disabled.",
 
-					if (role < 1 && api.getCurrentUserID() !== author) {
-						message.reply(getLang("antiChangeNicknameAlreadyOn"));
-						api.changeNickname(dataAntiChange.nickname[participant_id], threadID, participant_id);
-					}
-					else {
-						await threadsData.set(threadID, nickname, `data.antiChangeInfoBox.nickname.${participant_id}`);
-					}
-				};
-			}
-			case "log:thread-color": {
-				const dataAntiChange = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-				// const themeID = await threadsData.get(threadID, "data.antiChangeInfoBox.theme");
-				// if (themeID == false)
-				if (!dataAntiChange.hasOwnProperty("theme"))
-					return;
-				return async function () {
-					if (role < 1 && api.getCurrentUserID() !== author) {
-						message.reply(getLang("antiChangeThemeAlreadyOn"));
-						api.changeThreadColor(dataAntiChange.theme || "196241301102133", threadID); // 196241301102133 is default color
-					}
-					else {
-						const threadThemeID = logMessageData.theme_id;
-						await threadsData.set(threadID, threadThemeID, "data.antiChangeInfoBox.theme");
-					}
-				};
-			}
-			case "log:thread-icon": {
-				const dataAntiChange = await threadsData.get(threadID, "data.antiChangeInfoBox", {});
-				// const emoji = await threadsData.get(threadID, "data.antiChangeInfoBox.emoji");
-				// if (emoji == false)
-				if (!dataAntiChange.hasOwnProperty("emoji"))
-					return;
-				return async function () {
-					if (role < 1 && api.getCurrentUserID() !== author) {
-						message.reply(getLang("antiChangeEmojiAlreadyOn"));
-						api.changeThreadEmoji(dataAntiChange.emoji, threadID);
-					}
-					else {
-						const threadEmoji = logMessageData.thread_icon;
-						await threadsData.set(threadID, threadEmoji, "data.antiChangeInfoBox.emoji");
-					}
-				};
-			}
-		}
-	}
+      antiChangeNicknameOn: "✅ Anti-change nickname enabled.",
+      antiChangeNicknameOff: "❌ Anti-change nickname disabled.",
+
+      antiChangeThemeOn: "✅ Anti-change theme enabled.",
+      antiChangeThemeOff: "❌ Anti-change theme disabled.",
+
+      antiChangeEmojiOn: "✅ Anti-change emoji enabled.",
+      antiChangeEmojiOff: "❌ Anti-change emoji disabled.",
+
+      antiChangeAvatarAlreadyOn:
+        "🚫 Group avatar is protected. Restoring saved avatar...",
+
+      antiChangeAvatarAlreadyOnButMissingAvt:
+        "🚫 Group avatar is protected, but no saved avatar was found.",
+
+      antiChangeNameAlreadyOn:
+        "🚫 Group name is protected. Restoring saved name...",
+
+      antiChangeNicknameAlreadyOn:
+        "🚫 Nickname is protected. Restoring saved nickname...",
+
+      antiChangeThemeAlreadyOn:
+        "🚫 Group theme is protected. Restoring saved theme...",
+
+      antiChangeEmojiAlreadyOn:
+        "🚫 Group emoji is protected. Restoring saved emoji...",
+
+      databaseError:
+        "❌ Failed to save anti-change settings for this group."
+    },
+
+    vi: {
+      antiChangeAvatarOn: "Đã bật chức năng chống đổi avatar box chat",
+      antiChangeAvatarOff: "Đã tắt chức năng chống đổi avatar box chat",
+      missingAvt: "Bạn chưa đặt avatar cho box chat",
+
+      antiChangeNameOn: "Đã bật chức năng chống đổi tên box chat",
+      antiChangeNameOff: "Đã tắt chức năng chống đổi tên box chat",
+
+      antiChangeNicknameOn:
+        "Đã bật chức năng chống đổi nickname box chat",
+      antiChangeNicknameOff:
+        "Đã tắt chức năng chống đổi nickname box chat",
+
+      antiChangeThemeOn:
+        "Đã bật chức năng chống đổi theme box chat",
+      antiChangeThemeOff:
+        "Đã tắt chức năng chống đổi theme box chat",
+
+      antiChangeEmojiOn:
+        "Đã bật chức năng chống đổi emoji box chat",
+      antiChangeEmojiOff:
+        "Đã tắt chức năng chống đổi emoji box chat",
+
+      antiChangeAvatarAlreadyOn:
+        "Hiện tại box chat của bạn đang bật chức năng cấm thành viên đổi avatar",
+
+      antiChangeAvatarAlreadyOnButMissingAvt:
+        "Hiện tại box chat đang bật chống đổi avatar nhưng chưa có avatar lưu",
+
+      antiChangeNameAlreadyOn:
+        "Hiện tại box chat đang bật chức năng cấm thành viên đổi tên",
+
+      antiChangeNicknameAlreadyOn:
+        "Hiện tại box chat đang bật chức năng cấm thành viên đổi nickname",
+
+      antiChangeThemeAlreadyOn:
+        "Hiện tại box chat đang bật chức năng cấm thành viên đổi theme",
+
+      antiChangeEmojiAlreadyOn:
+        "Hiện tại box chat đang bật chức năng cấm thành viên đổi emoji",
+
+      databaseError:
+        "Không thể lưu cài đặt anti-change cho box chat này."
+    }
+  },
+
+  onStart: async function ({
+    message,
+    event,
+    args,
+    threadsData,
+    getLang
+  }) {
+    const type = String(args[0] || "").toLowerCase();
+    const action = String(args[1] || "").toLowerCase();
+
+    if (!["on", "off"].includes(action)) {
+      return message.SyntaxError();
+    }
+
+    const threadID = String(event.threadID);
+
+    /*
+     * IMPORTANT:
+     * Every setting is stored under this threadID only.
+     */
+    async function saveSetting(key, value, enabled) {
+      try {
+        if (enabled) {
+          await threadsData.set(
+            threadID,
+            value,
+            `data.antiChangeInfoBox.${key}`
+          );
+        } else {
+          /*
+           * Don't save false.
+           * Remove the setting from this group's object.
+           */
+          try {
+            await threadsData.remove(
+              threadID,
+              `data.antiChangeInfoBox.${key}`
+            );
+          } catch {
+            /*
+             * Some versions of GoatBot may not expose
+             * nested remove(). Fallback to setting undefined
+             * is intentionally avoided.
+             */
+          }
+        }
+
+        return true;
+      } catch (err) {
+        console.error(
+          `[ACI] Failed to save ${key} for thread ${threadID}:`,
+          err
+        );
+
+        return false;
+      }
+    }
+
+    try {
+      /*
+       * Make sure this thread exists in the bot database/cache.
+       */
+      let threadData = await threadsData.get(threadID);
+
+      if (!threadData) {
+        console.error(
+          `[ACI] Thread data not found: ${threadID}`
+        );
+
+        return message.reply(getLang("databaseError"));
+      }
+
+      switch (type) {
+        case "avt":
+        case "avatar":
+        case "image": {
+          if (action === "off") {
+            const ok = await saveSetting(
+              "avatar",
+              null,
+              false
+            );
+
+            return message.reply(
+              ok
+                ? getLang("antiChangeAvatarOff")
+                : getLang("databaseError")
+            );
+          }
+
+          const imageSrc = threadData.imageSrc;
+
+          if (!imageSrc) {
+            return message.reply(getLang("missingAvt"));
+          }
+
+          const newImageSrc = await uploadImgbb(imageSrc);
+
+          if (!newImageSrc?.image?.url) {
+            return message.reply(getLang("databaseError"));
+          }
+
+          const ok = await saveSetting(
+            "avatar",
+            newImageSrc.image.url,
+            true
+          );
+
+          return message.reply(
+            ok
+              ? getLang("antiChangeAvatarOn")
+              : getLang("databaseError")
+          );
+        }
+
+        case "name": {
+          if (action === "off") {
+            const ok = await saveSetting(
+              "name",
+              null,
+              false
+            );
+
+            return message.reply(
+              ok
+                ? getLang("antiChangeNameOff")
+                : getLang("databaseError")
+            );
+          }
+
+          const ok = await saveSetting(
+            "name",
+            threadData.threadName,
+            true
+          );
+
+          return message.reply(
+            ok
+              ? getLang("antiChangeNameOn")
+              : getLang("databaseError")
+          );
+        }
+
+        case "nickname": {
+          if (action === "off") {
+            const ok = await saveSetting(
+              "nickname",
+              null,
+              false
+            );
+
+            return message.reply(
+              ok
+                ? getLang("antiChangeNicknameOff")
+                : getLang("databaseError")
+            );
+          }
+
+          const members = Array.isArray(threadData.members)
+            ? threadData.members
+            : [];
+
+          const nicknameData = {};
+
+          for (const user of members) {
+            if (!user?.userID) continue;
+
+            nicknameData[String(user.userID)] =
+              user.nickname ?? null;
+          }
+
+          const ok = await saveSetting(
+            "nickname",
+            nicknameData,
+            true
+          );
+
+          return message.reply(
+            ok
+              ? getLang("antiChangeNicknameOn")
+              : getLang("databaseError")
+          );
+        }
+
+        case "theme": {
+          if (action === "off") {
+            const ok = await saveSetting(
+              "theme",
+              null,
+              false
+            );
+
+            return message.reply(
+              ok
+                ? getLang("antiChangeThemeOff")
+                : getLang("databaseError")
+            );
+          }
+
+          const ok = await saveSetting(
+            "theme",
+            threadData.threadThemeID,
+            true
+          );
+
+          return message.reply(
+            ok
+              ? getLang("antiChangeThemeOn")
+              : getLang("databaseError")
+          );
+        }
+
+        case "emoji": {
+          if (action === "off") {
+            const ok = await saveSetting(
+              "emoji",
+              null,
+              false
+            );
+
+            return message.reply(
+              ok
+                ? getLang("antiChangeEmojiOff")
+                : getLang("databaseError")
+            );
+          }
+
+          const ok = await saveSetting(
+            "emoji",
+            threadData.emoji,
+            true
+          );
+
+          return message.reply(
+            ok
+              ? getLang("antiChangeEmojiOn")
+              : getLang("databaseError")
+          );
+        }
+
+        default:
+          return message.SyntaxError();
+      }
+    } catch (err) {
+      console.error(
+        `[ACI] Command error | threadID: ${threadID}`,
+        err
+      );
+
+      return message.reply(getLang("databaseError"));
+    }
+  },
+
+  onEvent: async function ({
+    message,
+    event,
+    threadsData,
+    role,
+    api,
+    getLang
+  }) {
+    const {
+      threadID,
+      logMessageType,
+      logMessageData,
+      author
+    } = event;
+
+    const tid = String(threadID);
+
+    try {
+      const dataAntiChange =
+        await threadsData.get(
+          tid,
+          "data.antiChangeInfoBox",
+          {}
+        ) || {};
+
+      switch (logMessageType) {
+        /*
+         * =========================
+         * GROUP AVATAR
+         * =========================
+         */
+        case "log:thread-image": {
+          if (!Object.prototype.hasOwnProperty.call(
+            dataAntiChange,
+            "avatar"
+          )) {
+            return;
+          }
+
+          return async function () {
+            try {
+              if (
+                role < 1 &&
+                api.getCurrentUserID() !== author
+              ) {
+                message.reply(
+                  dataAntiChange.avatar !== "REMOVE"
+                    ? getLang(
+                        "antiChangeAvatarAlreadyOn"
+                      )
+                    : getLang(
+                        "antiChangeAvatarAlreadyOnButMissingAvt"
+                      )
+                );
+
+                if (
+                  dataAntiChange.avatar !== "REMOVE"
+                ) {
+                  await api.changeGroupImage(
+                    await getStreamFromURL(
+                      dataAntiChange.avatar
+                    ),
+                    tid
+                  );
+                }
+              } else {
+                const imageSrc = logMessageData?.url;
+
+                if (!imageSrc) {
+                  await threadsData.set(
+                    tid,
+                    "REMOVE",
+                    "data.antiChangeInfoBox.avatar"
+                  );
+                  return;
+                }
+
+                const newImageSrc =
+                  await uploadImgbb(imageSrc);
+
+                if (newImageSrc?.image?.url) {
+                  await threadsData.set(
+                    tid,
+                    newImageSrc.image.url,
+                    "data.antiChangeInfoBox.avatar"
+                  );
+                }
+              }
+            } catch (err) {
+              console.error(
+                `[ACI] Avatar event error | ${tid}:`,
+                err
+              );
+            }
+          };
+        }
+
+        /*
+         * =========================
+         * GROUP NAME
+         * =========================
+         */
+        case "log:thread-name": {
+          if (!Object.prototype.hasOwnProperty.call(
+            dataAntiChange,
+            "name"
+          )) {
+            return;
+          }
+
+          return async function () {
+            try {
+              if (
+                role < 1 &&
+                api.getCurrentUserID() !== author
+              ) {
+                message.reply(
+                  getLang("antiChangeNameAlreadyOn")
+                );
+
+                await api.setTitle(
+                  dataAntiChange.name,
+                  tid
+                );
+              } else {
+                const name =
+                  logMessageData?.name;
+
+                if (name != null) {
+                  await threadsData.set(
+                    tid,
+                    name,
+                    "data.antiChangeInfoBox.name"
+                  );
+                }
+              }
+            } catch (err) {
+              console.error(
+                `[ACI] Name event error | ${tid}:`,
+                err
+              );
+            }
+          };
+        }
+
+        /*
+         * =========================
+         * NICKNAME
+         * =========================
+         */
+        case "log:user-nickname": {
+          if (!Object.prototype.hasOwnProperty.call(
+            dataAntiChange,
+            "nickname"
+          )) {
+            return;
+          }
+
+          return async function () {
+            try {
+              const {
+                nickname,
+                participant_id
+              } = logMessageData || {};
+
+              if (!participant_id) return;
+
+              const uid = String(participant_id);
+
+              if (
+                role < 1 &&
+                api.getCurrentUserID() !== author
+              ) {
+                message.reply(
+                  getLang(
+                    "antiChangeNicknameAlreadyOn"
+                  )
+                );
+
+                const oldNickname =
+                  dataAntiChange.nickname?.[uid];
+
+                if (
+                  oldNickname !== undefined
+                ) {
+                  await api.changeNickname(
+                    oldNickname,
+                    tid,
+                    uid
+                  );
+                }
+              } else {
+                await threadsData.set(
+                  tid,
+                  nickname,
+                  `data.antiChangeInfoBox.nickname.${uid}`
+                );
+              }
+            } catch (err) {
+              console.error(
+                `[ACI] Nickname event error | ${tid}:`,
+                err
+              );
+            }
+          };
+        }
+
+        /*
+         * =========================
+         * THEME
+         * =========================
+         */
+        case "log:thread-color": {
+          if (!Object.prototype.hasOwnProperty.call(
+            dataAntiChange,
+            "theme"
+          )) {
+            return;
+          }
+
+          return async function () {
+            try {
+              if (
+                role < 1 &&
+                api.getCurrentUserID() !== author
+              ) {
+                message.reply(
+                  getLang(
+                    "antiChangeThemeAlreadyOn"
+                  )
+                );
+
+                await api.changeThreadColor(
+                  dataAntiChange.theme ||
+                    "196241301102133",
+                  tid
+                );
+              } else {
+                const themeID =
+                  logMessageData?.theme_id;
+
+                if (themeID != null) {
+                  await threadsData.set(
+                    tid,
+                    themeID,
+                    "data.antiChangeInfoBox.theme"
+                  );
+                }
+              }
+            } catch (err) {
+              console.error(
+                `[ACI] Theme event error | ${tid}:`,
+                err
+              );
+            }
+          };
+        }
+
+        /*
+         * =========================
+         * EMOJI
+         * =========================
+         */
+        case "log:thread-icon": {
+          if (!Object.prototype.hasOwnProperty.call(
+            dataAntiChange,
+            "emoji"
+          )) {
+            return;
+          }
+
+          return async function () {
+            try {
+              if (
+                role < 1 &&
+                api.getCurrentUserID() !== author
+              ) {
+                message.reply(
+                  getLang(
+                    "antiChangeEmojiAlreadyOn"
+                  )
+                );
+
+                await api.changeThreadEmoji(
+                  dataAntiChange.emoji,
+                  tid
+                );
+              } else {
+                const emoji =
+                  logMessageData?.thread_icon;
+
+                if (emoji != null) {
+                  await threadsData.set(
+                    tid,
+                    emoji,
+                    "data.antiChangeInfoBox.emoji"
+                  );
+                }
+              }
+            } catch (err) {
+              console.error(
+                `[ACI] Emoji event error | ${tid}:`,
+                err
+              );
+            }
+          };
+        }
+      }
+    } catch (err) {
+      console.error(
+        `[ACI] Event error | threadID: ${tid}`,
+        err
+      );
+    }
+  }
 };

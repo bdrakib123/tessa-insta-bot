@@ -1,4 +1,4 @@
-const LOG_THREAD_ID = "1531461634821854";
+const LOG_THREAD_ID = "1744788026837243";
 
 async function logAdminCommand({
     api,
