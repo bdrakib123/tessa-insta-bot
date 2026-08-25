@@ -45,7 +45,7 @@ module.exports = {
 			await api.setMessageReaction(
 				reactData[threadID],
 				event.messageID,
-				() => {},
+				event.threadID, () => {},
 				true
 			);
 		}

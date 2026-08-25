@@ -36,6 +36,7 @@ module.exports = {
       api.setMessageReaction(
         "⏳",
         event.messageID,
+        event.threadID,
         () => {},
         true
       );
@@ -47,6 +48,7 @@ module.exports = {
         api.setMessageReaction(
           "❌",
           event.messageID,
+          event.threadID,
           () => {},
           true
         );
@@ -70,6 +72,7 @@ module.exports = {
       api.setMessageReaction(
         "✨",
         event.messageID,
+        event.threadID,
         () => {},
         true
       );
@@ -89,6 +92,7 @@ module.exports = {
       api.setMessageReaction(
         "❌",
         event.messageID,
+        event.threadID,
         () => {},
         true
       );

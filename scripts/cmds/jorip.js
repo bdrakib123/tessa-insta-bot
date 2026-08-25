@@ -240,7 +240,7 @@ module.exports = {
 
       // FIXED:
       // Old:
-      // api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // api.setMessageReaction("✅", event.messageID, event.threadID, () => {}, true);
 
       return api.setMessageReaction(
         "✅",
@@ -305,7 +305,7 @@ module.exports = {
 
       // FIXED:
       // Old:
-      // api.setMessageReaction("✅", event.messageID, () => {}, true);
+      // api.setMessageReaction("✅", event.messageID, event.threadID, () => {}, true);
 
       return api.setMessageReaction(
         "✅",

@@ -29,7 +29,7 @@ module.exports = {
 
       let targetID;
 
-      api.setMessageReaction("🕜", event.messageID, () => {}, true);
+      api.setMessageReaction("🕜", event.messageID, event.threadID, () => {}, true);
 
       /* ================= UID / LINK ================= */
 
@@ -219,6 +219,7 @@ module.exports = {
       api.setMessageReaction(
         "❌",
         event.messageID,
+        event.threadID,
         () => {},
         true
       );

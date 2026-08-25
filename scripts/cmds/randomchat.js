@@ -110,7 +110,7 @@ backToTID: threadID,
 backToMID: messageID
 });
 }, replyToMID);
-api.setMessageReaction("✅", messageID, () => {}, true);
+api.setMessageReaction("✅", messageID, event.threadID, () => {}, true);
 } catch (e) {
 console.error(e);
 }

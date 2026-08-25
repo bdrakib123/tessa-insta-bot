@@ -144,11 +144,36 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 
 					switch (databaseType) {
 						case "mongodb": {
-							let dataUpdated = await threadModel.findOneAndUpdate({ threadID }, dataWillChange, { returnDocument: 'after' });
-							dataUpdated = _.omit(dataUpdated._doc, ["_id", "__v"]);
-							global.db.allThreadData[index] = dataUpdated;
-							return _.cloneDeep(dataUpdated);
-						}
+                                                        let dataUpdated = await threadModel.findOneAndUpdate(
+                                                                { threadID },
+                                                                { $set: dataWillChange },
+                                                                {
+                                                                        new: true,
+                                                                        returnDocument: "after"
+                                                                }
+                                                        );
+
+                                                        // MongoDB যদি document না পায়, null ফেরত দিতে পারে
+                                                        if (!dataUpdated) {
+                                                                throw new CustomError({
+                                                                        name: "THREAD_UPDATE_FAILED",
+                                                                        message: `MongoDB could not update threadID: ${threadID}`
+                                                                });
+                                                        }
+
+                                                        dataUpdated = dataUpdated.toObject
+                                                                ? dataUpdated.toObject()
+                                                                : (dataUpdated._doc || dataUpdated);
+
+                                                        dataUpdated = _.omit(
+                                                                dataUpdated,
+                                                                ["_id", "__v"]
+                                                        );
+
+                                                        global.db.allThreadData[index] = dataUpdated;
+
+                                                        return _.cloneDeep(dataUpdated);
+                                                }
 						case "sqlite": {
 							const thread = await threadModel.findOne({ where: { threadID } });
 							const dataUpdated = (await thread.update(dataWillChange)).get({ plain: true });
@@ -295,7 +320,23 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 					}
 					const threadInfo = await get_(threadID);
 					newThreadInfo = newThreadInfo || await api.getThreadInfo(threadID);
-					const { userInfo, adminIDs, nicknames } = newThreadInfo;
+					const userInfo = Array.isArray(newThreadInfo?.userInfo)
+                                                ? newThreadInfo.userInfo
+                                                : Array.isArray(newThreadInfo?.participants)
+                                                        ? newThreadInfo.participants
+                                                        : Array.isArray(newThreadInfo?.participantIDs)
+                                                                ? newThreadInfo.participantIDs.map(id => ({ id: String(id) }))
+                                                                : [];
+
+                                        const adminIDs = Array.isArray(newThreadInfo?.adminIDs)
+                                                ? newThreadInfo.adminIDs
+                                                : [];
+
+                                        const nicknames =
+                                                newThreadInfo?.nicknames &&
+                                                typeof newThreadInfo.nicknames === "object"
+                                                        ? newThreadInfo.nicknames
+                                                        : {};
 					let oldMembers = threadInfo.members;
 					const newMembers = [];
 					for (const user of userInfo) {
