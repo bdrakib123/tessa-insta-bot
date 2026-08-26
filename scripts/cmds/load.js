@@ -1,45 +1,154 @@
+const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
 module.exports = {
   config: {
     name: "load",
     aliases: ["loadcmd"],
-    version: "1.0",
+    version: "6.0",
     author: "Rakib",
     role: 4,
-    shortDescription: "load command from url or direct code",
-    longDescription: "deploy js code from public raw links or direct text reply (owner only)",
+    shortDescription: "Install or update command",
+    longDescription: "Install command from reply code, GitHub, raw URL or direct code.",
     category: "Bot account",
     guide: {
-      en: "Reply a raw code link or direct code text and type: load <commandName>"
+      en: "Reply to code/link and use: load <commandName>"
     }
   },
 
   onStart: async function ({ api, event, args }) {
-    const axios = require("axios");
-    const fs = require("fs");
-    const path = require("path");
-
     const { messageReply, threadID, messageID } = event;
-    const name = args[0];
 
-    if (!messageReply || !name) {
+    const name = args[0]?.trim();
+
+    if (!name) {
       return api.sendMessage(
-        "❌ Reply to a URL/Code and use: load <commandName>",
+        "❌ Command name missing.\n\n" +
+        "Reply to code and use:\n" +
+        "load edc",
         threadID,
         messageID
       );
     }
 
-    let content = (messageReply.body || "").trim();
-    let code = "";
+    if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
+      return api.sendMessage(
+        "❌ Invalid command name.",
+        threadID,
+        messageID
+      );
+    }
 
-    // চেক করা হচ্ছে রিপ্লাইয়ের টেক্সটটি কোনো লিংক কিনা
-    if (/^https?:\/\//i.test(content)) {
-      let url = content;
+    const savePath = path.join(__dirname, `${name}.js`);
+    const tempPath = path.join(
+      __dirname,
+      `.${name}_${Date.now()}.tmp.js`
+    );
 
-      try {
-        // Google Docs
-        if (url.includes("docs.google.com/document")) {
-          const match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+    let source = "";
+
+    // =========================
+    // REPLY HAS PRIORITY
+    // =========================
+    if (messageReply && typeof messageReply.body === "string") {
+      source = messageReply.body.trim();
+    }
+
+    // =========================
+    // DIRECT MODE
+    // load edc <code/link>
+    // =========================
+    if (!source && args.length > 1) {
+      source = args.slice(1).join(" ").trim();
+    }
+
+    if (!source) {
+      return api.sendMessage(
+        "❌ No code or link found.\n\n" +
+        `Reply to JavaScript code and use:\nload ${name}`,
+        threadID,
+        messageID
+      );
+    }
+
+    let code = source;
+
+    try {
+      /*
+       * IMPORTANT:
+       * Only treat the source as URL when the ENTIRE
+       * source is a URL.
+       *
+       * This prevents URLs inside JavaScript code
+       * from being downloaded accidentally.
+       */
+      const isOnlyUrl = /^https?:\/\/[^\s]+$/i.test(source);
+
+      if (isOnlyUrl) {
+        let fetchUrl = source.replace(/[),.;]+$/, "");
+
+        // =========================
+        // GITHUB BLOB → RAW
+        // =========================
+        if (
+          fetchUrl.includes("github.com") &&
+          fetchUrl.includes("/blob/")
+        ) {
+          fetchUrl = fetchUrl
+            .replace(
+              "https://github.com/",
+              "https://raw.githubusercontent.com/"
+            )
+            .replace("/blob/", "/");
+        }
+
+        // =========================
+        // GITHUB RAW
+        // =========================
+        else if (
+          fetchUrl.includes("github.com") &&
+          !fetchUrl.includes("raw.githubusercontent.com")
+        ) {
+          return api.sendMessage(
+            "❌ This is a GitHub webpage link.\n\n" +
+            "Use a GitHub file link like:\n" +
+            "https://github.com/user/repo/blob/main/test.js",
+            threadID,
+            messageID
+          );
+        }
+
+        // =========================
+        // PASTEBIN
+        // =========================
+        if (
+          fetchUrl.includes("pastebin.com/") &&
+          !fetchUrl.includes("/raw/")
+        ) {
+          const id = fetchUrl.split("/").pop();
+          fetchUrl = `https://pastebin.com/raw/${id}`;
+        }
+
+        // =========================
+        // RENTRY
+        // =========================
+        if (
+          fetchUrl.includes("rentry.co/") &&
+          !fetchUrl.endsWith("/raw")
+        ) {
+          fetchUrl = fetchUrl.replace(/\/$/, "") + "/raw";
+        }
+
+        // =========================
+        // GOOGLE DOCS
+        // =========================
+        if (fetchUrl.includes("docs.google.com/document")) {
+          const match = fetchUrl.match(
+            /\/d\/([a-zA-Z0-9-_]+)/
+          );
+
           if (!match) {
             return api.sendMessage(
               "❌ Cannot extract Google Docs ID.",
@@ -47,78 +156,135 @@ module.exports = {
               messageID
             );
           }
-          url = `https://docs.google.com/document/d/${match[1]}/export?format=txt`;
+
+          fetchUrl =
+            `https://docs.google.com/document/d/${match[1]}/export?format=txt`;
         }
 
-        // GitHub file link -> Raw
-        if (url.includes("github.com") && url.includes("/blob/")) {
-          url = url
-            .replace("github.com", "raw.githubusercontent.com")
-            .replace("/blob/", "/");
-        }
-
-        // Pastebin
-        if (url.includes("pastebin.com/") && !url.includes("/raw/")) {
-          const id = url.split("/").pop();
-          url = `https://pastebin.com/raw/${id}`;
-        }
-
-        // Rentry
-        if (url.includes("rentry.co/") && !url.endsWith("/raw")) {
-          url = url.replace(/\/$/, "") + "/raw";
-        }
-
-        const res = await axios.get(url, {
+        const response = await axios.get(fetchUrl, {
           responseType: "text",
           timeout: 20000,
-          maxRedirects: 5
+          maxRedirects: 5,
+          maxContentLength: 2 * 1024 * 1024,
+          headers: {
+            "User-Agent": "Tessa-LOAD/6.0"
+          }
         });
 
-        code = String(res.data || "");
+        code = String(response.data || "").trim();
 
-      } catch (err) {
-        console.error("LOAD ERROR (URL FETCH):", err);
+        // =========================
+        // HTML DETECTION
+        // =========================
+        if (
+          /^<!doctype html/i.test(code) ||
+          /^<html[\s>]/i.test(code) ||
+          /^<!DOCTYPE html>/i.test(code)
+        ) {
+          return api.sendMessage(
+            "❌ The link returned an HTML webpage, not JavaScript code.\n\n" +
+            "Use the GitHub file link (/blob/) or raw.githubusercontent.com link.",
+            threadID,
+            messageID
+          );
+        }
+      }
+
+      // =========================
+      // REMOVE MARKDOWN FENCE
+      // =========================
+      code = code
+        .replace(/^```(?:js|javascript)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+
+      if (!code || code.length < 5) {
         return api.sendMessage(
-          "❌ Failed to fetch file.\nMake sure the link is public and accessible.",
+          "❌ Empty or invalid code.",
           threadID,
           messageID
         );
       }
-    } else {
-      // যদি লিংক না হয়, তাহলে রিপ্লাইয়ের টেক্সটটাকেই সরাসরি কোড হিসেবে ধরে নেওয়া হবে
-      code = content;
-    }
 
-    // কোড ভ্যালিডেশন
-    if (code.length < 10) {
+      // =========================
+      // WRITE TEMP JS
+      // =========================
+      fs.writeFileSync(
+        tempPath,
+        code,
+        "utf8"
+      );
+
+      // =========================
+      // SYNTAX CHECK
+      // =========================
+      try {
+        execFileSync(
+          process.execPath,
+          ["--check", tempPath],
+          {
+            stdio: "pipe",
+            timeout: 10000
+          }
+        );
+      } catch (e) {
+        if (fs.existsSync(tempPath)) {
+          fs.unlinkSync(tempPath);
+        }
+
+        const errorText = e.stderr
+          ? e.stderr.toString()
+          : e.message;
+
+        return api.sendMessage(
+          "❌ JavaScript syntax error:\n\n" +
+          errorText.slice(0, 1800),
+          threadID,
+          messageID
+        );
+      }
+
+      // =========================
+      // REPLACE OLD COMMAND
+      // =========================
+      const existed = fs.existsSync(savePath);
+
+      if (existed) {
+        fs.unlinkSync(savePath);
+      }
+
+      fs.renameSync(
+        tempPath,
+        savePath
+      );
+
       return api.sendMessage(
-        "❌ Empty or invalid file content.",
+        existed
+          ? `✅ Command updated!\n\n` +
+            `📦 ${name}.js\n` +
+            `🔄 Old version replaced.\n` +
+            `🔍 Syntax valid.\n\n` +
+            `🔄 Restart bot to load it.`
+          : `✅ Command installed!\n\n` +
+            `📦 ${name}.js\n` +
+            `🔍 Syntax valid.\n\n` +
+            `🔄 Restart bot to load it.`,
         threadID,
         messageID
       );
-    }
 
-    if (!code.includes("module.exports") && !code.includes("exports.")) {
-      return api.sendMessage(
-        "❌ This doesn't appear to be a valid command file.",
-        threadID,
-        messageID
-      );
-    }
+    } catch (error) {
+      console.error("[LOAD ERROR]", error);
 
-    try {
-      const savePath = path.join(__dirname, `${name}.js`);
-      fs.writeFileSync(savePath, code, "utf8");
+      if (fs.existsSync(tempPath)) {
+        try {
+          fs.unlinkSync(tempPath);
+        } catch {}
+      }
 
       return api.sendMessage(
-        `✅ Command "${name}.js" added successfully!\n👉 Use: loadcmd ${name}`,
-        threadID,
-        messageID
-      );
-    } catch (err) {
-      console.error("LOAD ERROR (WRITE FILE):", err);
-      return api.sendMessage(
-        "❌ Failed to save the command file locally.",
+        "❌ Failed to install command.\n\n" +
+        `Reason: ${error.message || "Unknown error"}`,
         threadID,
         messageID
       );

@@ -18,9 +18,14 @@ module.exports = {
 		const user = event.logMessageData.addedParticipants[0];
 		const userName = user.fullName;
 
-		const threadInfo = await api.getThreadInfo(threadID);
-		const threadName = threadInfo.threadName || "this group";
-		const memberCount = threadInfo.participantIDs.length;
+                let threadInfo = null;
+                try {
+                        threadInfo = await api.getThreadInfo(threadID);
+                } catch (e) {
+                        console.error("[WELCOME] Failed to get thread info:", e.message);
+                }
+                const threadName = threadInfo?.threadName || "this group";
+                const memberCount = threadInfo?.participantIDs?.length || 0;
 
 		// 👤 added by
 		let adderName = "User";
