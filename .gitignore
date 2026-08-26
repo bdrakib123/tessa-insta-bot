@@ -63,3 +63,12 @@ scripts/events/data/welcomeAttachment
 Thumbs.db
 .vscode/
 .idea/
+
+# Local database / config
+Fca_Database/database.sqlite
+config.json
+spamData.json
+
+# Generated cache
+rakib/cache/
+scripts/cmds/cache/
