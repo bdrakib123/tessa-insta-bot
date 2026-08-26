@@ -1,3 +1,10 @@
+const originalConsoleWarn = console.warn;
+console.warn = (...args) => {
+    const message = args.join(" ");
+    if (message.includes("connect.session() MemoryStore is not") || message.includes("designed for a production environment")) return;
+    originalConsoleWarn(...args);
+};
+
 const express = require("express");
 const app = express();
 const fileUpload = require("express-fileupload");

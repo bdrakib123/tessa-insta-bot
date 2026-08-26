@@ -40,8 +40,8 @@ module.exports = async function (api, threadModel, userModel, dashBoardModel, gl
 
 	for (const folderModules of folders) {
 		const makeColor = folderModules == "cmds" ?
-			createLine("NX LOAD COMMANDS") :
-			createLine("NX LOAD COMMANDS EVENT");
+			createLine("HOON LOAD COMMANDS") :
+			
 		console.log(colors.hex("#f5ab00")(makeColor));
 
 		if (folderModules == "cmds") {
