@@ -928,7 +928,7 @@ async function startBot(loginWithEmail = false) {
 									}
 								}
 								catch (e) {
-									console.log("[AUTO-WLT] Skip:", thread.threadID);
+                                                          console.log("[AUTO-WLT] Skip:", thread.threadID);
 								}
 							}
 
