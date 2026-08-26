@@ -39,10 +39,11 @@ module.exports = async function (api, threadModel, userModel, dashBoardModel, gl
 	let text, setMap, typeEnvCommand;
 
 	for (const folderModules of folders) {
-		const makeColor = folderModules == "cmds" ?
-			createLine("HOON LOAD COMMANDS") :
-			
-		console.log(colors.hex("#f5ab00")(makeColor));
+                const makeColor = folderModules == "cmds" ?
+                        createLine("HOON LOAD COMMANDS") :
+                        createLine("HOON LOAD EVENTS");
+
+                console.log(colors.hex("#f5ab00")(makeColor));
 
 		if (folderModules == "cmds") {
 			text = "command";
