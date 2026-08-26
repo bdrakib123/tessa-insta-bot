@@ -1,4 +1,4 @@
-const BOT_NAME = "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀";
+const BOT_NAME = "𖤍~𝐈𝐭'𝐬 𝐌𝐄 𝐁𝐀𝐁𝐘 T͜͡𝗘𝗦𝗦𝗔 𝐁𝐎𝐓_𖠌";
 
 module.exports = {
 	config: {

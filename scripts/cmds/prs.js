@@ -29,7 +29,14 @@ module.exports = {
 
       /* ================= THREAD INFO ================= */
       const threadInfo = await api.getThreadInfo(event.threadID);
-      const all = threadInfo.userInfo || [];
+      // Normalize userInfo: new FCA may return an object instead of an array
+      const rawUserInfo = threadInfo?.userInfo || {};
+      const all = Array.isArray(rawUserInfo)
+        ? rawUserInfo
+        : Object.entries(rawUserInfo).map(([id, user]) => ({
+            ...(user || {}),
+            id: user?.id || id
+          }));
 
       let gender1;
       for (const u of all) {

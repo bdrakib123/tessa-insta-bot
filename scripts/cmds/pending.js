@@ -43,7 +43,7 @@ module.exports = {
 
         try {
           await api.changeNickname(
-            "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀",
+            "𖤍~𝐈𝐭'𝐬 𝐌𝐄 𝐁𝐀𝐁𝐘 T͜͡𝗘𝗦𝗦𝗔 𝐁𝐎𝐓_𖠌",
             targetThread.threadID,
             api.getCurrentUserID()
           );
@@ -83,7 +83,7 @@ module.exports = {
           `💖 Thank you for adding\n` +
           `𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 to your community.\n\n` +
           `⚡ 𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐛𝐲 𝐇𝐎𝐎𝐍\n` +
-          `❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀\n` +
+          `𖤍~𝐈𝐭'𝐬 𝐌𝐄 𝐁𝐀𝐁𝐘 T͜͡𝗘𝗦𝗦𝗔 𝐁𝐎𝐓_𖠌\n` +
           `╰━━━━━━━━━━━━━━━━━━━━━━━━╯`;
 
         await api.sendMessage(groupWelcomeMsg, targetThread.threadID);

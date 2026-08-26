@@ -1,14 +1,16 @@
 // set bash title
-process.stdout.write("\x1b]2;Goat Bot V2 - Made by NTKhang Fixed by Rakib \x1b\x5c");
+process.stdout.write(
+  "\x1b]2;Goat Bot V2 - Made by NTKhang Fixed by Rakib \x1b\x5c"
+);
 const defaultRequire = require;
 
 global.notifiedThreads = global.notifiedThreads || {};
 
 function decode(text) {
-	text = Buffer.from(text, 'hex').toString('utf-8');
-	text = Buffer.from(text, 'hex').toString('utf-8');
-	text = Buffer.from(text, 'base64').toString('utf-8');
-	return text;
+  text = Buffer.from(text, "hex").toString("utf-8");
+  text = Buffer.from(text, "hex").toString("utf-8");
+  text = Buffer.from(text, "base64").toString("utf-8");
+  return text;
 }
 
 const gradient = defaultRequire("gradient-string");
@@ -18,1251 +20,1787 @@ const readline = defaultRequire("readline");
 const fs = defaultRequire("fs-extra");
 const toptp = defaultRequire("totp-generator");
 const login = require("@cexy/wonfca");
-const qr = new (defaultRequire("qrcode-reader"));
+const qr = new (defaultRequire("qrcode-reader"))();
 const Canvas = defaultRequire("canvas");
 const https = defaultRequire("https");
 
 async function getName(userID) {
-	try {
-		const user = await axios.post(`https://www.facebook.com/api/graphql/?q=${`node(${userID}){name}`}`);
-		return user.data[userID].name;
-	}
-	catch (error) {
-		return null;
-	}
+  try {
+    const user = await axios.post(
+      `https://www.facebook.com/api/graphql/?q=${`node(${userID}){name}`}`
+    );
+    return user.data[userID].name;
+  } catch (error) {
+    return null;
+  }
 }
 
 function compareVersion(version1, version2) {
-	const v1 = version1.split(".");
-	const v2 = version2.split(".");
-	for (let i = 0; i < 3; i++) {
-		if (parseInt(v1[i]) > parseInt(v2[i]))
-			return 1;
-		if (parseInt(v1[i]) < parseInt(v2[i]))
-			return -1;
-	}
-	return 0;
+  const v1 = version1.split(".");
+  const v2 = version2.split(".");
+  for (let i = 0; i < 3; i++) {
+    if (parseInt(v1[i]) > parseInt(v2[i])) return 1;
+    if (parseInt(v1[i]) < parseInt(v2[i])) return -1;
+  }
+  return 0;
 }
 
 const { writeFileSync, readFileSync, existsSync, watch } = require("fs-extra");
 const handlerWhenListenHasError = require("./handlerWhenListenHasError.js");
 const checkLiveCookie = require("./checkLiveCookie.js");
 const { callbackListenTime, storage5Message } = global.GoatBot;
-const { log, logColor, getPrefix, createOraDots, jsonStringifyColor, getText, convertTime, colors, randomString } = global.utils;
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const {
+  log,
+  logColor,
+  getPrefix,
+  createOraDots,
+  jsonStringifyColor,
+  getText,
+  convertTime,
+  colors,
+  randomString,
+} = global.utils;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const currentVersion = require(`${process.cwd()}/package.json`).version;
 
 function centerText(text, length) {
-	const width = process.stdout.columns;
-	const leftPadding = Math.floor((width - (length || text.length)) / 2);
-	const rightPadding = width - leftPadding - (length || text.length);
-	const paddedString = ' '.repeat(leftPadding > 0 ? leftPadding : 0) + text + ' '.repeat(rightPadding > 0 ? rightPadding : 0);
-	console.log(paddedString);
+  const width = process.stdout.columns;
+  const leftPadding = Math.floor((width - (length || text.length)) / 2);
+  const rightPadding = width - leftPadding - (length || text.length);
+  const paddedString =
+    " ".repeat(leftPadding > 0 ? leftPadding : 0) +
+    text +
+    " ".repeat(rightPadding > 0 ? rightPadding : 0);
+  console.log(paddedString);
 }
 
 // logo
 const maxWidth = process.stdout.columns;
 
 const title =
-"██████╗   █████╗   ██╗  ██╗ ██╗ ██████╗ \n" +
-"██╔══██╗ ██╔══██╗ ██║ ██╔╝ ██║ ██╔══██╗\n" +
-"██████╔╝ ███████║ █████╔╝  ██║ ██████╔╝\n" +
-"██╔══██╗ ██╔══██║ ██╔═██╗  ██║ ██╔══██╗\n" +
-"██║  ██║ ██║   ██║ ██║  ██╗ ██║ ██████╔╝\n" +
-"╚═╝  ╚═╝ ╚═╝   ╚═╝ ╚═╝  ╚═╝ ╚═╝ ╚═════╝ \n" +
-"\n" +
-"R A K I B  -  H A S A N\n" +
-"\n" +
-"██████╗   ██████╗   ████████╗\n" +
-"██╔══██╗ ██╔═══██╗ ╚══██╔══╝\n" +
-"██████╔╝ ██║   ██║     ██║   \n" +
-"██╔══██╗ ██║   ██║     ██║   \n" +
-"██████╔╝ ╚██████╔╝    ██║   \n" +
-"╚═╝  ╚═╝  ╚═╝   ╚═╝  ╚═╝   ╚═╝   \n" +
-"\n" +
-"      RAKIB BOT V2";
+  "██████╗   █████╗   ██╗  ██╗ ██╗ ██████╗ \n" +
+  "██╔══██╗ ██╔══██╗ ██║ ██╔╝ ██║ ██╔══██╗\n" +
+  "██████╔╝ ███████║ █████╔╝  ██║ ██████╔╝\n" +
+  "██╔══██╗ ██╔══██║ ██╔═██╗  ██║ ██╔══██╗\n" +
+  "██║  ██║ ██║   ██║ ██║  ██╗ ██║ ██████╔╝\n" +
+  "╚═╝  ╚═╝ ╚═╝   ╚═╝ ╚═╝  ╚═╝ ╚═╝ ╚═════╝ \n" +
+  "\n" +
+  "R A K I B  -  H A S A N\n" +
+  "\n" +
+  "██████╗   ██████╗   ████████╗\n" +
+  "██╔══██╗ ██╔═══██╗ ╚══██╔══╝\n" +
+  "██████╔╝ ██║   ██║     ██║   \n" +
+  "██╔══██╗ ██║   ██║     ██║   \n" +
+  "██████╔╝ ╚██████╔╝    ██║   \n" +
+  "╚═╝  ╚═╝  ╚═╝   ╚═╝  ╚═╝   ╚═╝   \n" +
+  "\n" +
+  "      RAKIB BOT V2";
 
 console.log(gradient("#f5af19", "#f12711")(createLine(null, true)));
 console.log();
 
 for (const text of title.split("\n")) {
-	const textColor = gradient("#FA8BFF", "#2BD2FF", "#2BFF88")(text);
-	centerText(textColor, text.length);
+  const textColor = gradient("#FA8BFF", "#2BD2FF", "#2BFF88")(text);
+  centerText(textColor, text.length);
 }
 let subTitle = `GoatBot V2@${currentVersion}- A simple Bot chat messenger use personal account`;
 const subTitleArray = [];
 if (subTitle.length > maxWidth) {
-	while (subTitle.length > maxWidth) {
-		let lastSpace = subTitle.slice(0, maxWidth).lastIndexOf(' ');
-		lastSpace = lastSpace == -1 ? maxWidth : lastSpace;
-		subTitleArray.push(subTitle.slice(0, lastSpace).trim());
-		subTitle = subTitle.slice(lastSpace).trim();
-	}
-	subTitle ? subTitleArray.push(subTitle) : '';
+  while (subTitle.length > maxWidth) {
+    let lastSpace = subTitle.slice(0, maxWidth).lastIndexOf(" ");
+    lastSpace = lastSpace == -1 ? maxWidth : lastSpace;
+    subTitleArray.push(subTitle.slice(0, lastSpace).trim());
+    subTitle = subTitle.slice(lastSpace).trim();
+  }
+  subTitle ? subTitleArray.push(subTitle) : "";
+} else {
+  subTitleArray.push(subTitle);
 }
-else {
-	subTitleArray.push(subTitle);
-}
-const author = ("Created by NTKhang with ♡");
-const srcUrl = ("Source code: https://github.com/ntkhang03/Goat-Bot-V2");
-const fakeRelease = ("ALL VERSIONS NOT RELEASED HERE ARE FAKE");
+const author = "Created by NTKhang with ♡";
+const srcUrl = "Source code: https://github.com/ntkhang03/Goat-Bot-V2";
+const fakeRelease = "ALL VERSIONS NOT RELEASED HERE ARE FAKE";
 for (const t of subTitleArray) {
-	const textColor2 = gradient("#9F98E8", "#AFF6CF")(t);
-	centerText(textColor2, t.length);
+  const textColor2 = gradient("#9F98E8", "#AFF6CF")(t);
+  centerText(textColor2, t.length);
 }
 centerText(gradient("#9F98E8", "#AFF6CF")(author), author.length);
 centerText(gradient("#9F98E8", "#AFF6CF")(srcUrl), srcUrl.length);
 centerText(gradient("#f5af19", "#f12711")(fakeRelease), fakeRelease.length);
 
 let widthConsole = process.stdout.columns;
-if (widthConsole > 50)
-	widthConsole = 50;
+if (widthConsole > 50) widthConsole = 50;
 
 function createLine(content, isMaxWidth = false) {
-	if (!content)
-		return Array(isMaxWidth ? process.stdout.columns : widthConsole).fill("─").join("");
-	else {
-		content = ` ${content.trim()} `;
-		const lengthContent = content.length;
-		const lengthLine = isMaxWidth ? process.stdout.columns - lengthContent : widthConsole - lengthContent;
-		let left = Math.floor(lengthLine / 2);
-		if (left < 0 || isNaN(left))
-			left = 0;
-		const lineOne = Array(left).fill("─").join("");
-		return lineOne + content + lineOne;
-	}
+  if (!content)
+    return Array(isMaxWidth ? process.stdout.columns : widthConsole)
+      .fill("─")
+      .join("");
+  else {
+    content = ` ${content.trim()} `;
+    const lengthContent = content.length;
+    const lengthLine = isMaxWidth
+      ? process.stdout.columns - lengthContent
+      : widthConsole - lengthContent;
+    let left = Math.floor(lengthLine / 2);
+    if (left < 0 || isNaN(left)) left = 0;
+    const lineOne = Array(left).fill("─").join("");
+    return lineOne + content + lineOne;
+  }
 }
 
 const character = createLine();
 
 const clearLines = (n) => {
-	for (let i = 0; i < n; i++) {
-		const y = i === 0 ? null : -1;
-		process.stdout.moveCursor(0, y);
-		process.stdout.clearLine(1);
-	}
-	process.stdout.cursorTo(0);
-	process.stdout.write('');
+  for (let i = 0; i < n; i++) {
+    const y = i === 0 ? null : -1;
+    process.stdout.moveCursor(0, y);
+    process.stdout.clearLine(1);
+  }
+  process.stdout.cursorTo(0);
+  process.stdout.write("");
 };
 
 async function input(prompt, isPassword = false) {
-	const rl = readline.createInterface({
-		input: process.stdin,
-		output: process.stdout
-	});
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
 
-	if (isPassword)
-		rl.input.on("keypress", function () {
-			const len = rl.line.length;
-			readline.moveCursor(rl.output, -len, 0);
-			readline.clearLine(rl.output, 1);
-			for (let i = 0; i < len; i++) {
-				rl.output.write("*");
-			}
-		});
+  if (isPassword)
+    rl.input.on("keypress", function () {
+      const len = rl.line.length;
+      readline.moveCursor(rl.output, -len, 0);
+      readline.clearLine(rl.output, 1);
+      for (let i = 0; i < len; i++) {
+        rl.output.write("*");
+      }
+    });
 
-	return new Promise(resolve => rl.question(prompt, ans => {
-		rl.close();
-		resolve(ans);
-	}));
+  return new Promise((resolve) =>
+    rl.question(prompt, (ans) => {
+      rl.close();
+      resolve(ans);
+    })
+  );
 }
 
 qr.readQrCode = async function (filePath) {
-	const image = await Canvas.loadImage(filePath);
-	const canvas = Canvas.createCanvas(image.width, image.height);
-	const ctx = canvas.getContext("2d");
-	ctx.drawImage(image, 0, 0);
-	const data = ctx.getImageData(0, 0, image.width, image.height);
-	let value;
-	qr.callback = function (error, result) {
-		if (error)
-			throw error;
-		value = result;
-	};
-	qr.decode(data);
-	return value.result;
+  const image = await Canvas.loadImage(filePath);
+  const canvas = Canvas.createCanvas(image.width, image.height);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, image.width, image.height);
+  let value;
+  qr.callback = function (error, result) {
+    if (error) throw error;
+    value = result;
+  };
+  qr.decode(data);
+  return value.result;
 };
 
 const { dirAccount } = global.client;
 const { facebookAccount } = global.GoatBot.config;
 
 function responseUptimeSuccess(req, res) {
-	res.type('json').send({
-		status: "success",
-		uptime: process.uptime(),
-		unit: "seconds"
-	});
+  res.type("json").send({
+    status: "success",
+    uptime: process.uptime(),
+    unit: "seconds",
+  });
 }
 
 function responseUptimeError(req, res) {
-	res.status(500).type('json').send({
-		status: "error",
-		uptime: process.uptime(),
-		statusAccountBot: global.statusAccountBot
-	});
+  res.status(500).type("json").send({
+    status: "error",
+    uptime: process.uptime(),
+    statusAccountBot: global.statusAccountBot,
+  });
 }
 
 function checkAndTrimString(string) {
-	if (typeof string == "string")
-		return string.trim();
-	return string;
+  if (typeof string == "string") return string.trim();
+  return string;
 }
 
 function filterKeysAppState(appState) {
-	if (!Array.isArray(appState)) return [];
-	return appState.filter(item => item && item.key && item.value && item.key !== "x-referer");
+  if (!Array.isArray(appState)) return [];
+  return appState.filter(
+    (item) => item && item.key && item.value && item.key !== "x-referer"
+  );
 }
-
 
 global.responseUptimeCurrent = responseUptimeSuccess;
 global.responseUptimeSuccess = responseUptimeSuccess;
 global.responseUptimeError = responseUptimeError;
 
-global.statusAccountBot = 'good';
-
+global.statusAccountBot = "good";
 
 let changeFbStateByCode = false;
 let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
 let dashBoardIsRunning = false;
 
-async function getAppStateFromEmail(spin = { _start: () => { }, _stop: () => { } }, facebookAccount) {
-	const { email, password, userAgent, proxy } = facebookAccount;
-	const getFbstate = require(process.env.NODE_ENV === 'development' ? "./getFbstate1.dev.js" : "./getFbstate1.js");
-	let code2FATemp;
-	let appState;
-	try {
-		try {
-			appState = await getFbstate(checkAndTrimString(email), checkAndTrimString(password), userAgent, proxy);
-			spin._stop();
-		}
-		catch (err) {
-			if (err.continue) {
-				let tryNumber = 0;
-				let isExit = false;
+async function getAppStateFromEmail(
+  spin = { _start: () => {}, _stop: () => {} },
+  facebookAccount
+) {
+  const { email, password, userAgent, proxy } = facebookAccount;
+  const getFbstate = require(process.env.NODE_ENV === "development"
+    ? "./getFbstate1.dev.js"
+    : "./getFbstate1.js");
+  let code2FATemp;
+  let appState;
+  try {
+    try {
+      appState = await getFbstate(
+        checkAndTrimString(email),
+        checkAndTrimString(password),
+        userAgent,
+        proxy
+      );
+      spin._stop();
+    } catch (err) {
+      if (err.continue) {
+        let tryNumber = 0;
+        let isExit = false;
 
-				await (async function submitCode(message) {
-					if (message && isExit) {
-						spin._stop();
-						log.error("LOGIN FACEBOOK", message);
-						process.exit();
-					}
+        await (async function submitCode(message) {
+          if (message && isExit) {
+            spin._stop();
+            log.error("LOGIN FACEBOOK", message);
+            process.exit();
+          }
 
-					if (message) {
-						spin._stop();
-						log.warn("LOGIN FACEBOOK", message);
-					}
+          if (message) {
+            spin._stop();
+            log.warn("LOGIN FACEBOOK", message);
+          }
 
-					if (facebookAccount["2FASecret"] && tryNumber == 0) {
-						switch (['.png', '.jpg', '.jpeg'].some(i => facebookAccount["2FASecret"].endsWith(i))) {
-							case true:
-								code2FATemp = (await qr.readQrCode(`${process.cwd()}/${facebookAccount["2FASecret"]}`)).replace(/.*secret=(.*)&digits.*/g, '$1');
-								break;
-							case false:
-								code2FATemp = facebookAccount["2FASecret"];
-								break;
-						}
-					}
-					else {
-						spin._stop();
-						code2FATemp = await input("> Enter 2FA code or secret: ");
-						readline.moveCursor(process.stderr, 0, -1);
-						readline.clearScreenDown(process.stderr);
-					}
+          if (facebookAccount["2FASecret"] && tryNumber == 0) {
+            switch (
+              [".png", ".jpg", ".jpeg"].some((i) =>
+                facebookAccount["2FASecret"].endsWith(i)
+              )
+            ) {
+              case true:
+                code2FATemp = (
+                  await qr.readQrCode(
+                    `${process.cwd()}/${facebookAccount["2FASecret"]}`
+                  )
+                ).replace(/.*secret=(.*)&digits.*/g, "$1");
+                break;
+              case false:
+                code2FATemp = facebookAccount["2FASecret"];
+                break;
+            }
+          } else {
+            spin._stop();
+            code2FATemp = await input("> Enter 2FA code or secret: ");
+            readline.moveCursor(process.stderr, 0, -1);
+            readline.clearScreenDown(process.stderr);
+          }
 
-					const code2FA = isNaN(code2FATemp) ?
-						toptp(
-							code2FATemp.normalize("NFD")
-								.toLowerCase()
-								.replace(/[\u0300-\u036f]/g, "")
-								.replace(/[đ|Đ]/g, (x) => x == "đ" ? "d" : "D")
-								.replace(/\(|\)|\,/g, "")
-								.replace(/ /g, "")
-						) :
-						code2FATemp;
-					spin._start();
-					try {
-						appState = JSON.parse(JSON.stringify(await err.continue(code2FA)));
-						appState = appState.map(item => ({
-							key: item.key,
-							value: item.value,
-							domain: item.domain,
-							path: item.path,
-							hostOnly: item.hostOnly,
-							creation: item.creation,
-							lastAccessed: item.lastAccessed
-						})).filter(item => item.key);
-						spin._stop();
-					}
-					catch (err) {
-						tryNumber++;
-						if (!err.continue)
-							isExit = true;
-						await submitCode(err.message);
-					}
-				})(err.message);
-			}
-			else
-				throw err;
-		}
-	}
-	catch (err) {
-		const loginMbasic = require(process.env.NODE_ENV === 'development' ? "./loginMbasic.dev.js" : "./loginMbasic.js");
-		if (facebookAccount["2FASecret"]) {
-			switch (['.png', '.jpg', '.jpeg'].some(i => facebookAccount["2FASecret"].endsWith(i))) {
-				case true:
-					code2FATemp = (await qr.readQrCode(`${process.cwd()}/${facebookAccount["2FASecret"]}`)).replace(/.*secret=(.*)&digits.*/g, '$1');
-					break;
-				case false:
-					code2FATemp = facebookAccount["2FASecret"];
-					break;
-			}
-		}
+          const code2FA = isNaN(code2FATemp)
+            ? toptp(
+                code2FATemp
+                  .normalize("NFD")
+                  .toLowerCase()
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .replace(/[đ|Đ]/g, (x) => (x == "đ" ? "d" : "D"))
+                  .replace(/\(|\)|\,/g, "")
+                  .replace(/ /g, "")
+              )
+            : code2FATemp;
+          spin._start();
+          try {
+            appState = JSON.parse(JSON.stringify(await err.continue(code2FA)));
+            appState = appState
+              .map((item) => ({
+                key: item.key,
+                value: item.value,
+                domain: item.domain,
+                path: item.path,
+                hostOnly: item.hostOnly,
+                creation: item.creation,
+                lastAccessed: item.lastAccessed,
+              }))
+              .filter((item) => item.key);
+            spin._stop();
+          } catch (err) {
+            tryNumber++;
+            if (!err.continue) isExit = true;
+            await submitCode(err.message);
+          }
+        })(err.message);
+      } else throw err;
+    }
+  } catch (err) {
+    const loginMbasic = require(process.env.NODE_ENV === "development"
+      ? "./loginMbasic.dev.js"
+      : "./loginMbasic.js");
+    if (facebookAccount["2FASecret"]) {
+      switch (
+        [".png", ".jpg", ".jpeg"].some((i) =>
+          facebookAccount["2FASecret"].endsWith(i)
+        )
+      ) {
+        case true:
+          code2FATemp = (
+            await qr.readQrCode(
+              `${process.cwd()}/${facebookAccount["2FASecret"]}`
+            )
+          ).replace(/.*secret=(.*)&digits.*/g, "$1");
+          break;
+        case false:
+          code2FATemp = facebookAccount["2FASecret"];
+          break;
+      }
+    }
 
-		appState = await loginMbasic({
-			email,
-			pass: password,
-			twoFactorSecretOrCode: code2FATemp,
-			userAgent,
-			proxy
-		});
+    appState = await loginMbasic({
+      email,
+      pass: password,
+      twoFactorSecretOrCode: code2FATemp,
+      userAgent,
+      proxy,
+    });
 
-		appState = appState.map(item => {
-			item.key = item.name;
-			delete item.name;
-			return item;
-		});
-		appState = filterKeysAppState(appState);
-	}
+    appState = appState.map((item) => {
+      item.key = item.name;
+      delete item.name;
+      return item;
+    });
+    appState = filterKeysAppState(appState);
+  }
 
-	global.GoatBot.config.facebookAccount['2FASecret'] = code2FATemp || "";
-	writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-	return appState;
+  global.GoatBot.config.facebookAccount["2FASecret"] = code2FATemp || "";
+  writeFileSync(
+    global.client.dirConfig,
+    JSON.stringify(global.GoatBot.config, null, 2)
+  );
+  return appState;
 }
 
 function isNetScapeCookie(cookie) {
-	if (typeof cookie !== 'string')
-		return false;
-	return /(.+)\t(1|TRUE|true)\t([\w\/.-]*)\t(1|TRUE|true)\t\d+\t([\w-]+)\t(.+)/i.test(cookie);
+  if (typeof cookie !== "string") return false;
+  return /(.+)\t(1|TRUE|true)\t([\w\/.-]*)\t(1|TRUE|true)\t\d+\t([\w-]+)\t(.+)/i.test(
+    cookie
+  );
 }
 
 function netScapeToCookies(cookieData) {
-	const cookies = [];
-	const lines = cookieData.split('\n');
-	lines.forEach((line) => {
-		if (line.trim().startsWith('#')) {
-			return;
-		}
-		const fields = line.split('\t').map((field) => field.trim()).filter((field) => field.length > 0);
-		if (fields.length < 7) {
-			return;
-		}
-		const cookie = {
-			key: fields[5],
-			value: fields[6],
-			domain: fields[0],
-			path: fields[2],
-			hostOnly: fields[1] === 'TRUE',
-			creation: new Date(fields[4] * 1000).toISOString(),
-			lastAccessed: new Date().toISOString()
-		};
-		cookies.push(cookie);
-	});
-	return cookies;
+  const cookies = [];
+  const lines = cookieData.split("\n");
+  lines.forEach((line) => {
+    if (line.trim().startsWith("#")) {
+      return;
+    }
+    const fields = line
+      .split("\t")
+      .map((field) => field.trim())
+      .filter((field) => field.length > 0);
+    if (fields.length < 7) {
+      return;
+    }
+    const cookie = {
+      key: fields[5],
+      value: fields[6],
+      domain: fields[0],
+      path: fields[2],
+      hostOnly: fields[1] === "TRUE",
+      creation: new Date(fields[4] * 1000).toISOString(),
+      lastAccessed: new Date().toISOString(),
+    };
+    cookies.push(cookie);
+  });
+  return cookies;
 }
 
 function pushI_user(appState, value) {
-	const iUser = value || facebookAccount.i_user;
+  const iUser = value || facebookAccount.i_user;
 
-	if (!iUser)
-		return appState;
+  if (!iUser) return appState;
 
-	const existing = appState.find(item => item.key === "i_user");
+  const existing = appState.find((item) => item.key === "i_user");
 
-	if (existing) {
-		existing.value = String(iUser);
-		return appState;
-	}
+  if (existing) {
+    existing.value = String(iUser);
+    return appState;
+  }
 
-	appState.push({
-		key: "i_user",
-		value: String(iUser),
-		domain: "facebook.com",
-		path: "/",
-		hostOnly: false,
-		creation: new Date().toISOString(),
-		lastAccessed: new Date().toISOString()
-	});
+  appState.push({
+    key: "i_user",
+    value: String(iUser),
+    domain: "facebook.com",
+    path: "/",
+    hostOnly: false,
+    creation: new Date().toISOString(),
+    lastAccessed: new Date().toISOString(),
+  });
 
-	return appState;
+  return appState;
 }
 
 let spin;
 async function getAppStateToLogin(loginWithEmail) {
-	let appState = [];
-	if (loginWithEmail)
-		return await getAppStateFromEmail(undefined, facebookAccount);
-	if (!existsSync(dirAccount))
-		return log.error("LOGIN FACEBOOK", getText('login', 'notFoundDirAccount', colors.green(dirAccount)));
-	const accountText = readFileSync(dirAccount, "utf8");
+  let appState = [];
+  if (loginWithEmail)
+    return await getAppStateFromEmail(undefined, facebookAccount);
+  if (!existsSync(dirAccount))
+    return log.error(
+      "LOGIN FACEBOOK",
+      getText("login", "notFoundDirAccount", colors.green(dirAccount))
+    );
+  const accountText = readFileSync(dirAccount, "utf8");
 
-	try {
-		const splitAccountText = accountText.replace(/\|/g, '\n').split('\n').map(i => i.trim()).filter(i => i);
-		
-		if (accountText.startsWith('EAAAA')) {
-			try {
-				spin = createOraDots(getText('login', 'loginToken'));
-				spin._start();
-				appState = await require('./getFbstate.js')(accountText);
-			}
-			catch (err) {
-				err.name = "TOKEN_ERROR";
-				throw err;
-			}
-		}
-		else {
-			if (accountText.match(/^(?:\s*\w+\s*=\s*[^;]*;?)+/)) {
-				spin = createOraDots(getText('login', 'loginCookieString'));
-				spin._start();
-				appState = accountText.split(';')
-					.map(i => {
-						const [key, value] = i.split('=');
-						return {
-							key: (key || "").trim(),
-							value: (value || "").trim(),
-							domain: "facebook.com",
-							path: "/",
-							hostOnly: true,
-							creation: new Date().toISOString(),
-							lastAccessed: new Date().toISOString()
-						};
-					})
-					.filter(i => i.key && i.value && i.key != "x-referer");
-			}
-			else if (isNetScapeCookie(accountText)) {
-				spin = createOraDots(getText('login', 'loginCookieNetscape'));
-				spin._start();
-				appState = netScapeToCookies(accountText);
-			}
-			else if (
-				(splitAccountText.length == 2 || splitAccountText.length == 3) &&
-				!splitAccountText.slice(0, 2).map(i => i.trim()).some(i => i.includes(' '))
-			) {
-				global.GoatBot.config.facebookAccount.email = splitAccountText[0];
-				global.GoatBot.config.facebookAccount.password = splitAccountText[1];
-				if (splitAccountText[2]) {
-					const code2FATemp = splitAccountText[2].replace(/ /g, "");
-					global.GoatBot.config.facebookAccount['2FASecret'] = code2FATemp;
-				}
-				writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-			}
-			else {
-				try {
-					spin = createOraDots(getText('login', 'loginCookieArray'));
-					spin._start();
-					appState = JSON.parse(accountText);
-				}
-				catch (err) {
-					const error = new Error(`${path.basename(dirAccount)} is invalid`);
-					error.name = "ACCOUNT_ERROR";
-					throw error;
-				}
-				if (appState.some(i => i.name))
-					appState = appState.map(i => {
-						i.key = i.name;
-						delete i.name;
-						return i;
-					});
-				else if (!appState.some(i => i.key)) {
-					const error = new Error(`${path.basename(dirAccount)} is invalid`);
-					error.name = "ACCOUNT_ERROR";
-					throw error;
-				}
+  try {
+    const splitAccountText = accountText
+      .replace(/\|/g, "\n")
+      .split("\n")
+      .map((i) => i.trim())
+      .filter((i) => i);
 
-				appState = appState
-					.map(item => ({
-						...item,
-						domain: item.domain || "facebook.com",
-						path: item.path || "/",
-						hostOnly: typeof item.hostOnly === "boolean" ? item.hostOnly : false,
-						creation: item.creation || new Date().toISOString(),
-						lastAccessed: item.lastAccessed || new Date().toISOString()
-					}))
-					.filter(i => i.key && i.value && i.key !== "x-referer");
-			}
-		}
-	}
-	catch (err) {
-		spin && spin._stop();
-		let { email, password } = facebookAccount;
-		if (err.name === "TOKEN_ERROR")
-			log.err("LOGIN FACEBOOK", getText('login', 'tokenError', colors.green("EAAAA..."), colors.green(dirAccount)));
-		else if (err.name === "COOKIE_INVALID")
-			log.err("LOGIN FACEBOOK", getText('login', 'cookieError'));
+    if (accountText.startsWith("EAAAA")) {
+      try {
+        spin = createOraDots(getText("login", "loginToken"));
+        spin._start();
+        appState = await require("./getFbstate.js")(accountText);
+      } catch (err) {
+        err.name = "TOKEN_ERROR";
+        throw err;
+      }
+    } else {
+      if (accountText.match(/^(?:\s*\w+\s*=\s*[^;]*;?)+/)) {
+        spin = createOraDots(getText("login", "loginCookieString"));
+        spin._start();
+        appState = accountText
+          .split(";")
+          .map((i) => {
+            const [key, value] = i.split("=");
+            return {
+              key: (key || "").trim(),
+              value: (value || "").trim(),
+              domain: "facebook.com",
+              path: "/",
+              hostOnly: true,
+              creation: new Date().toISOString(),
+              lastAccessed: new Date().toISOString(),
+            };
+          })
+          .filter((i) => i.key && i.value && i.key != "x-referer");
+      } else if (isNetScapeCookie(accountText)) {
+        spin = createOraDots(getText("login", "loginCookieNetscape"));
+        spin._start();
+        appState = netScapeToCookies(accountText);
+      } else if (
+        (splitAccountText.length == 2 || splitAccountText.length == 3) &&
+        !splitAccountText
+          .slice(0, 2)
+          .map((i) => i.trim())
+          .some((i) => i.includes(" "))
+      ) {
+        global.GoatBot.config.facebookAccount.email = splitAccountText[0];
+        global.GoatBot.config.facebookAccount.password = splitAccountText[1];
+        if (splitAccountText[2]) {
+          const code2FATemp = splitAccountText[2].replace(/ /g, "");
+          global.GoatBot.config.facebookAccount["2FASecret"] = code2FATemp;
+        }
+        writeFileSync(
+          global.client.dirConfig,
+          JSON.stringify(global.GoatBot.config, null, 2)
+        );
+      } else {
+        try {
+          spin = createOraDots(getText("login", "loginCookieArray"));
+          spin._start();
+          appState = JSON.parse(accountText);
+        } catch (err) {
+          const error = new Error(`${path.basename(dirAccount)} is invalid`);
+          error.name = "ACCOUNT_ERROR";
+          throw error;
+        }
+        if (appState.some((i) => i.name))
+          appState = appState.map((i) => {
+            i.key = i.name;
+            delete i.name;
+            return i;
+          });
+        else if (!appState.some((i) => i.key)) {
+          const error = new Error(`${path.basename(dirAccount)} is invalid`);
+          error.name = "ACCOUNT_ERROR";
+          throw error;
+        }
 
-		if (!email || !password) {
-			log.warn("LOGIN FACEBOOK", getText('login', 'cannotFindAccount'));
-			const rl = readline.createInterface({
-				input: process.stdin,
-				output: process.stdout
-			});
-			const options = [
-				getText('login', 'chooseAccount'),
-				getText('login', 'chooseToken'),
-				getText('login', 'chooseCookieString'),
-				getText('login', 'chooseCookieArray')
-			];
-			let currentOption = 0;
-			await new Promise((resolve) => {
-				const character = '>';
-				function showOptions() {
-					rl.output.write(`\r${options.map((option, index) => index === currentOption ? colors.blueBright(`${character} (${index + 1}) ${option}`) : `  (${index + 1}) ${option}`).join('\n')}\u001B`);
-					rl.write('\u001B[?25l');
-				}
-				rl.input.on('keypress', (_, key) => {
-					if (key.name === 'up') {
-						currentOption = (currentOption - 1 + options.length) % options.length;
-					}
-					else if (key.name === 'down') {
-						currentOption = (currentOption + 1) % options.length;
-					}
-					else if (!isNaN(key.name)) {
-						const number = parseInt(key.name);
-						if (number >= 0 && number <= options.length)
-							currentOption = number - 1;
-						process.stdout.write('\033[1D');
-					}
-					else if (key.name === 'enter' || key.name === 'return') {
-						rl.input.removeAllListeners('keypress');
-						rl.close();
-						clearLines(options.length + 1);
-						showOptions();
-						resolve();
-					}
-					else {
-						process.stdout.write('\033[1D');
-					}
+        appState = appState
+          .map((item) => ({
+            ...item,
+            domain: item.domain || "facebook.com",
+            path: item.path || "/",
+            hostOnly:
+              typeof item.hostOnly === "boolean" ? item.hostOnly : false,
+            creation: item.creation || new Date().toISOString(),
+            lastAccessed: item.lastAccessed || new Date().toISOString(),
+          }))
+          .filter((i) => i.key && i.value && i.key !== "x-referer");
+      }
+    }
+  } catch (err) {
+    spin && spin._stop();
+    let { email, password } = facebookAccount;
+    if (err.name === "TOKEN_ERROR")
+      log.err(
+        "LOGIN FACEBOOK",
+        getText(
+          "login",
+          "tokenError",
+          colors.green("EAAAA..."),
+          colors.green(dirAccount)
+        )
+      );
+    else if (err.name === "COOKIE_INVALID")
+      log.err("LOGIN FACEBOOK", getText("login", "cookieError"));
 
-					clearLines(options.length);
-					showOptions();
-				});
-				showOptions();
-			});
+    if (!email || !password) {
+      log.warn("LOGIN FACEBOOK", getText("login", "cannotFindAccount"));
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
+      });
+      const options = [
+        getText("login", "chooseAccount"),
+        getText("login", "chooseToken"),
+        getText("login", "chooseCookieString"),
+        getText("login", "chooseCookieArray"),
+      ];
+      let currentOption = 0;
+      await new Promise((resolve) => {
+        const character = ">";
+        function showOptions() {
+          rl.output.write(
+            `\r${options
+              .map((option, index) =>
+                index === currentOption
+                  ? colors.blueBright(`${character} (${index + 1}) ${option}`)
+                  : `  (${index + 1}) ${option}`
+              )
+              .join("\n")}\u001B`
+          );
+          rl.write("\u001B[?25l");
+        }
+        rl.input.on("keypress", (_, key) => {
+          if (key.name === "up") {
+            currentOption =
+              (currentOption - 1 + options.length) % options.length;
+          } else if (key.name === "down") {
+            currentOption = (currentOption + 1) % options.length;
+          } else if (!isNaN(key.name)) {
+            const number = parseInt(key.name);
+            if (number >= 0 && number <= options.length)
+              currentOption = number - 1;
+            process.stdout.write("\033[1D");
+          } else if (key.name === "enter" || key.name === "return") {
+            rl.input.removeAllListeners("keypress");
+            rl.close();
+            clearLines(options.length + 1);
+            showOptions();
+            resolve();
+          } else {
+            process.stdout.write("\033[1D");
+          }
 
-			rl.write('\u001B[?25h\n'); 
-			clearLines(options.length + 1);
-			log.info("LOGIN FACEBOOK", getText('login', 'loginWith', options[currentOption]));
+          clearLines(options.length);
+          showOptions();
+        });
+        showOptions();
+      });
 
-			if (currentOption == 0) {
-				email = await input(`${getText('login', 'inputEmail')} `);
-				password = await input(`${getText('login', 'inputPassword')} `, true);
-				const twoFactorAuth = await input(`${getText('login', 'input2FA')} `);
-				facebookAccount.email = email || '';
-				facebookAccount.password = password || '';
-				facebookAccount['2FASecret'] = twoFactorAuth || '';
-				writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-			}
-			else if (currentOption == 1) {
-				const token = await input(getText('login', 'inputToken') + " ");
-				writeFileSync(global.client.dirAccount, token);
-			}
-			else if (currentOption == 2) {
-				const cookie = await input(getText('login', 'inputCookieString') + " ");
-				writeFileSync(global.client.dirAccount, cookie);
-			}
-			else {
-				const cookie = await input(getText('login', 'inputCookieArray') + " ");
-				writeFileSync(global.client.dirAccount, JSON.stringify(JSON.parse(cookie), null, 2));
-			}
-			return await getAppStateToLogin();
-		}
+      rl.write("\u001B[?25h\n");
+      clearLines(options.length + 1);
+      log.info(
+        "LOGIN FACEBOOK",
+        getText("login", "loginWith", options[currentOption])
+      );
 
-		log.info("LOGIN FACEBOOK", getText('login', 'loginPassword'));
-		log.info("ACCOUNT INFO", `Email: ${facebookAccount.email}, I_User: ${facebookAccount.i_user || "(empty)"}`);
-		spin = createOraDots(getText('login', 'loginPassword'));
-		spin._start();
+      if (currentOption == 0) {
+        email = await input(`${getText("login", "inputEmail")} `);
+        password = await input(`${getText("login", "inputPassword")} `, true);
+        const twoFactorAuth = await input(`${getText("login", "input2FA")} `);
+        facebookAccount.email = email || "";
+        facebookAccount.password = password || "";
+        facebookAccount["2FASecret"] = twoFactorAuth || "";
+        writeFileSync(
+          global.client.dirConfig,
+          JSON.stringify(global.GoatBot.config, null, 2)
+        );
+      } else if (currentOption == 1) {
+        const token = await input(getText("login", "inputToken") + " ");
+        writeFileSync(global.client.dirAccount, token);
+      } else if (currentOption == 2) {
+        const cookie = await input(getText("login", "inputCookieString") + " ");
+        writeFileSync(global.client.dirAccount, cookie);
+      } else {
+        const cookie = await input(getText("login", "inputCookieArray") + " ");
+        writeFileSync(
+          global.client.dirAccount,
+          JSON.stringify(JSON.parse(cookie), null, 2)
+        );
+      }
+      return await getAppStateToLogin();
+    }
 
-		try {
-			appState = await getAppStateFromEmail(spin, facebookAccount);
-			spin._stop();
-		}
-		catch (err) {
-			spin._stop();
-			log.err("LOGIN FACEBOOK", getText('login', 'loginError'), err.message, err);
-			process.exit();
-		}
-	}
-	return appState;
+    log.info("LOGIN FACEBOOK", getText("login", "loginPassword"));
+    log.info(
+      "ACCOUNT INFO",
+      `Email: ${facebookAccount.email}, I_User: ${
+        facebookAccount.i_user || "(empty)"
+      }`
+    );
+    spin = createOraDots(getText("login", "loginPassword"));
+    spin._start();
+
+    try {
+      appState = await getAppStateFromEmail(spin, facebookAccount);
+      spin._stop();
+    } catch (err) {
+      spin._stop();
+      log.err(
+        "LOGIN FACEBOOK",
+        getText("login", "loginError"),
+        err.message,
+        err
+      );
+      process.exit();
+    }
+  }
+  return appState;
 }
 
 function stopListening(keyListen) {
-	keyListen = keyListen || Object.keys(callbackListenTime).pop();
+  keyListen = keyListen || Object.keys(callbackListenTime).pop();
 
-	return new Promise((resolve) => {
-		const api = global.GoatBot.fcaApi;
-		let settled = false;
+  return new Promise((resolve) => {
+    const api = global.GoatBot.fcaApi;
+    let settled = false;
 
-		const cleanup = () => {
-			if (settled)
-				return;
+    const cleanup = () => {
+      if (settled) return;
 
-			settled = true;
+      settled = true;
 
-			if (keyListen && callbackListenTime[keyListen])
-				callbackListenTime[keyListen] = () => {};
+      if (keyListen && callbackListenTime[keyListen])
+        callbackListenTime[keyListen] = () => {};
 
-			resolve();
-		};
+      resolve();
+    };
 
-		if (!api || typeof api.stopListening !== "function")
-			return cleanup();
+    if (!api || typeof api.stopListening !== "function") return cleanup();
 
-		const timer = setTimeout(cleanup, 1000);
+    const timer = setTimeout(cleanup, 1000);
 
-		try {
-			api.stopListening(() => {
-				clearTimeout(timer);
-				cleanup();
-			});
-		}
-		catch (err) {
-			clearTimeout(timer);
-			cleanup();
-		}
-	});
+    try {
+      api.stopListening(() => {
+        clearTimeout(timer);
+        cleanup();
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      cleanup();
+    }
+  });
 }
 
 async function startBot(loginWithEmail = false) {
-	if (global.startBotRunning) {
-		log.warn("LOGIN FACEBOOK", "startBot already running, duplicate request ignored.");
-		return;
-	}
+  if (global.startBotRunning) {
+    log.warn(
+      "LOGIN FACEBOOK",
+      "startBot already running, duplicate request ignored."
+    );
+    return;
+  }
 
-	global.startBotRunning = true;
+  global.startBotRunning = true;
 
-	try {
-		console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
-		const currentVersion = require("../../package.json").version;
-		const tooOldVersion = (await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Storage/main/tooOldVersions.txt")).data || "0.0.0";
-		
-		if ([-1, 0].includes(compareVersion(currentVersion, tooOldVersion))) {
-			log.err("VERSION", getText('version', 'tooOldVersion', colors.yellowBright('node update')));
-			process.exit();
-		}
+  try {
+    console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
+    const currentVersion = require("../../package.json").version;
+    const tooOldVersion =
+      (
+        await axios.get(
+          "https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Storage/main/tooOldVersions.txt"
+        )
+      ).data || "0.0.0";
 
-		if (global.GoatBot.Listening)
-			await stopListening();
+    if ([-1, 0].includes(compareVersion(currentVersion, tooOldVersion))) {
+      log.err(
+        "VERSION",
+        getText("version", "tooOldVersion", colors.yellowBright("node update"))
+      );
+      process.exit();
+    }
 
-		log.info("LOGIN FACEBOOK", getText('login', 'currentlyLogged'));
+    if (global.GoatBot.Listening) await stopListening();
 
-		let appState;
-		try {
-			appState = await getAppStateToLogin(loginWithEmail);
-		}
-		catch (err) {
-			log.err("LOGIN FACEBOOK", getText('login', 'loginError'), err.message || err);
-			process.exit(1);
-		}
+    log.info("LOGIN FACEBOOK", getText("login", "currentlyLogged"));
 
-		if (!Array.isArray(appState) || appState.length === 0) {
-			log.err("LOGIN FACEBOOK", "No valid Facebook appState/cookies found. Please check your account file.");
-			process.exit(1);
-		}
+    let appState;
+    try {
+      appState = await getAppStateToLogin(loginWithEmail);
+    } catch (err) {
+      log.err(
+        "LOGIN FACEBOOK",
+        getText("login", "loginError"),
+        err.message || err
+      );
+      process.exit(1);
+    }
 
-		changeFbStateByCode = true;
+    if (!Array.isArray(appState) || appState.length === 0) {
+      log.err(
+        "LOGIN FACEBOOK",
+        "No valid Facebook appState/cookies found. Please check your account file."
+      );
+      process.exit(1);
+    }
 
-		appState = filterKeysAppState(appState);
+    changeFbStateByCode = true;
 
-		if (facebookAccount.i_user)
-			pushI_user(appState, facebookAccount.i_user);
+    appState = filterKeysAppState(appState);
 
-		try {
-			writeFileSync(
-				dirAccount,
-				JSON.stringify(appState, null, 2)
-			);
-		}
-		catch (err) {
-			log.warn(
-				"LOGIN FACEBOOK",
-				"Failed to save updated appState to file:",
-				err.message
-			);
-		}
+    if (facebookAccount.i_user) pushI_user(appState, facebookAccount.i_user);
 
-		setTimeout(() => changeFbStateByCode = false, 1000);
+    try {
+      writeFileSync(dirAccount, JSON.stringify(appState, null, 2));
+    } catch (err) {
+      log.warn(
+        "LOGIN FACEBOOK",
+        "Failed to save updated appState to file:",
+        err.message
+      );
+    }
 
-		// ——————————————————— LOGIN ———————————————————— //
-		await new Promise((resolveLogin) => {
-			let passwordFallbackUsed = false;
+    setTimeout(() => (changeFbStateByCode = false), 1000);
 
-                                (function loginBot(appState) {
-				global.GoatBot.commands = new Map();
-				global.GoatBot.eventCommands = new Map();
-				global.GoatBot.aliases = new Map();
-				global.GoatBot.onChat = [];
-				global.GoatBot.onEvent = [];
-				global.GoatBot.onReply = new Map();
-				global.GoatBot.onReaction = new Map();
-				clearInterval(global.intervalRestartListenMqtt);
-				delete global.intervalRestartListenMqtt;
+    // ——————————————————— LOGIN ———————————————————— //
+    await new Promise((resolveLogin) => {
+      let passwordFallbackUsed = false;
 
-				if (facebookAccount.i_user)
-					pushI_user(appState, facebookAccount.i_user);
+      (function loginBot(appState) {
+        global.GoatBot.commands = new Map();
+        global.GoatBot.eventCommands = new Map();
+        global.GoatBot.aliases = new Map();
+        global.GoatBot.onChat = [];
+        global.GoatBot.onEvent = [];
+        global.GoatBot.onReply = new Map();
+        global.GoatBot.onReaction = new Map();
+        clearInterval(global.intervalRestartListenMqtt);
+        delete global.intervalRestartListenMqtt;
 
-				let isSendNotiErrorMessage = false;
+        if (facebookAccount.i_user)
+          pushI_user(appState, facebookAccount.i_user);
 
-				login({ appState }, global.GoatBot.config.optionsFca, async function (error, api) {
-					
-					spin ? spin._stop() : null;
+        let isSendNotiErrorMessage = false;
 
-					if (error) {
-                                                // CONFIG PASSWORD FALLBACK
-                                                // Credentials are read ONLY from config.json
-                                                // facebookAccount.email / facebookAccount.password.
-                                                if (
-                                                        !loginWithEmail &&
-                                                        !passwordFallbackUsed &&
-                                                        facebookAccount &&
-                                                        facebookAccount.email &&
-                                                        facebookAccount.password
-                                                ) {
-                                                        passwordFallbackUsed = true;
+        login(
+          { appState },
+          global.GoatBot.config.optionsFca,
+          async function (error, api) {
+            spin ? spin._stop() : null;
 
-                                                        log.warn(
-                                                                "LOGIN FACEBOOK",
-                                                                "Saved appState login failed. Trying config.json email/password once..."
-                                                        );
+            if (error) {
+              // CONFIG PASSWORD FALLBACK
+              // Credentials are read ONLY from config.json
+              // facebookAccount.email / facebookAccount.password.
+              if (
+                !loginWithEmail &&
+                !passwordFallbackUsed &&
+                facebookAccount &&
+                facebookAccount.email &&
+                facebookAccount.password
+              ) {
+                passwordFallbackUsed = true;
 
-                                                        try {
-                                                                const freshAppState =
-                                                                        await getAppStateFromEmail(
-                                                                                undefined,
-                                                                                facebookAccount
-                                                                        );
+                log.warn(
+                  "LOGIN FACEBOOK",
+                  "Saved appState login failed. Trying config.json email/password once..."
+                );
 
-                                                                if (
-                                                                        !Array.isArray(freshAppState) ||
-                                                                        freshAppState.length === 0
-                                                                ) {
-                                                                        throw new Error(
-                                                                                "Config password login returned empty appState"
-                                                                        );
-                                                                }
+                try {
+                  const freshAppState = await getAppStateFromEmail(
+                    undefined,
+                    facebookAccount
+                  );
 
-                                                                const filteredFreshState =
-                                                                        filterKeysAppState(freshAppState);
+                  if (
+                    !Array.isArray(freshAppState) ||
+                    freshAppState.length === 0
+                  ) {
+                    throw new Error(
+                      "Config password login returned empty appState"
+                    );
+                  }
 
-                                                                if (filteredFreshState.length === 0) {
-                                                                        throw new Error(
-                                                                                "Config password login returned no valid cookies"
-                                                                        );
-                                                                }
+                  const filteredFreshState = filterKeysAppState(freshAppState);
 
-                                                                if (facebookAccount.i_user) {
-                                                                        pushI_user(
-                                                                                filteredFreshState,
-                                                                                facebookAccount.i_user
-                                                                        );
-                                                                }
+                  if (filteredFreshState.length === 0) {
+                    throw new Error(
+                      "Config password login returned no valid cookies"
+                    );
+                  }
 
-                                                                changeFbStateByCode = true;
+                  if (facebookAccount.i_user) {
+                    pushI_user(filteredFreshState, facebookAccount.i_user);
+                  }
 
-                                                                writeFileSync(
-                                                                        dirAccount,
-                                                                        JSON.stringify(
-                                                                                filteredFreshState,
-                                                                                null,
-                                                                                2
-                                                                        )
-                                                                );
+                  changeFbStateByCode = true;
 
-                                                                setTimeout(() => {
-                                                                        changeFbStateByCode = false;
-                                                                }, 1000);
+                  writeFileSync(
+                    dirAccount,
+                    JSON.stringify(filteredFreshState, null, 2)
+                  );
 
-                                                                log.info(
-                                                                        "LOGIN FACEBOOK",
-                                                                        "Config password login succeeded. Retrying Facebook session..."
-                                                                );
+                  setTimeout(() => {
+                    changeFbStateByCode = false;
+                  }, 1000);
 
-                                                                loginBot(filteredFreshState);
-                                                                return;
-                                                        }
-                                                        catch (fallbackError) {
-                                                                log.err(
-                                                                        "LOGIN FACEBOOK",
-                                                                        "Config password fallback failed. No further password retry will be attempted.",
-                                                                        fallbackError?.message || fallbackError
-                                                                );
-                                                        }
-                                                }
+                  log.info(
+                    "LOGIN FACEBOOK",
+                    "Config password login succeeded. Retrying Facebook session..."
+                  );
 
-						log.err("LOGIN FACEBOOK", getText('login', 'loginError'), error);
-						global.statusAccountBot = 'can\'t login';
+                  loginBot(filteredFreshState);
+                  return;
+                } catch (fallbackError) {
+                  log.err(
+                    "LOGIN FACEBOOK",
+                    "Config password fallback failed. No further password retry will be attempted.",
+                    fallbackError?.message || fallbackError
+                  );
+                }
+              }
 
-						if (global.GoatBot.config.dashBoard?.enable == true) {
-							try {
-								if (!dashBoardIsRunning) {
-									await require("../../dashboard/app.js")(null);
-									dashBoardIsRunning = true;
-									log.info("DASHBOARD", getText('login', 'openDashboardSuccess'));
-								}
-							}
-							catch (err) {
-								log.err("DASHBOARD", getText('login', 'openDashboardError'), err);
-							}
-							resolveLogin();
-							return;
-						}
-						else {
-							process.exit(2);
-						}
-					}
+              log.err("LOGIN FACEBOOK", getText("login", "loginError"), error);
+              global.statusAccountBot = "can't login";
 
-					global.GoatBot.fcaApi = api;
-					log.info("LOGIN FACEBOOK", getText('login', 'loginSuccess'));
+              if (global.GoatBot.config.dashBoard?.enable == true) {
+                try {
+                  if (!dashBoardIsRunning) {
+                    await require("../../dashboard/app.js")(null);
+                    dashBoardIsRunning = true;
+                    log.info(
+                      "DASHBOARD",
+                      getText("login", "openDashboardSuccess")
+                    );
+                  }
+                } catch (err) {
+                  log.err(
+                    "DASHBOARD",
+                    getText("login", "openDashboardError"),
+                    err
+                  );
+                }
+                resolveLogin();
+                return;
+              } else {
+                process.exit(2);
+              }
+            }
 
-					// 📌 SAFE REFRESH COOKIE TIMER
-					if (!isNaN(facebookAccount.intervalGetNewCookie) && facebookAccount.intervalGetNewCookie > 0) {
-						if (facebookAccount.email && facebookAccount.password) {
-							log.info("REFRESH COOKIE", getText('login', 'refreshCookieAfter', convertTime(facebookAccount.intervalGetNewCookie * 60 * 1000, true)));
-							
-							if (global.refreshCookieTimer) {
-								clearTimeout(global.refreshCookieTimer);
-								global.refreshCookieTimer = null;
-							}
+            global.GoatBot.fcaApi = api;
 
-							async function refreshCookie() {
-								try {
-									log.info("REFRESH COOKIE", getText('login', 'refreshCookie'));
+            // ================= THREAD INFO FALLBACK =================
+            // Bot-side protection for broken/incomplete won-fca getThreadInfo().
+            if (
+              api &&
+              typeof api.getThreadInfo === "function" &&
+              typeof api.getThreadList === "function" &&
+              !api.__rakibThreadInfoFallback
+            ) {
+              const originalGetThreadInfo = api.getThreadInfo.bind(api);
 
-									const newAppState = await getAppStateFromEmail(
-										undefined,
-										facebookAccount
-									);
+              api.getThreadInfo = async function (threadID, callback) {
+                const ids = Array.isArray(threadID)
+                  ? threadID.map(String)
+                  : [String(threadID)];
 
-									if (facebookAccount.i_user)
-										pushI_user(newAppState, facebookAccount.i_user);
+                const finish = (err, data) => {
+                  if (typeof callback === "function") {
+                    callback(err, data);
+                    return;
+                  }
 
-									changeFbStateByCode = true;
+                  if (err) {
+                    throw err;
+                  }
 
-									writeFileSync(
-										dirAccount,
-										JSON.stringify(filterKeysAppState(newAppState), null, 2)
-									);
+                  return data;
+                };
 
-									setTimeout(() => {
-										changeFbStateByCode = false;
-									}, 1000);
+                // First use the real FCA implementation.
+                try {
+                  const result = await originalGetThreadInfo(threadID);
 
-									log.info(
-										"REFRESH COOKIE",
-										getText('login', 'refreshCookieSuccess')
-									);
+                  const hasUsefulInfo = (info) =>
+                    info &&
+                    typeof info === "object" &&
+                    (
+                      info.threadName ||
+                      info.name ||
+                      Array.isArray(info.participantIDs)
+                    );
 
-									global.refreshCookieTimer = null;
+                  const valid = Array.isArray(result)
+                    ? result.every(hasUsefulInfo)
+                    : hasUsefulInfo(result);
 
-									return startBot(false);
-								}
-								catch (err) {
-									log.err(
-										"REFRESH COOKIE",
-										getText('login', 'refreshCookieError'),
-										err.message,
-										err
-									);
+                  if (valid) {
+                    return finish(null, result);
+                  }
+                } catch (error) {
+                  console.log(
+                    "[THREAD-INFO FALLBACK] getThreadInfo failed:",
+                    error?.message || String(error)
+                  );
+                }
 
-									global.refreshCookieTimer = setTimeout(
-										refreshCookie,
-										facebookAccount.intervalGetNewCookie * 60 * 1000
-									);
-								}
-							}
+                // Fallback: getThreadList()
+                try {
+                  const threads = await api.getThreadList(
+                    100,
+                    null,
+                    ["INBOX"]
+                  );
 
-							global.refreshCookieTimer = setTimeout(
-								refreshCookie,
-								facebookAccount.intervalGetNewCookie * 60 * 1000
-							);
-						}
-						else {
-							log.warn("REFRESH COOKIE", getText('login', 'refreshCookieWarning'));
-						}
-					}
+                  const list = Array.isArray(threads) ? threads : [];
 
-					// ================= AUTO THREAD WHITELIST =================
-try {
-        if (global.GoatBot.config.whiteListModeThread?.enable) {
-                const adminBot = (global.GoatBot.config.adminBot || []).map(String);
+                  const buildInfo = (thread) => {
+                    if (!thread) {
+                      return null;
+                    }
 
-                const listThread = await api.getThreadList(100, null, ["INBOX"]);
-                const groupThreads = listThread.filter(t => t.isGroup);
+                    const tid = String(
+                      thread.threadID ||
+                      thread.threadId ||
+                      thread.id ||
+                      ""
+                    );
+
+                    if (!tid) {
+                      return null;
+                    }
+
+                    const participants = Array.isArray(thread.participants)
+                      ? thread.participants
+                      : [];
+
+                    let participantIDs = [];
+
+                    if (Array.isArray(thread.participantIDs)) {
+                      participantIDs = thread.participantIDs.map(String);
+                    } else if (participants.length) {
+                      participantIDs = participants
+                        .map((p) => p?.userID ?? p?.id ?? p?.userId)
+                        .filter(Boolean)
+                        .map(String);
+                    }
+
+                    return {
+                      ...thread,
+
+                      threadID: tid,
+
+                      threadName:
+                        thread.threadName ??
+                        thread.name ??
+                        null,
+
+                      name:
+                        thread.name ??
+                        thread.threadName ??
+                        null,
+
+                      participantIDs,
+
+                      userInfo:
+                        thread.userInfo ||
+                        Object.fromEntries(
+                          participants
+                            .map((p) => {
+                              const uid = p?.userID ?? p?.id ?? p?.userId;
+                              return uid
+                                ? [String(uid), p]
+                                : null;
+                            })
+                            .filter(Boolean)
+                        ),
+
+                      adminIDs: Array.isArray(thread.adminIDs)
+                        ? thread.adminIDs.map(String)
+                        : [],
+
+                      isGroup:
+                        thread.isGroup ??
+                        thread.threadType === 2 ??
+                        false
+                    };
+                  };
+
+                  const found = list
+                    .filter((thread) =>
+                      ids.includes(
+                        String(
+                          thread?.threadID ||
+                          thread?.threadId ||
+                          thread?.id ||
+                          ""
+                        )
+                      )
+                    )
+                    .map(buildInfo)
+                    .filter(Boolean);
+
+                  if (!found.length) {
+                    return finish(
+                      new Error(
+                        `Thread ${ids.join(", ")} not found in getThreadList()`
+                      ),
+                      null
+                    );
+                  }
+
+                  if (Array.isArray(threadID)) {
+                    const output = Object.fromEntries(
+                      found.map((info) => [info.threadID, info])
+                    );
+
+                    return finish(null, output);
+                  }
+
+                  return finish(null, found[0]);
+                } catch (error) {
+                  console.log(
+                    "[THREAD-INFO FALLBACK] getThreadList failed:",
+                    error?.message || String(error)
+                  );
+
+                  return finish(error, null);
+                }
+              };
+
+              api.__rakibThreadInfoFallback = true;
+            }
+            // ================= END THREAD INFO FALLBACK =================
+
+            log.info("LOGIN FACEBOOK", getText("login", "loginSuccess"));
+
+            // 📌 SAFE REFRESH COOKIE TIMER
+            if (
+              !isNaN(facebookAccount.intervalGetNewCookie) &&
+              facebookAccount.intervalGetNewCookie > 0
+            ) {
+              if (facebookAccount.email && facebookAccount.password) {
+                log.info(
+                  "REFRESH COOKIE",
+                  getText(
+                    "login",
+                    "refreshCookieAfter",
+                    convertTime(
+                      facebookAccount.intervalGetNewCookie * 60 * 1000,
+                      true
+                    )
+                  )
+                );
+
+                if (global.refreshCookieTimer) {
+                  clearTimeout(global.refreshCookieTimer);
+                  global.refreshCookieTimer = null;
+                }
+
+                async function refreshCookie() {
+                  try {
+                    log.info(
+                      "REFRESH COOKIE",
+                      getText("login", "refreshCookie")
+                    );
+
+                    const newAppState = await getAppStateFromEmail(
+                      undefined,
+                      facebookAccount
+                    );
+
+                    if (facebookAccount.i_user)
+                      pushI_user(newAppState, facebookAccount.i_user);
+
+                    changeFbStateByCode = true;
+
+                    writeFileSync(
+                      dirAccount,
+                      JSON.stringify(filterKeysAppState(newAppState), null, 2)
+                    );
+
+                    setTimeout(() => {
+                      changeFbStateByCode = false;
+                    }, 1000);
+
+                    log.info(
+                      "REFRESH COOKIE",
+                      getText("login", "refreshCookieSuccess")
+                    );
+
+                    global.refreshCookieTimer = null;
+
+                    return startBot(false);
+                  } catch (err) {
+                    log.err(
+                      "REFRESH COOKIE",
+                      getText("login", "refreshCookieError"),
+                      err.message,
+                      err
+                    );
+
+                    global.refreshCookieTimer = setTimeout(
+                      refreshCookie,
+                      facebookAccount.intervalGetNewCookie * 60 * 1000
+                    );
+                  }
+                }
+
+                global.refreshCookieTimer = setTimeout(
+                  refreshCookie,
+                  facebookAccount.intervalGetNewCookie * 60 * 1000
+                );
+              } else {
+                log.warn(
+                  "REFRESH COOKIE",
+                  getText("login", "refreshCookieWarning")
+                );
+              }
+            }
+
+            // ================= AUTO THREAD WHITELIST =================
+            try {
+              if (global.GoatBot.config.whiteListModeThread?.enable) {
+                const adminBot = (global.GoatBot.config.adminBot || []).map(
+                  String
+                );
+
+                const listThread = await api.getThreadList(100, null, [
+                  "INBOX",
+                ]);
+                const groupThreads = listThread.filter((t) => t.isGroup);
 
                 let changed = false;
 
                 const list =
-                        global.GoatBot.config.whiteListModeThread.whiteListThreadIds;
+                  global.GoatBot.config.whiteListModeThread.whiteListThreadIds;
 
                 for (const thread of groupThreads) {
-                        const tid = String(thread.threadID);
+                  const tid = String(thread.threadID);
 
-                        // config.json-এর adminBot UID = Role 2
-                        // Role 2 user group-এর member হলেই Auto-WLT
-                        const hasRole2 = (thread.participantIDs || [])
-                                .map(String)
-                                .some(uid => adminBot.includes(uid));
+                  // config.json-এর adminBot UID = Role 2
+                  // Role 2 user group-এর member হলেই Auto-WLT
+                  const hasRole2 = (thread.participantIDs || [])
+                    .map(String)
+                    .some((uid) => adminBot.includes(uid));
 
-                        if (hasRole2) {
-                                if (!list.includes(tid)) {
-                                        list.push(tid);
-                                        changed = true;
-                                }
-                        }
-                        else {
-                                const index = list.indexOf(tid);
+                  if (hasRole2) {
+                    if (!list.includes(tid)) {
+                      list.push(tid);
+                      changed = true;
+                    }
+                  } else {
+                    const index = list.indexOf(tid);
 
-                                if (index !== -1 && tid !== "1744788026837243") {
-                                        list.splice(index, 1);
-                                        changed = true;
-                                }
-                        }
+                    if (index !== -1 && tid !== "1744788026837243") {
+                      list.splice(index, 1);
+                      changed = true;
+                    }
+                  }
                 }
 
                 if (changed) {
-                        writeFileSync(
-                                global.client.dirConfig,
-                                JSON.stringify(global.GoatBot.config, null, 2)
-                        );
+                  writeFileSync(
+                    global.client.dirConfig,
+                    JSON.stringify(global.GoatBot.config, null, 2)
+                  );
                 }
-        }
-}
-catch (e) {
-        console.log("[AUTO-WLT ERROR]", e);
-}
-// ================= END AUTO THREAD WHITELIST =================
+              }
+            } catch (e) {
+              console.log("[AUTO-WLT ERROR]", e);
+            }
+            // ================= END AUTO THREAD WHITELIST =================
 
-					let hasBanned = false;
-					global.botID = api.getCurrentUserID();
-					logColor("#f5ab00", createLine("BOT INFO"));
-					log.info("NODE VERSION", process.version);
-					log.info("PROJECT VERSION", currentVersion);
-					log.info("BOT ID", `${global.botID} - ${await getName(global.botID)}`);
-					log.info("PREFIX", global.GoatBot.config.prefix);
-					log.info("LANGUAGE", global.GoatBot.config.language);
-					log.info("BOT NICK NAME", global.GoatBot.config.nickNameBot || "GOAT BOT");
+            let hasBanned = false;
+            global.botID = api.getCurrentUserID();
+            logColor("#f5ab00", createLine("BOT INFO"));
+            log.info("NODE VERSION", process.version);
+            log.info("PROJECT VERSION", currentVersion);
+            log.info(
+              "BOT ID",
+              `${global.botID} - ${await getName(global.botID)}`
+            );
+            log.info("PREFIX", global.GoatBot.config.prefix);
+            log.info("LANGUAGE", global.GoatBot.config.language);
+            log.info(
+              "BOT NICK NAME",
+              global.GoatBot.config.nickNameBot || "GOAT BOT"
+            );
 
-					// ———————————————————— GBAN ————————————————————— //
-					let dataGban;
-					try {
-						const item = await axios.get("https://raw.githubusercontent.com/Savage-Army/gban/refs/heads/main/gban.json");
-						dataGban = item.data;
+            // ———————————————————— GBAN ————————————————————— //
+            let dataGban;
+            try {
+              const item = await axios.get(
+                "https://raw.githubusercontent.com/Savage-Army/gban/refs/heads/main/gban.json"
+              );
+              dataGban = item.data;
 
-						const botID = api.getCurrentUserID();
-						if (dataGban.hasOwnProperty(botID)) {
-							if (!dataGban[botID].toDate) {
-								log.err('GBAN', getText('login', 'gbanMessage', dataGban[botID].date, dataGban[botID].reason, dataGban[botID].date));
-								hasBanned = true;
-							}
-							else {
-								const currentDate = (new Date((await axios.get("http://worldtimeapi.org/api/timezone/UTC")).data.utc_datetime)).getTime();
-								if (currentDate < (new Date(dataGban[botID].date)).getTime()) {
-									log.err('GBAN', getText('login', 'gbanMessage', dataGban[botID].date, dataGban[botID].reason, dataGban[botID].date, dataGban[botID].toDate));
-									hasBanned = true;
-								}
-							}
-						}
+              const botID = api.getCurrentUserID();
+              if (dataGban.hasOwnProperty(botID)) {
+                if (!dataGban[botID].toDate) {
+                  log.err(
+                    "GBAN",
+                    getText(
+                      "login",
+                      "gbanMessage",
+                      dataGban[botID].date,
+                      dataGban[botID].reason,
+                      dataGban[botID].date
+                    )
+                  );
+                  hasBanned = true;
+                } else {
+                  const currentDate = new Date(
+                    (
+                      await axios.get(
+                        "http://worldtimeapi.org/api/timezone/UTC"
+                      )
+                    ).data.utc_datetime
+                  ).getTime();
+                  if (currentDate < new Date(dataGban[botID].date).getTime()) {
+                    log.err(
+                      "GBAN",
+                      getText(
+                        "login",
+                        "gbanMessage",
+                        dataGban[botID].date,
+                        dataGban[botID].reason,
+                        dataGban[botID].date,
+                        dataGban[botID].toDate
+                      )
+                    );
+                    hasBanned = true;
+                  }
+                }
+              }
 
-						for (const idad of global.GoatBot.config.adminBot) {
-							if (dataGban.hasOwnProperty(idad)) {
-								if (!dataGban[idad].toDate) {
-									log.err('GBAN', getText('login', 'gbanMessage', dataGban[idad].date, dataGban[idad].reason, dataGban[idad].date));
-									hasBanned = true;
-								}
-								else {
-									const currentDate = (new Date((await axios.get("http://worldtimeapi.org/api/timezone/UTC")).data.utc_datetime)).getTime();
-									if (currentDate < (new Date(dataGban[idad].date)).getTime()) {
-										log.err('GBAN', getText('login', 'gbanMessage', dataGban[idad].date, dataGban[idad].reason, dataGban[idad].date, dataGban[idad].toDate));
-										hasBanned = true;
-									}
-								}
-							}
-						}
-						if (hasBanned == true)
-							process.exit();
-					}
-					catch (e) {
-						console.log(e);
-						log.err('GBAN', getText('login', 'checkGbanError'));
-						process.exit();
-					}
+              for (const idad of global.GoatBot.config.adminBot) {
+                if (dataGban.hasOwnProperty(idad)) {
+                  if (!dataGban[idad].toDate) {
+                    log.err(
+                      "GBAN",
+                      getText(
+                        "login",
+                        "gbanMessage",
+                        dataGban[idad].date,
+                        dataGban[idad].reason,
+                        dataGban[idad].date
+                      )
+                    );
+                    hasBanned = true;
+                  } else {
+                    const currentDate = new Date(
+                      (
+                        await axios.get(
+                          "http://worldtimeapi.org/api/timezone/UTC"
+                        )
+                      ).data.utc_datetime
+                    ).getTime();
+                    if (currentDate < new Date(dataGban[idad].date).getTime()) {
+                      log.err(
+                        "GBAN",
+                        getText(
+                          "login",
+                          "gbanMessage",
+                          dataGban[idad].date,
+                          dataGban[idad].reason,
+                          dataGban[idad].date,
+                          dataGban[idad].toDate
+                        )
+                      );
+                      hasBanned = true;
+                    }
+                  }
+                }
+              }
+              if (hasBanned == true) process.exit();
+            } catch (e) {
+              console.log(e);
+              log.err("GBAN", getText("login", "checkGbanError"));
+              process.exit();
+            }
 
-					// ———————————————— NOTIFICATIONS ———————————————— //
-					let notification;
-					try {
-						const getNoti = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Gban/master/notification.txt");
-						notification = getNoti.data;
-					}
-					catch (err) {
-						log.err("ERROR", "Can't get notifications data");
-						process.exit();
-					}
+            // ———————————————— NOTIFICATIONS ———————————————— //
+            let notification;
+            try {
+              const getNoti = await axios.get(
+                "https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2-Gban/master/notification.txt"
+              );
+              notification = getNoti.data;
+            } catch (err) {
+              log.err("ERROR", "Can't get notifications data");
+              process.exit();
+            }
 
-					if (global.GoatBot.config.autoRefreshFbstate == true) {
-						changeFbStateByCode = true;
-						try {
-							const freshState = filterKeysAppState(api.getAppState());
-							writeFileSync(dirAccount, JSON.stringify(freshState, null, 2));
-							log.info("REFRESH FBSTATE", getText('login', 'refreshFbstateSuccess', path.basename(dirAccount)));
-						}
-						catch (err) {
-							log.warn("REFRESH FBSTATE", getText('login', 'refreshFbstateError', path.basename(dirAccount)), err);
-						}
-						setTimeout(() => changeFbStateByCode = false, 1000);
-					}
+            if (global.GoatBot.config.autoRefreshFbstate == true) {
+              changeFbStateByCode = true;
+              try {
+                const freshState = filterKeysAppState(api.getAppState());
+                writeFileSync(dirAccount, JSON.stringify(freshState, null, 2));
+                log.info(
+                  "REFRESH FBSTATE",
+                  getText(
+                    "login",
+                    "refreshFbstateSuccess",
+                    path.basename(dirAccount)
+                  )
+                );
+              } catch (err) {
+                log.warn(
+                  "REFRESH FBSTATE",
+                  getText(
+                    "login",
+                    "refreshFbstateError",
+                    path.basename(dirAccount)
+                  ),
+                  err
+                );
+              }
+              setTimeout(() => (changeFbStateByCode = false), 1000);
+            }
 
-					if (hasBanned == true) {
-						log.err('GBAN', getText('login', 'youAreBanned'));
-						process.exit();
-					}
+            if (hasBanned == true) {
+              log.err("GBAN", getText("login", "youAreBanned"));
+              process.exit();
+            }
 
-					// ——————————————————— LOAD DATA ——————————————————— //
-					const { threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, sequelize } = await require(process.env.NODE_ENV === 'development' ? "./loadData.dev.js" : "./loadData.js")(api, createLine);
-					await require("../custom.js")({ api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, getText });
-					await require(process.env.NODE_ENV === 'development' ? "./loadScripts.dev.js" : "./loadScripts.js")(api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, createLine);
+            // ——————————————————— LOAD DATA ——————————————————— //
+            const {
+              threadModel,
+              userModel,
+              dashBoardModel,
+              globalModel,
+              threadsData,
+              usersData,
+              dashBoardData,
+              globalData,
+              sequelize,
+            } = await require(process.env.NODE_ENV === "development"
+              ? "./loadData.dev.js"
+              : "./loadData.js")(api, createLine);
+            await require("../custom.js")({
+              api,
+              threadModel,
+              userModel,
+              dashBoardModel,
+              globalModel,
+              threadsData,
+              usersData,
+              dashBoardData,
+              globalData,
+              getText,
+            });
+            await require(process.env.NODE_ENV === "development"
+              ? "./loadScripts.dev.js"
+              : "./loadScripts.js")(
+              api,
+              threadModel,
+              userModel,
+              dashBoardModel,
+              globalModel,
+              threadsData,
+              usersData,
+              dashBoardData,
+              globalData,
+              createLine
+            );
 
-					// ———————————— CHECK AUTO LOAD SCRIPTS ———————————— //
-					if (global.GoatBot.config.autoLoadScripts?.enable == true) {
-						if (global.cmdsWatcher) {
-							try {
-								global.cmdsWatcher.close();
-							}
-							catch {}
+            // ———————————— CHECK AUTO LOAD SCRIPTS ———————————— //
+            if (global.GoatBot.config.autoLoadScripts?.enable == true) {
+              if (global.cmdsWatcher) {
+                try {
+                  global.cmdsWatcher.close();
+                } catch {}
 
-							global.cmdsWatcher = null;
-						}
+                global.cmdsWatcher = null;
+              }
 
-						if (global.eventsWatcher) {
-							try {
-								global.eventsWatcher.close();
-							}
-							catch {}
+              if (global.eventsWatcher) {
+                try {
+                  global.eventsWatcher.close();
+                } catch {}
 
-							global.eventsWatcher = null;
-						}
+                global.eventsWatcher = null;
+              }
 
-						const ignoreCmds = global.GoatBot.config.autoLoadScripts.ignoreCmds?.replace(/[ ,]+/g, ' ').trim().split(' ') || [];
-						const ignoreEvents = global.GoatBot.config.autoLoadScripts.ignoreEvents?.replace(/[ ,]+/g, ' ').trim().split(' ') || [];
+              const ignoreCmds =
+                global.GoatBot.config.autoLoadScripts.ignoreCmds
+                  ?.replace(/[ ,]+/g, " ")
+                  .trim()
+                  .split(" ") || [];
+              const ignoreEvents =
+                global.GoatBot.config.autoLoadScripts.ignoreEvents
+                  ?.replace(/[ ,]+/g, " ")
+                  .trim()
+                  .split(" ") || [];
 
-						global.cmdsWatcher = watch(`${process.cwd()}/scripts/cmds`, async (event, filename) => {
-							if (filename.endsWith('.js')) {
-								if (ignoreCmds.includes(filename) || filename.endsWith('.eg.js'))
-									return;
-								if ((event == 'change' || event == 'rename') && existsSync(`${process.cwd()}/scripts/cmds/${filename}`)) {
-									try {
-										const contentCommand = global.temp.contentScripts.cmds[filename] || "";
-										const currentContent = readFileSync(`${process.cwd()}/scripts/cmds/${filename}`, 'utf-8');
-										if (contentCommand == currentContent)
-											return;
-										global.temp.contentScripts.cmds[filename] = currentContent;
-										filename = filename.replace('.js', '');
+              global.cmdsWatcher = watch(
+                `${process.cwd()}/scripts/cmds`,
+                async (event, filename) => {
+                  if (filename.endsWith(".js")) {
+                    if (
+                      ignoreCmds.includes(filename) ||
+                      filename.endsWith(".eg.js")
+                    )
+                      return;
+                    if (
+                      (event == "change" || event == "rename") &&
+                      existsSync(`${process.cwd()}/scripts/cmds/${filename}`)
+                    ) {
+                      try {
+                        const contentCommand =
+                          global.temp.contentScripts.cmds[filename] || "";
+                        const currentContent = readFileSync(
+                          `${process.cwd()}/scripts/cmds/${filename}`,
+                          "utf-8"
+                        );
+                        if (contentCommand == currentContent) return;
+                        global.temp.contentScripts.cmds[filename] =
+                          currentContent;
+                        filename = filename.replace(".js", "");
 
-										const infoLoad = global.utils.loadScripts("cmds", filename, log, global.GoatBot.configCommands, api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData);
-										if (infoLoad.status == "success")
-											log.master("AUTO LOAD SCRIPTS", `Command ${filename}.js (${infoLoad.command.config.name}) has been reloaded`);
-										else
-											log.err("AUTO LOAD SCRIPTS", `Error when reload command ${filename}.js`, infoLoad.error);
-									}
-									catch (err) {
-										log.err("AUTO LOAD SCRIPTS", `Error when reload command ${filename}.js`, err);
-									}
-								}
-							}
-						});
+                        const infoLoad = global.utils.loadScripts(
+                          "cmds",
+                          filename,
+                          log,
+                          global.GoatBot.configCommands,
+                          api,
+                          threadModel,
+                          userModel,
+                          dashBoardModel,
+                          globalModel,
+                          threadsData,
+                          usersData,
+                          dashBoardData,
+                          globalData
+                        );
+                        if (infoLoad.status == "success")
+                          log.master(
+                            "AUTO LOAD SCRIPTS",
+                            `Command ${filename}.js (${infoLoad.command.config.name}) has been reloaded`
+                          );
+                        else
+                          log.err(
+                            "AUTO LOAD SCRIPTS",
+                            `Error when reload command ${filename}.js`,
+                            infoLoad.error
+                          );
+                      } catch (err) {
+                        log.err(
+                          "AUTO LOAD SCRIPTS",
+                          `Error when reload command ${filename}.js`,
+                          err
+                        );
+                      }
+                    }
+                  }
+                }
+              );
 
-						global.eventsWatcher = watch(`${process.cwd()}/scripts/events`, async (event, filename) => {
-							if (filename.endsWith('.js')) {
-								if (ignoreEvents.includes(filename) || filename.endsWith('.eg.js'))
-									return;
-								if ((event == 'change' || event == 'rename') && existsSync(`${process.cwd()}/scripts/events/${filename}`)) {
-									try {
-										const contentEvent = global.temp.contentScripts.events[filename] || "";
-										const currentContent = readFileSync(`${process.cwd()}/scripts/events/${filename}`, 'utf-8');
-										if (contentEvent == currentContent)
-											return;
-										global.temp.contentScripts.events[filename] = currentContent;
-										filename = filename.replace('.js', '');
+              global.eventsWatcher = watch(
+                `${process.cwd()}/scripts/events`,
+                async (event, filename) => {
+                  if (filename.endsWith(".js")) {
+                    if (
+                      ignoreEvents.includes(filename) ||
+                      filename.endsWith(".eg.js")
+                    )
+                      return;
+                    if (
+                      (event == "change" || event == "rename") &&
+                      existsSync(`${process.cwd()}/scripts/events/${filename}`)
+                    ) {
+                      try {
+                        const contentEvent =
+                          global.temp.contentScripts.events[filename] || "";
+                        const currentContent = readFileSync(
+                          `${process.cwd()}/scripts/events/${filename}`,
+                          "utf-8"
+                        );
+                        if (contentEvent == currentContent) return;
+                        global.temp.contentScripts.events[filename] =
+                          currentContent;
+                        filename = filename.replace(".js", "");
 
-										const infoLoad = global.utils.loadScripts("events", filename, log, global.GoatBot.configCommands, api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData);
-										if (infoLoad.status == "success")
-											log.master("AUTO LOAD SCRIPTS", `Event ${filename}.js (${infoLoad.command.config.name}) has been reloaded`);
-										else
-											log.err("AUTO LOAD SCRIPTS", `Error when reload event ${filename}.js`, infoLoad.error);
-									}
-									catch (err) {
-										log.err("AUTO LOAD SCRIPTS", `Error when reload event ${filename}.js`, err);
-									}
-								}
-							}
-						});
-					}
+                        const infoLoad = global.utils.loadScripts(
+                          "events",
+                          filename,
+                          log,
+                          global.GoatBot.configCommands,
+                          api,
+                          threadModel,
+                          userModel,
+                          dashBoardModel,
+                          globalModel,
+                          threadsData,
+                          usersData,
+                          dashBoardData,
+                          globalData
+                        );
+                        if (infoLoad.status == "success")
+                          log.master(
+                            "AUTO LOAD SCRIPTS",
+                            `Event ${filename}.js (${infoLoad.command.config.name}) has been reloaded`
+                          );
+                        else
+                          log.err(
+                            "AUTO LOAD SCRIPTS",
+                            `Error when reload event ${filename}.js`,
+                            infoLoad.error
+                          );
+                      } catch (err) {
+                        log.err(
+                          "AUTO LOAD SCRIPTS",
+                          `Error when reload event ${filename}.js`,
+                          err
+                        );
+                      }
+                    }
+                  }
+                }
+              );
+            }
 
-					// ——————————————————— DASHBOARD ——————————————————— //
-					if (global.GoatBot.config.dashBoard?.enable == true && dashBoardIsRunning == false) {
-						logColor('#f5ab00', createLine('DASHBOARD'));
-						try {
-							await require("../../dashboard/app.js")(api);
-							log.info("DASHBOARD", getText('login', 'openDashboardSuccess'));
-							dashBoardIsRunning = true;
-						}
-						catch (err) {
-							log.err("DASHBOARD", getText('login', 'openDashboardError'), err);
-						}
-					}
+            // ——————————————————— DASHBOARD ——————————————————— //
+            if (
+              global.GoatBot.config.dashBoard?.enable == true &&
+              dashBoardIsRunning == false
+            ) {
+              logColor("#f5ab00", createLine("DASHBOARD"));
+              try {
+                await require("../../dashboard/app.js")(api);
+                log.info("DASHBOARD", getText("login", "openDashboardSuccess"));
+                dashBoardIsRunning = true;
+              } catch (err) {
+                log.err(
+                  "DASHBOARD",
+                  getText("login", "openDashboardError"),
+                  err
+                );
+              }
+            }
 
-					// ———————————————————— ADMIN BOT ———————————————————— //
-					logColor('#f5ab00', character);
-					let i = 0;
-					const adminBot = global.GoatBot.config.adminBot
-						.filter(item => !isNaN(item))
-						.map(item => item = item.toString());
-					for (const uid of adminBot) {
-						try {
-							const userName = await usersData.getName(uid);
-							log.master("ADMINBOT", `[${++i}] ${uid} | ${userName}`);
-						}
-						catch (e) {
-							log.master("ADMINBOT", `[${++i}] ${uid}`);
-						}
-					}
-					log.master("NOTIFICATION", (notification || "").trim());
-					log.master("SUCCESS", getText('login', 'runBot'));
-					log.master("LOAD TIME", `${convertTime(Date.now() - global.GoatBot.startTime)}`);
-					logColor("#f5ab00", createLine("COPYRIGHT"));
-					console.log(`\x1b[1m\x1b[33m${("COPYRIGHT:")}\x1b[0m\x1b[1m\x1b[37m \x1b[0m\x1b[1m\x1b[36m${("Project GoatBot v2 created by ntkhang03 (https://github.com/ntkhang03), please do not sell this source code or claim it as your own. Thank you!")}\x1b[0m`);
-					logColor("#f5ab00", character);
-					global.GoatBot.config.adminBot = adminBot;
-					writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-					writeFileSync(global.client.dirConfigCommands, JSON.stringify(global.GoatBot.configCommands, null, 2));
+            // ———————————————————— ADMIN BOT ———————————————————— //
+            logColor("#f5ab00", character);
+            let i = 0;
+            const adminBot = global.GoatBot.config.adminBot
+              .filter((item) => !isNaN(item))
+              .map((item) => (item = item.toString()));
+            for (const uid of adminBot) {
+              try {
+                const userName = await usersData.getName(uid);
+                log.master("ADMINBOT", `[${++i}] ${uid} | ${userName}`);
+              } catch (e) {
+                log.master("ADMINBOT", `[${++i}] ${uid}`);
+              }
+            }
+            log.master("NOTIFICATION", (notification || "").trim());
+            log.master("SUCCESS", getText("login", "runBot"));
+            log.master(
+              "LOAD TIME",
+              `${convertTime(Date.now() - global.GoatBot.startTime)}`
+            );
+            logColor("#f5ab00", createLine("COPYRIGHT"));
+            console.log(
+              `\x1b[1m\x1b[33m${"COPYRIGHT:"}\x1b[0m\x1b[1m\x1b[37m \x1b[0m\x1b[1m\x1b[36m${"Project GoatBot v2 created by ntkhang03 (https://github.com/ntkhang03), please do not sell this source code or claim it as your own. Thank you!"}\x1b[0m`
+            );
+            logColor("#f5ab00", character);
+            global.GoatBot.config.adminBot = adminBot;
+            writeFileSync(
+              global.client.dirConfig,
+              JSON.stringify(global.GoatBot.config, null, 2)
+            );
+            writeFileSync(
+              global.client.dirConfigCommands,
+              JSON.stringify(global.GoatBot.configCommands, null, 2)
+            );
 
-					const { restartListenMqtt } = global.GoatBot.config;
-					let intervalCheckLiveCookieAndRelogin = false;
+            const { restartListenMqtt } = global.GoatBot.config;
+            let intervalCheckLiveCookieAndRelogin = false;
 
-					// —————————————————— CALLBACK LISTEN —————————————————— //
-					async function callBackListen(error, event) {
-    if (error) {
-							global.responseUptimeCurrent = responseUptimeError;
-							if (
-								error.error == "Not logged in" ||
-								error.error == "Not logged in." ||
-								error.error == "Connection refused: Server unavailable"
-							) {
-								log.err("NOT LOGGEG IN", getText('login', 'notLoggedIn'), error);
-								global.responseUptimeCurrent = responseUptimeError;
-								global.statusAccountBot = 'can\'t login';
-								if (!isSendNotiErrorMessage) {
-									await handlerWhenListenHasError({ api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, error });
-									isSendNotiErrorMessage = true;
-								}
+            // —————————————————— CALLBACK LISTEN —————————————————— //
+            async function callBackListen(error, event) {
+              if (error) {
+                global.responseUptimeCurrent = responseUptimeError;
+                if (
+                  error.error == "Not logged in" ||
+                  error.error == "Not logged in." ||
+                  error.error == "Connection refused: Server unavailable"
+                ) {
+                  log.err(
+                    "NOT LOGGEG IN",
+                    getText("login", "notLoggedIn"),
+                    error
+                  );
+                  global.responseUptimeCurrent = responseUptimeError;
+                  global.statusAccountBot = "can't login";
+                  if (!isSendNotiErrorMessage) {
+                    await handlerWhenListenHasError({
+                      api,
+                      threadModel,
+                      userModel,
+                      dashBoardModel,
+                      globalModel,
+                      threadsData,
+                      usersData,
+                      dashBoardData,
+                      globalData,
+                      error,
+                    });
+                    isSendNotiErrorMessage = true;
+                  }
 
-								if (global.GoatBot.config.autoRestartWhenListenMqttError)
-									process.exit(2);
-								else {
-									const keyListen = Object.keys(callbackListenTime).pop();
-									if (callbackListenTime[keyListen])
-										callbackListenTime[keyListen] = () => { };
-									
-									let currentState;
-									try {
-										currentState = filterKeysAppState(api.getAppState());
-									}
-									catch {
-										currentState = appState;
-									}
+                  if (global.GoatBot.config.autoRestartWhenListenMqttError)
+                    process.exit(2);
+                  else {
+                    const keyListen = Object.keys(callbackListenTime).pop();
+                    if (callbackListenTime[keyListen])
+                      callbackListenTime[keyListen] = () => {};
 
-									const cookieString = currentState
-										.map(i => `${i.key}=${i.value}`)
-										.join("; ");
+                    let currentState;
+                    try {
+                      currentState = filterKeysAppState(api.getAppState());
+                    } catch {
+                      currentState = appState;
+                    }
 
-									let times = 5;
+                    const cookieString = currentState
+                      .map((i) => `${i.key}=${i.value}`)
+                      .join("; ");
 
-									const spin = createOraDots(getText('login', 'retryCheckLiveCookie', times));
-									const countTimes = setInterval(() => {
-										times--;
-										if (times == 0)
-											times = 5;
-										spin.text = getText('login', 'retryCheckLiveCookie', times);
-									}, 1000);
+                    let times = 5;
 
-									if (intervalCheckLiveCookieAndRelogin == false) {
-										intervalCheckLiveCookieAndRelogin = true;
-										const interval = setInterval(async () => {
-											const cookieIsLive = await checkLiveCookie(cookieString, facebookAccount.userAgent);
-											if (cookieIsLive) {
-												clearInterval(interval);
-												clearInterval(countTimes);
-												intervalCheckLiveCookieAndRelogin = false;
-												const keyListen = Date.now();
-												isSendNotiErrorMessage = false;
-												global.GoatBot.Listening = api.listenMqtt(createCallBackListen(keyListen));
-											}
-										}, 5000);
-									}
-								}
-								return;
-							}
-							else if (error == "Connection closed." || error == "Connection closed by user.") {
-								return;
-							}
-							else {
-								await handlerWhenListenHasError({ api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, error });
-								return log.err("LISTEN_MQTT", getText('login', 'callBackError'), error);
-							}
-						}
-						global.responseUptimeCurrent = responseUptimeSuccess;
-						global.statusAccountBot = 'good';
-						
-const configLog = global.GoatBot.config.logEvents;
-						if (isSendNotiErrorMessage == true)
-							isSendNotiErrorMessage = false;
+                    const spin = createOraDots(
+                      getText("login", "retryCheckLiveCookie", times)
+                    );
+                    const countTimes = setInterval(() => {
+                      times--;
+                      if (times == 0) times = 5;
+                      spin.text = getText(
+                        "login",
+                        "retryCheckLiveCookie",
+                        times
+                      );
+                    }, 1000);
 
-						if (
-							global.GoatBot.config.whiteListMode?.enable == true
-							&& global.GoatBot.config.whiteListModeThread?.enable == true
-							&& !global.GoatBot.config.adminBot.includes(event.senderID)
-						) {
-							if (
-								!global.GoatBot.config.whiteListMode.whiteListIds.includes(event.senderID)
-								&& !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(event.threadID)
-								&& !global.GoatBot.config.adminBot.includes(event.senderID)
-							)
-								return;
-						}
-						else if (
-							global.GoatBot.config.whiteListMode?.enable == true
-							&& !global.GoatBot.config.whiteListMode.whiteListIds.includes(event.senderID)
-							&& !global.GoatBot.config.adminBot.includes(event.senderID)
-						)
-							return;
-						else if (
-							global.GoatBot.config.whiteListModeThread?.enable == true &&
-							!global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(event.threadID) &&
-							!global.GoatBot.config.adminBot.includes(event.senderID)
-						) {
-							if (event.senderID == api.getCurrentUserID())
-								return;
+                    if (intervalCheckLiveCookieAndRelogin == false) {
+                      intervalCheckLiveCookieAndRelogin = true;
+                      const interval = setInterval(async () => {
+                        const cookieIsLive = await checkLiveCookie(
+                          cookieString,
+                          facebookAccount.userAgent
+                        );
+                        if (cookieIsLive) {
+                          clearInterval(interval);
+                          clearInterval(countTimes);
+                          intervalCheckLiveCookieAndRelogin = false;
+                          const keyListen = Date.now();
+                          isSendNotiErrorMessage = false;
+                          global.GoatBot.Listening = api.listenMqtt(
+                            createCallBackListen(keyListen)
+                          );
+                        }
+                      }, 5000);
+                    }
+                  }
+                  return;
+                } else if (
+                  error == "Connection closed." ||
+                  error == "Connection closed by user."
+                ) {
+                  return;
+                } else {
+                  await handlerWhenListenHasError({
+                    api,
+                    threadModel,
+                    userModel,
+                    dashBoardModel,
+                    globalModel,
+                    threadsData,
+                    usersData,
+                    dashBoardData,
+                    globalData,
+                    error,
+                  });
+                  return log.err(
+                    "LISTEN_MQTT",
+                    getText("login", "callBackError"),
+                    error
+                  );
+                }
+              }
+              global.responseUptimeCurrent = responseUptimeSuccess;
+              global.statusAccountBot = "good";
 
-							if (!event.body || !event.body.startsWith(getPrefix(event.threadID)))
-								return;
+              const configLog = global.GoatBot.config.logEvents;
+              if (isSendNotiErrorMessage == true)
+                isSendNotiErrorMessage = false;
 
-							const last = global.notifiedThreads[event.threadID] || 0;
+              if (
+                global.GoatBot.config.whiteListMode?.enable == true &&
+                global.GoatBot.config.whiteListModeThread?.enable == true &&
+                !global.GoatBot.config.adminBot.includes(event.senderID)
+              ) {
+                if (
+                  !global.GoatBot.config.whiteListMode.whiteListIds.includes(
+                    event.senderID
+                  ) &&
+                  !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(
+                    event.threadID
+                  ) &&
+                  !global.GoatBot.config.adminBot.includes(event.senderID)
+                )
+                  return;
+              } else if (
+                global.GoatBot.config.whiteListMode?.enable == true &&
+                !global.GoatBot.config.whiteListMode.whiteListIds.includes(
+                  event.senderID
+                ) &&
+                !global.GoatBot.config.adminBot.includes(event.senderID)
+              )
+                return;
+              else if (
+                global.GoatBot.config.whiteListModeThread?.enable == true &&
+                !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(
+                  event.threadID
+                ) &&
+                !global.GoatBot.config.adminBot.includes(event.senderID)
+              ) {
+                if (event.senderID == api.getCurrentUserID()) return;
 
-							if (Date.now() - last < 30 * 60 * 1000)
-								return;
+                if (
+                  !event.body ||
+                  !event.body.startsWith(getPrefix(event.threadID))
+                )
+                  return;
 
-							global.notifiedThreads[event.threadID] = Date.now();
+                const last = global.notifiedThreads[event.threadID] || 0;
 
-							return api.sendMessage(
-`⚠️ | This group is not authorized to use this bot.
+                if (Date.now() - last < 30 * 60 * 1000) return;
+
+                global.notifiedThreads[event.threadID] = Date.now();
+
+                return api.sendMessage(
+                  `⚠️ | This group is not authorized to use this bot.
 
 To activate the bot in this group, please contact the bot administrator.
 
@@ -1270,209 +1808,265 @@ To activate the bot in this group, please contact the bot administrator.
 https://fb.com/profile.php?id=61581351693349
 
 After approval, the bot will be activated automatically.`,
-								event.threadID
-							);
-						}
+                  event.threadID
+                );
+              }
 
-						if (event.messageID && event.type == "message") {
-							if (storage5Message.includes(event.messageID))
-								Object.keys(callbackListenTime).slice(0, -1).forEach(key => {
-									callbackListenTime[key] = () => { };
-								});
-							else
-								storage5Message.push(event.messageID);
-							if (storage5Message.length > 5)
-								storage5Message.shift();
-						}
+              if (event.messageID && event.type == "message") {
+                if (storage5Message.includes(event.messageID))
+                  Object.keys(callbackListenTime)
+                    .slice(0, -1)
+                    .forEach((key) => {
+                      callbackListenTime[key] = () => {};
+                    });
+                else storage5Message.push(event.messageID);
+                if (storage5Message.length > 5) storage5Message.shift();
+              }
 
-						if (configLog.disableAll === false && configLog[event.type] !== false) {
-							const participantIDs_ = [...event.participantIDs || []];
-							if (event.participantIDs)
-								event.participantIDs = 'Array(' + event.participantIDs.length + ')';
+              if (
+                configLog.disableAll === false &&
+                configLog[event.type] !== false
+              ) {
+                const participantIDs_ = [...(event.participantIDs || [])];
+                if (event.participantIDs)
+                  event.participantIDs =
+                    "Array(" + event.participantIDs.length + ")";
 
-							console.log(colors.green((event.type || "").toUpperCase() + ":"), jsonStringifyColor(event, null, 2));
+                console.log(
+                  colors.green((event.type || "").toUpperCase() + ":"),
+                  jsonStringifyColor(event, null, 2)
+                );
 
-							if (event.participantIDs)
-								event.participantIDs = participantIDs_;
-						}
+                if (event.participantIDs)
+                  event.participantIDs = participantIDs_;
+              }
 
-						if ((event.senderID && dataGban[event.senderID] || event.userID && dataGban[event.userID])) {
-							if (event.body && event.threadID) {
-								const prefix = getPrefix(event.threadID);
-								if (event.body.startsWith(prefix))
-									return api.sendMessage(getText('login', 'userBanned'), event.threadID);
-								return;
-							}
-							else
-								return;
-						}
+              if (
+                (event.senderID && dataGban[event.senderID]) ||
+                (event.userID && dataGban[event.userID])
+              ) {
+                if (event.body && event.threadID) {
+                  const prefix = getPrefix(event.threadID);
+                  if (event.body.startsWith(prefix))
+                    return api.sendMessage(
+                      getText("login", "userBanned"),
+                      event.threadID
+                    );
+                  return;
+                } else return;
+              }
 
-						const handlerAction = require("../handler/handlerAction.js")(api, threadModel, userModel, dashBoardModel, globalModel, usersData, threadsData, dashBoardData, globalData);
+              const handlerAction = require("../handler/handlerAction.js")(
+                api,
+                threadModel,
+                userModel,
+                dashBoardModel,
+                globalModel,
+                usersData,
+                threadsData,
+                dashBoardData,
+                globalData
+              );
 
-						if (hasBanned === false)
-							handlerAction(event);
-						else
-							return log.err('GBAN', getText('login', 'youAreBanned'));
-					}
+              if (hasBanned === false) handlerAction(event);
+              else return log.err("GBAN", getText("login", "youAreBanned"));
+            }
 
-					// ————————————————— CREATE CALLBACK ————————————————— //
-					function createCallBackListen(key) {
-						key = randomString(10) + (key || Date.now());
-						callbackListenTime[key] = callBackListen;
-						return function (error, event) {
-							callbackListenTime[key](error, event);
-						};
-					}
+            // ————————————————— CREATE CALLBACK ————————————————— //
+            function createCallBackListen(key) {
+              key = randomString(10) + (key || Date.now());
+              callbackListenTime[key] = callBackListen;
+              return function (error, event) {
+                callbackListenTime[key](error, event);
+              };
+            }
 
-					// ———————————————————— START BOT ———————————————————— //
-					await stopListening();
-					global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
-					global.GoatBot.callBackListen = callBackListen;
+            // ———————————————————— START BOT ———————————————————— //
+            await stopListening();
+            global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
+            global.GoatBot.callBackListen = callBackListen;
 
-					// ——————————————————— UPTIME ——————————————————— //
-					if (global.GoatBot.config.serverUptime.enable == true && !global.GoatBot.config.dashBoard?.enable && !global.serverUptimeRunning) {
-						const http = require('http');
-						const express = require('express');
-						const app = express();
-						const server = http.createServer(app);
-						const { data: html } = await axios.get("https://raw.githubusercontent.com/ntkhang03/resources-goat-bot/master/homepage/home.html");
-						const PORT = global.GoatBot.config.dashBoard?.port || (!isNaN(global.GoatBot.config.serverUptime.port) && global.GoatBot.config.serverUptime.port) || 3001;
-						app.get('/', (req, res) => res.send(html));
-						app.get('/uptime', global.responseUptimeCurrent);
-						let nameUpTime;
-						try {
-							nameUpTime = `https://${process.env.REPL_OWNER ?
-								`${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` :
-								process.env.API_SERVER_EXTERNAL == "https://api.glitch.com" ?
-									`${process.env.PROJECT_DOMAIN}.glitch.me` :
-									`localhost:${PORT}`}`;
-							nameUpTime.includes('localhost') && (nameUpTime = nameUpTime.replace('https', 'http'));
-							await server.listen(PORT);
-							log.info("UPTIME", getText('login', 'openServerUptimeSuccess', nameUpTime));
-							if (global.GoatBot.config.serverUptime.socket?.enable == true)
-								require('./socketIO.js')(server);
-							global.serverUptimeRunning = true;
-						}
-						catch (err) {
-							log.err("UPTIME", getText('login', 'openServerUptimeError'), err);
-						}
-					}
+            // ——————————————————— UPTIME ——————————————————— //
+            if (
+              global.GoatBot.config.serverUptime.enable == true &&
+              !global.GoatBot.config.dashBoard?.enable &&
+              !global.serverUptimeRunning
+            ) {
+              const http = require("http");
+              const express = require("express");
+              const app = express();
+              const server = http.createServer(app);
+              const { data: html } = await axios.get(
+                "https://raw.githubusercontent.com/ntkhang03/resources-goat-bot/master/homepage/home.html"
+              );
+              const PORT =
+                global.GoatBot.config.dashBoard?.port ||
+                (!isNaN(global.GoatBot.config.serverUptime.port) &&
+                  global.GoatBot.config.serverUptime.port) ||
+                3001;
+              app.get("/", (req, res) => res.send(html));
+              app.get("/uptime", global.responseUptimeCurrent);
+              let nameUpTime;
+              try {
+                nameUpTime = `https://${
+                  process.env.REPL_OWNER
+                    ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`
+                    : process.env.API_SERVER_EXTERNAL ==
+                      "https://api.glitch.com"
+                    ? `${process.env.PROJECT_DOMAIN}.glitch.me`
+                    : `localhost:${PORT}`
+                }`;
+                nameUpTime.includes("localhost") &&
+                  (nameUpTime = nameUpTime.replace("https", "http"));
+                await server.listen(PORT);
+                log.info(
+                  "UPTIME",
+                  getText("login", "openServerUptimeSuccess", nameUpTime)
+                );
+                if (global.GoatBot.config.serverUptime.socket?.enable == true)
+                  require("./socketIO.js")(server);
+                global.serverUptimeRunning = true;
+              } catch (err) {
+                log.err(
+                  "UPTIME",
+                  getText("login", "openServerUptimeError"),
+                  err
+                );
+              }
+            }
 
-					// ———————————————————— RESTART LISTEN ———————————————————— //
-					if (restartListenMqtt.enable == true) {
-						if (restartListenMqtt.logNoti == true) {
-							log.info("LISTEN_MQTT", getText('login', 'restartListenMessage', convertTime(restartListenMqtt.timeRestart, true)));
-							log.info("BOT_STARTED", getText('login', 'startBotSuccess'));
+            // ———————————————————— RESTART LISTEN ———————————————————— //
+            if (restartListenMqtt.enable == true) {
+              if (restartListenMqtt.logNoti == true) {
+                log.info(
+                  "LISTEN_MQTT",
+                  getText(
+                    "login",
+                    "restartListenMessage",
+                    convertTime(restartListenMqtt.timeRestart, true)
+                  )
+                );
+                log.info("BOT_STARTED", getText("login", "startBotSuccess"));
 
-							logColor("#f5ab00", character);
-						}
-						const restart = setInterval(async function () {
-							if (restartListenMqtt.enable == false) {
-								clearInterval(restart);
-								return log.warn("LISTEN_MQTT", getText('login', 'stopRestartListenMessage'));
-							}
-							try {
-								await stopListening();
-								await sleep(restartListenMqtt.delayAfterStopListening || 2000);
-								global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
-								log.info("LISTEN_MQTT", getText('login', 'restartListenMessage2'));
-							}
-							catch (e) {
-								log.err("LISTEN_MQTT", getText('login', 'restartListenMessageError'), e);
-							}
-						}, restartListenMqtt.timeRestart);
-						global.intervalRestartListenMqtt = restart;
-					}
-					require('../autoUptime.js');
-					resolveLogin();
-				});
-			})(appState);
-		});
+                logColor("#f5ab00", character);
+              }
+              const restart = setInterval(async function () {
+                if (restartListenMqtt.enable == false) {
+                  clearInterval(restart);
+                  return log.warn(
+                    "LISTEN_MQTT",
+                    getText("login", "stopRestartListenMessage")
+                  );
+                }
+                try {
+                  await stopListening();
+                  await sleep(
+                    restartListenMqtt.delayAfterStopListening || 2000
+                  );
+                  global.GoatBot.Listening = api.listenMqtt(
+                    createCallBackListen()
+                  );
+                  log.info(
+                    "LISTEN_MQTT",
+                    getText("login", "restartListenMessage2")
+                  );
+                } catch (e) {
+                  log.err(
+                    "LISTEN_MQTT",
+                    getText("login", "restartListenMessageError"),
+                    e
+                  );
+                }
+              }, restartListenMqtt.timeRestart);
+              global.intervalRestartListenMqtt = restart;
+            }
+            require("../autoUptime.js");
+            resolveLogin();
+          }
+        );
+      })(appState);
+    });
 
-		// 📌 SAFE ACCOUNT FILE WATCHER LOGIC
-		if (global.GoatBot.config.autoReloginWhenChangeAccount) {
-			if (global.accountWatcherTimer) {
-				clearTimeout(global.accountWatcherTimer);
-				global.accountWatcherTimer = null;
-			}
+    // 📌 SAFE ACCOUNT FILE WATCHER LOGIC
+    if (global.GoatBot.config.autoReloginWhenChangeAccount) {
+      if (global.accountWatcherTimer) {
+        clearTimeout(global.accountWatcherTimer);
+        global.accountWatcherTimer = null;
+      }
 
-			global.accountWatcherTimer = setTimeout(function () {
-				global.accountWatcherTimer = null;
+      global.accountWatcherTimer = setTimeout(function () {
+        global.accountWatcherTimer = null;
 
-				// পুরোনো watcher থাকলে আগে বন্ধ
-				if (global.accountFileWatcher) {
-					try {
-						global.accountFileWatcher.close();
-					}
-					catch (err) {
-						log.warn("ACCOUNT WATCHER", "Failed to close old watcher:", err.message);
-					}
+        // পুরোনো watcher থাকলে আগে বন্ধ
+        if (global.accountFileWatcher) {
+          try {
+            global.accountFileWatcher.close();
+          } catch (err) {
+            log.warn(
+              "ACCOUNT WATCHER",
+              "Failed to close old watcher:",
+              err.message
+            );
+          }
 
-					global.accountFileWatcher = null;
-				}
+          global.accountFileWatcher = null;
+        }
 
-				try {
-					global.accountFileWatcher = watch(dirAccount, async (type) => {
-						try {
-							if (type !== "change")
-								return;
+        try {
+          global.accountFileWatcher = watch(dirAccount, async (type) => {
+            try {
+              if (type !== "change") return;
 
-							if (changeFbStateByCode)
-								return;
+              if (changeFbStateByCode) return;
 
-							const currentMtime = fs.statSync(dirAccount).mtimeMs;
+              const currentMtime = fs.statSync(dirAccount).mtimeMs;
 
-							if (latestChangeContentAccount === currentMtime)
-								return;
+              if (latestChangeContentAccount === currentMtime) return;
 
-							latestChangeContentAccount = currentMtime;
+              latestChangeContentAccount = currentMtime;
 
-							log.info(
-								"ACCOUNT WATCHER",
-								"Account file changed, restarting Facebook session..."
-							);
+              log.info(
+                "ACCOUNT WATCHER",
+                "Account file changed, restarting Facebook session..."
+              );
 
-							clearInterval(global.intervalRestartListenMqtt);
-							delete global.intervalRestartListenMqtt;
+              clearInterval(global.intervalRestartListenMqtt);
+              delete global.intervalRestartListenMqtt;
 
-							global.compulsoryStopLisening = true;
+              global.compulsoryStopLisening = true;
 
-							// watcher আগে বন্ধ, যাতে restart-এর সময় আবার trigger না হয়
-							if (global.accountFileWatcher) {
-								try {
-									global.accountFileWatcher.close();
-								}
-								catch {}
+              // watcher আগে বন্ধ, যাতে restart-এর সময় আবার trigger না হয়
+              if (global.accountFileWatcher) {
+                try {
+                  global.accountFileWatcher.close();
+                } catch {}
 
-								global.accountFileWatcher = null;
-							}
+                global.accountFileWatcher = null;
+              }
 
-							await startBot(false);
-						}
-						catch (err) {
-							log.err(
-								"ACCOUNT WATCHER",
-								"Error while handling account file change:",
-								err
-							);
-						}
-					});
+              await startBot(false);
+            } catch (err) {
+              log.err(
+                "ACCOUNT WATCHER",
+                "Error while handling account file change:",
+                err
+              );
+            }
+          });
 
-					log.info("ACCOUNT WATCHER", "Account file watcher started.");
-				}
-				catch (err) {
-					log.err(
-						"ACCOUNT WATCHER",
-						"Failed to start account file watcher:",
-						err
-					);
-				}
-			}, 10000);
-		}
-	}
-	finally {
-		global.startBotRunning = false;
-	}
+          log.info("ACCOUNT WATCHER", "Account file watcher started.");
+        } catch (err) {
+          log.err(
+            "ACCOUNT WATCHER",
+            "Failed to start account file watcher:",
+            err
+          );
+        }
+      }, 10000);
+    }
+  } finally {
+    global.startBotRunning = false;
+  }
 }
 
 global.GoatBot.reLoginBot = startBot;

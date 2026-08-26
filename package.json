@@ -1,5 +1,5 @@
 {
-  "name": "goat-bot-v2",
+  "name": "tessa-prime-bot",
   "version": "1.5.35",
   "description": "A simple fb chat bot made by ntkhang & updated by rakib",
   "main": "index.js",
@@ -8,7 +8,7 @@
     "npm": ">=7.0.0"
   },
   "dependencies": {
-    "@cexy/wonfca": "^1.1.1",
+    "@cexy/wonfca": "^1.1.2",
     "@distube/ytdl-core": "^4.16.12",
     "@google-cloud/text-to-speech": "^5.4.0",
     "@google/genai": "^1.22.0",
