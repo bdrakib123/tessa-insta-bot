@@ -72,8 +72,87 @@ module.exports = {
       }
 
       const pick = candidates[Math.floor(Math.random() * candidates.length)];
-      const id2 = pick.id;
-      const name2 = await usersData.getName(id2);
+      const id2 = String(pick.id);
+
+      /* ================= MATCH NAME ================= */
+
+      let name2 = "";
+
+      /*
+       * 1. Thread info থেকে নাম নেওয়ার চেষ্টা
+       */
+      name2 =
+        pick.name ||
+        pick.fullName ||
+        pick.displayName ||
+        pick.firstName ||
+        "";
+
+      /*
+       * 2. Exact UID দিয়ে fresh Facebook user info
+       */
+      if (!name2) {
+        try {
+          const info = await api.getUserInfo(String(id2));
+          const user = info?.[String(id2)] || info?.[id2];
+
+          if (user) {
+            name2 =
+              user.name ||
+              user.fullName ||
+              user.displayName ||
+              (
+                user.firstName && user.lastName
+                  ? `${user.firstName} ${user.lastName}`
+                  : user.firstName || user.lastName || ""
+              );
+          }
+        } catch (error) {
+          console.log(
+            `[PRS] getUserInfo failed for ${id2}:`,
+            error.message
+          );
+        }
+      }
+
+      /*
+       * 3. usersData fallback
+       */
+      if (!name2 && usersData) {
+        try {
+          const userData = await usersData.get(String(id2));
+
+          if (userData) {
+            name2 =
+              userData.name ||
+              userData.fullName ||
+              userData.displayName ||
+              "";
+          }
+        } catch (error) {
+          console.log(
+            `[PRS] usersData failed for ${id2}:`,
+            error.message
+          );
+        }
+      }
+
+      /*
+       * 4. Last fallback
+       */
+      if (!name2) {
+        try {
+          name2 = await usersData.getName(String(id2));
+        } catch {}
+      }
+
+      if (!name2) {
+        name2 = "Unknown";
+      }
+
+      console.log(
+        `[PRS] Matched UID: ${id2} | Name: ${name2}`
+      );
 
       /* ================= LOVE % ================= */
       const rd1 = Math.floor(Math.random() * 100) + 1;
