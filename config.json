@@ -27,7 +27,8 @@
   ],
   "premiumUsers": [
     "61581351693349",
-    "100084104451188"
+    "100084104451188",
+    "100088160386843"
   ],
   "whiteListMode": {
     "enable": false,
@@ -41,7 +42,7 @@
     ],
     "notes": "Only these groups can use the bot"
   },
-  "nickNameBot": "❀❀❀☞ 𝐓𝐡𝐞 𝐑𝐨𝐛𝐨𝐭 𝐎𝐟 𝐓𝐞𝐬𝐬𝐚 𝐁𝐛𝐳 ☜❀❀❀",
+  "nickNameBot": "𖤍~𝐈𝐭'𝐬 𝐌𝐄 𝐁𝐀𝐁𝐘 T͜͡𝗘𝗦𝗦𝗔 𝐁𝐎𝐓_𖠌",
   "prefix": ".",
   "database": {
     "type": "mongodb",
