@@ -251,11 +251,87 @@ module.exports = {
         );
       }
 
-      const matchName =
+      /* ================= MATCH NAME ================= */
+
+      let matchName = "Unknown";
+
+      /*
+       * First try data already available from thread info
+       */
+      matchName =
         selectedMatch.name ||
         selectedMatch.fullName ||
         selectedMatch.displayName ||
-        "Unknown";
+        selectedMatch.firstName ||
+        selectedMatch.lastName ||
+        "";
+
+      /*
+       * If thread data does not contain the name,
+       * fetch fresh user information using the exact UID.
+       */
+      if (!matchName) {
+        try {
+          const userInfo = await api.getUserInfo(
+            String(selectedMatchID)
+          );
+
+          const freshUser =
+            userInfo?.[String(selectedMatchID)] ||
+            userInfo?.[selectedMatchID];
+
+          if (freshUser) {
+            matchName =
+              freshUser.name ||
+              freshUser.fullName ||
+              freshUser.displayName ||
+              freshUser.firstName ||
+              (
+                freshUser.firstName &&
+                freshUser.lastName
+                  ? `${freshUser.firstName} ${freshUser.lastName}`
+                  : ""
+              ) ||
+              "";
+          }
+        } catch (error) {
+          console.log(
+            `[PAIR] Failed to fetch matched user name ${selectedMatchID}:`,
+            error.message
+          );
+        }
+      }
+
+      /*
+       * Final fallback: usersData
+       */
+      if (!matchName && usersData) {
+        try {
+          const matchUserData =
+            await usersData.get(String(selectedMatchID));
+
+          if (matchUserData) {
+            matchName =
+              matchUserData.name ||
+              matchUserData.fullName ||
+              matchUserData.displayName ||
+              "";
+          }
+        } catch (error) {
+          console.log(
+            `[PAIR] usersData match error ${selectedMatchID}:`,
+            error.message
+          );
+        }
+      }
+
+      if (!matchName) {
+        matchName = "Unknown";
+      }
+
+      console.log(
+        `[PAIR] Match UID: ${selectedMatchID} | Name: ${matchName}`
+      );
 
       /* ================= BACKGROUNDS ================= */
 
