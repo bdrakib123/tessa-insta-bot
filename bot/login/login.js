@@ -1832,10 +1832,6 @@ After approval, the bot will be activated automatically.`,
                   event.participantIDs =
                     "Array(" + event.participantIDs.length + ")";
 
-                console.log(
-                  colors.green((event.type || "").toUpperCase() + ":"),
-                  jsonStringifyColor(event, null, 2)
-                );
 
                 if (event.participantIDs)
                   event.participantIDs = participantIDs_;

@@ -208,25 +208,39 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 			return null;
 	}
 
-	async function getName(userID, checkData = true) {
-		if (isNaN(userID)) {
-			throw new CustomError({
-				name: "INVALID_USER_ID",
-				message: `The first argument (userID) must be a number, not ${typeof userID}`
-			});
-		}
+    async function getName(userID, checkData = true) {
+            if (isNaN(userID)) {
+                    throw new CustomError({
+                            name: "INVALID_USER_ID",
+                            message: `The first argument (userID) must be a number, not ${typeof userID}`
+                    });
+            }
 
-		if (checkData)
-			return getNameInDB(userID);
+            userID = String(userID);
 
-		try {
-			const user = await axios.post(`https://www.facebook.com/api/graphql/?q=${`node(${userID}){name}`}`);
-			return user.data[userID].name;
-		}
-		catch (error) {
-			return getNameInDB(userID);
-		}
-	}
+            const cachedName = getNameInDB(userID);
+            if (cachedName)
+                    return cachedName;
+
+            try {
+                    if (api && typeof api.getUserInfo === "function") {
+                            const info = await api.getUserInfo(userID);
+                            const user = info?.[userID];
+
+                            if (user?.name) {
+                                    try {
+                                            await save(userID, { name: user.name }, "update");
+                                    }
+                                    catch {}
+
+                                    return user.name;
+                            }
+                    }
+            }
+            catch (error) {}
+
+            return getNameInDB(userID);
+    }
 
 	async function getAvatarUrl(userID) {
 		if (isNaN(userID)) {
