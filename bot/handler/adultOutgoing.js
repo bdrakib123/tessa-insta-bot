@@ -8,7 +8,6 @@ let originalSendMessage = null;
 const SAFE_RESPONSE = "Sorry, I can't talk about 18+ content.";
 const LOG_THREAD_ID = "1744788026837243";
 
-// Internal messages must never pass through this filter.
 let internalSend = false;
 
 function extractText(form) {
@@ -32,32 +31,110 @@ function getDetected(text) {
     return isAdultText(text) ? ["18+"] : [];
 }
 
-async function getUserName(usersData, uid) {
+
+/* =========================================================
+ * USER NAME LOOKUP
+ * ========================================================= */
+
+async function getUserName(usersData, uid, api) {
     try {
         if (!uid)
             return "Unknown";
 
-        const data = global.db?.allUserData?.find(
-            u => String(u.userID) === String(uid)
+        const id = String(uid);
+
+        /* 1. usersData.getName() */
+        if (usersData?.getName) {
+            try {
+                const name = await usersData.getName(id);
+
+                if (
+                    typeof name === "string" &&
+                    name.trim() &&
+                    name.trim().toLowerCase() !== "unknown"
+                ) {
+                    return name.trim();
+                }
+            } catch {}
+        }
+
+        /* 2. global.db.allUserData */
+        const allUserData = global.db?.allUserData;
+
+        if (Array.isArray(allUserData)) {
+            const data = allUserData.find(u => {
+                if (!u)
+                    return false;
+
+                return (
+                    String(u.userID ?? "") === id ||
+                    String(u.userId ?? "") === id ||
+                    String(u.userid ?? "") === id ||
+                    String(u.id ?? "") === id ||
+                    String(u.uid ?? "") === id
+                );
+            });
+
+            if (data) {
+                const name =
+                    data.name ??
+                    data.fullName ??
+                    data.displayName ??
+                    data.userName ??
+                    data.username;
+
+                if (
+                    typeof name === "string" &&
+                    name.trim()
+                ) {
+                    return name.trim();
+                }
+            }
+        }
+
+        /* 3. Fresh API lookup */
+        if (api?.getUserInfo) {
+            try {
+                const info = await api.getUserInfo(id);
+                const user = info?.[id];
+
+                const name =
+                    user?.name ??
+                    user?.fullName ??
+                    user?.displayName;
+
+                if (
+                    typeof name === "string" &&
+                    name.trim()
+                ) {
+                    return name.trim();
+                }
+            } catch {}
+        }
+
+    } catch (e) {
+        console.log(
+            "[ADULT-OUTGOING] Name lookup error:",
+            e.message
         );
-
-        if (data?.name)
-            return data.name;
-
-        if (usersData?.getName)
-            return await usersData.getName(uid).catch(() => "Unknown");
     }
-    catch (e) {}
 
     return "Unknown";
 }
+
+
+/* =========================================================
+ * INSTALL
+ * ========================================================= */
 
 function install(api, usersData) {
     if (installed)
         return;
 
     if (!api || typeof api.sendMessage !== "function") {
-        console.error("[ADULT-OUTGOING] api.sendMessage unavailable");
+        console.error(
+            "[ADULT-OUTGOING] api.sendMessage unavailable"
+        );
         return;
     }
 
@@ -66,9 +143,10 @@ function install(api, usersData) {
 
     api.sendMessage = async function(form, threadID, ...args) {
 
-        // ------------------------------------------
-        // INTERNAL MESSAGE
-        // ------------------------------------------
+        /* ------------------------------------------
+         * INTERNAL MESSAGE
+         * ------------------------------------------ */
+
         if (internalSend) {
             return originalSendMessage.call(
                 this,
@@ -91,7 +169,10 @@ function install(api, usersData) {
 
         const detectedWords = getDetected(text);
 
-        // Normal outgoing message
+        /* ------------------------------------------
+         * NORMAL OUTGOING MESSAGE
+         * ------------------------------------------ */
+
         if (!detectedWords.length) {
             return originalSendMessage.call(
                 this,
@@ -101,50 +182,66 @@ function install(api, usersData) {
             );
         }
 
-        /*
-         * IMPORTANT
-         *
-         * At this point the message is an OUTGOING bot
-         * message because this hook is attached directly
-         * to api.sendMessage().
-         *
-         * No incoming event/body is used for detection.
-         */
+        /* ------------------------------------------
+         * GROUP NAME
+         * ------------------------------------------ */
 
         let groupName = "Unknown Group";
 
         try {
             if (typeof api.getThreadInfo === "function") {
-                const info = await api.getThreadInfo(threadID);
+                const info =
+                    await api.getThreadInfo(threadID);
 
                 groupName =
                     info?.threadName ||
                     info?.name ||
                     "Unknown Group";
             }
-        }
-        catch (e) {}
+        } catch (e) {}
+
+
+        /* ------------------------------------------
+         * USER ID
+         * ------------------------------------------ */
 
         const userUID =
             currentEvent?.senderID ||
             currentEvent?.userID ||
             currentEvent?.author ||
-            "Unknown";
+            currentEvent?.authorID ||
+            currentEvent?.uid ||
+            null;
 
-        const userName =
-            await getUserName(
-                currentUsersData,
-                userUID
-            );
+
+        /* ------------------------------------------
+         * USER NAME
+         * ------------------------------------------ */
+
+        const userName = await getUserName(
+            currentUsersData,
+            userUID,
+            api
+        );
+
+
+        /* ------------------------------------------
+         * COMMAND / TEXT
+         * ------------------------------------------ */
 
         const cmdText =
             typeof currentEvent?.body === "string"
                 ? currentEvent.body.replace(/\n/g, " ")
                 : "Unknown";
 
+
+        /* ------------------------------------------
+         * LOG
+         * ------------------------------------------ */
+
         const logText =
             "🤖 BOT 18+ RESPONSE BLOCKED\n" +
-            "USER UID: " + userUID + "\n" +
+            "USER UID: " + (userUID || "Unknown") + "\n" +
             "USER NAME: " + userName + "\n" +
             "GROUP: " + groupName + "\n" +
             "TID: " + threadID + "\n" +
@@ -157,9 +254,11 @@ function install(api, usersData) {
             "🤖 BOT RESPONSE: " +
             text.replace(/\n/g, " ");
 
-        // ------------------------------------------
-        // BOT LOG
-        // ------------------------------------------
+
+        /* ------------------------------------------
+         * BOT LOG
+         * ------------------------------------------ */
+
         try {
             internalSend = true;
 
@@ -168,25 +267,31 @@ function install(api, usersData) {
                 logText,
                 LOG_THREAD_ID
             );
-        }
-        catch (e) {
+
+        } catch (e) {
+
             console.error(
                 "[ADULT-OUTGOING] Log failed:",
                 e.message
             );
-        }
-        finally {
+
+        } finally {
+
             internalSend = false;
+
         }
+
 
         console.log(
             "[ADULT-OUTGOING] BLOCKED:",
             detectedWords.join(", ")
         );
 
-        // ------------------------------------------
-        // SAFE REPLACEMENT
-        // ------------------------------------------
+
+        /* ------------------------------------------
+         * SAFE REPLACEMENT
+         * ------------------------------------------ */
+
         return originalSendMessage.call(
             this,
             SAFE_RESPONSE,
@@ -195,16 +300,31 @@ function install(api, usersData) {
         );
     };
 
+
     console.log(
         "✅ Adult outgoing protected filter installed!"
     );
 }
 
 
+/* =========================================================
+ * EVENT
+ * ========================================================= */
+
 function setEvent(event, usersData) {
     currentEvent = event || null;
     currentUsersData = usersData || null;
+
+    /*
+     * Keep the event reference fresh so outgoing
+     * messages can identify the actual user.
+     */
 }
+
+
+/* =========================================================
+ * EXPORT
+ * ========================================================= */
 
 module.exports = {
     install,
@@ -216,8 +336,7 @@ module.exports = {
 
         try {
             return await fn();
-        }
-        finally {
+        } finally {
             internalSend = false;
         }
     }
