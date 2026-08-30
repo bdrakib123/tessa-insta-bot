@@ -282,7 +282,7 @@ module.exports = {
    * with that active GC during this runtime.
    */
 
-  onLoad: async () => {
+  onLoad: async ({ api } = {}) => {
     try {
       const config = global.GoatBot?.config;
 
@@ -293,30 +293,44 @@ module.exports = {
         return;
       }
 
+      if (!api?.getThreadList) {
+        console.log(
+          "[Whitelist AutoCheck] API getThreadList unavailable."
+        );
+        return;
+      }
+
       const adminBot = Array.isArray(config.adminBot)
         ? config.adminBot.map(String)
         : [];
 
-      const allThreads =
-        Array.isArray(global.db?.allThreadData)
-          ? global.db.allThreadData
-          : [];
-
-      let activeCount = 0;
-
       /*
-       * Clear old runtime state.
-       * activeThreads is RAM-only, so this represents
-       * only the current bot runtime.
+       * Fresh runtime state.
        */
       activeThreads.clear();
 
-      for (const thread of allThreads) {
+      /*
+       * Startup scan ONLY.
+       *
+       * This identifies GC threads containing a
+       * Role 2/adminBot member.
+       *
+       * IMPORTANT:
+       * This does NOT modify WLT.
+       */
+      const allThreads =
+        await api.getThreadList(
+          9999999,
+          null,
+          "INBOX"
+        );
+
+      let activeCount = 0;
+
+      for (const thread of allThreads || []) {
         if (!thread?.threadID) {
           continue;
         }
-
-        const tid = String(thread.threadID);
 
         const isGroup =
           thread.isGroup === true ||
@@ -326,25 +340,17 @@ module.exports = {
           continue;
         }
 
-        /*
-         * Only CURRENT members count.
-         */
-        const members = Array.isArray(thread.members)
-          ? thread.members
-              .filter(member =>
-                member &&
-                member.userID != null &&
-                member.inGroup !== false
-              )
-              .map(member => String(member.userID))
-          : [];
+        const participantIDs =
+          Array.isArray(thread.participantIDs)
+            ? thread.participantIDs.map(String)
+            : [];
 
-        const hasRole2 = members.some(
+        const hasRole2 = participantIDs.some(
           uid => adminBot.includes(uid)
         );
 
         if (hasRole2) {
-          if (activeThreads.add(tid)) {
+          if (activeThreads.add(thread.threadID)) {
             activeCount++;
           }
         }
@@ -355,7 +361,7 @@ module.exports = {
       );
 
       console.log(
-        "[Whitelist AutoCheck] WLT changes will occur only on first user interaction."
+        "[Whitelist AutoCheck] Startup scan did not modify WLT."
       );
 
     } catch (error) {
