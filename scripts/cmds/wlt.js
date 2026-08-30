@@ -1,4 +1,3 @@
-const { config } = global.GoatBot;
 const { client } = global;
 const { writeFileSync } = require("fs-extra");
 
@@ -63,12 +62,18 @@ module.exports = {
 	},
 
 	onStart: async function ({
+
 		message,
 		args,
 		event,
 		getLang,
 		api
 	}) {
+
+                // Always use the latest runtime config.
+                // Avoid stale config after config reload.
+                const config = global.GoatBot.config;
+
 
 		/*
 		 * Make sure config structure exists

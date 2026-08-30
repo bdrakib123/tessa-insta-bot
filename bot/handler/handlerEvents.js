@@ -429,6 +429,31 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         if (!threadID)
             return;
 
+        /*
+         * Runtime Auto-WLT:
+         * Register this GC only on its first message/command
+         * after the bot is running.
+         *
+         * This does NOT run Auto-WLT on every message.
+         */
+        if (isGroup) {
+            try {
+                const autoUpdateThread =
+                    require("../../scripts/events/autoUpdateInfoThread");
+
+                await autoUpdateThread.registerRuntimeThread(
+                    threadID,
+                    api,
+                    threadsData
+                );
+            } catch (error) {
+                console.log(
+                    `[Runtime Auto-WLT Error] ${threadID}:`,
+                    error?.message || error
+                );
+            }
+        }
+
         const senderID = event.userID || event.senderID || event.author;
 
         // Ignore messages sent by the bot itself

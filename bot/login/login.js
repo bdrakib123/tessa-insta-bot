@@ -1177,58 +1177,7 @@ async function startBot(loginWithEmail = false) {
               }
             }
 
-            // ================= AUTO THREAD WHITELIST =================
-            try {
-              if (global.GoatBot.config.whiteListModeThread?.enable) {
-                const adminBot = (global.GoatBot.config.adminBot || []).map(
-                  String
-                );
 
-                const listThread = await api.getThreadList(100, null, [
-                  "INBOX",
-                ]);
-                const groupThreads = listThread.filter((t) => t.isGroup);
-
-                let changed = false;
-
-                const list =
-                  global.GoatBot.config.whiteListModeThread.whiteListThreadIds;
-
-                for (const thread of groupThreads) {
-                  const tid = String(thread.threadID);
-
-                  // config.json-এর adminBot UID = Role 2
-                  // Role 2 user group-এর member হলেই Auto-WLT
-                  const hasRole2 = (thread.participantIDs || [])
-                    .map(String)
-                    .some((uid) => adminBot.includes(uid));
-
-                  if (hasRole2) {
-                    if (!list.includes(tid)) {
-                      list.push(tid);
-                      changed = true;
-                    }
-                  } else {
-                    const index = list.indexOf(tid);
-
-                    if (index !== -1 && tid !== "1744788026837243") {
-                      list.splice(index, 1);
-                      changed = true;
-                    }
-                  }
-                }
-
-                if (changed) {
-                  writeFileSync(
-                    global.client.dirConfig,
-                    JSON.stringify(global.GoatBot.config, null, 2)
-                  );
-                }
-              }
-            } catch (e) {
-              console.log("[AUTO-WLT ERROR]", e);
-            }
-            // ================= END AUTO THREAD WHITELIST =================
 
             let hasBanned = false;
             global.botID = api.getCurrentUserID();

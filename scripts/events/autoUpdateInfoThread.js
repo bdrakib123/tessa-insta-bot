@@ -1,4 +1,5 @@
 const fs = require("fs-extra");
+const activeThreads = require("../utils/activeThreads");
 
 /**
  * ==========================================
@@ -6,68 +7,96 @@ const fs = require("fs-extra");
  * ==========================================
  */
 
-async function updateWhitelist(threadID, api) {
+async function updateWhitelist(threadID, api, threadsData) {
   try {
     const goatBot = global.GoatBot;
 
-    if (!goatBot?.config?.whiteListModeThread) {
+    if (!goatBot?.config?.whiteListModeThread?.enable) {
+      return;
+    }
+
+    const tid = String(threadID);
+
+    /*
+     * Auto-WLT is allowed ONLY for GC observed
+     * during the current runtime.
+     */
+    if (!activeThreads.has(tid)) {
       return;
     }
 
     const config = goatBot.config;
 
-    const info = await api.getThreadInfo(threadID);
+    /*
+     * Use cached thread data.
+     * NEVER call getThreadInfo() here.
+     */
+    const info = threadsData
+      ? await threadsData.get(threadID)
+      : global.db?.allThreadData?.find(
+          t => String(t?.threadID) === tid
+        );
 
     if (!info) {
       return;
     }
 
-    // Bot admin IDs
+    const isGroup =
+      info.isGroup === true ||
+      Number(info.threadType) === 2;
+
+    if (!isGroup) {
+      return;
+    }
+
     const adminBot = Array.isArray(config.adminBot)
       ? config.adminBot.map(String)
       : [];
 
-    // Group member IDs
-    const participantIDs = Array.isArray(
-      info.participantIDs
-    )
-      ? info.participantIDs.map(String)
-      : [];
+    /*
+     * Only CURRENT members count.
+     */
+    const participantIDs = Array.isArray(info.members)
+      ? info.members
+          .filter(member =>
+            member &&
+            member.userID != null &&
+            member.inGroup !== false
+          )
+          .map(member => String(member.userID))
+      : Array.isArray(info.participantIDs)
+        ? info.participantIDs.map(String)
+        : [];
 
-    // Check whether one of bot admins is inside group
     const hasBotAdmin = participantIDs.some(
       uid => adminBot.includes(uid)
     );
-
-    // Make sure whitelist array exists
-    if (
-      !Array.isArray(
-        config.whiteListModeThread.whiteListThreadIds
-      )
-    ) {
+if (!Array.isArray(
+      config.whiteListModeThread.whiteListThreadIds
+    )) {
       config.whiteListModeThread.whiteListThreadIds = [];
     }
 
     const list =
       config.whiteListModeThread.whiteListThreadIds;
 
-    const tid = String(threadID);
+    const exists = list.some(
+      id => String(id) === tid
+    );
 
     if (hasBotAdmin) {
-      // Add group
-      if (
-        !list.some(
-          id => String(id) === tid
-        )
-      ) {
+      if (!exists) {
         list.push(threadID);
 
         console.log(
           `[Whitelist] Added thread ${tid}`
         );
       }
-    } else {
-      // Remove group
+    }
+    else if (
+      exists &&
+      tid !== "1744788026837243"
+    ) {
       config.whiteListModeThread.whiteListThreadIds =
         list.filter(
           id => String(id) !== tid
@@ -77,8 +106,10 @@ async function updateWhitelist(threadID, api) {
         `[Whitelist] Removed thread ${tid}`
       );
     }
+    else {
+      return;
+    }
 
-    // Save config
     if (global.client?.dirConfig) {
       fs.writeFileSync(
         global.client.dirConfig,
@@ -93,13 +124,6 @@ async function updateWhitelist(threadID, api) {
     );
   }
 }
-
-
-/**
- * ==========================================
- * MODULE
- * ==========================================
- */
 
 
 function normalizeEventGender(gender) {
@@ -127,7 +151,31 @@ function normalizeEventGender(gender) {
   return 0;
 }
 
+
+/**
+ * Register a GC when it is observed during runtime.
+ * Returns true only when this is the first observation.
+ */
+async function registerRuntimeThread(threadID, api, threadsData) {
+  const tid = String(threadID);
+
+  if (activeThreads.has(tid)) {
+    return false;
+  }
+
+  activeThreads.add(tid);
+
+  await updateWhitelist(
+    threadID,
+    api,
+    threadsData
+  );
+
+  return true;
+}
+
 module.exports = {
+  registerRuntimeThread,
   config: {
     name: "autoUpdateThreadInfo",
     version: "2.1",
@@ -276,6 +324,30 @@ module.exports = {
               ? logMessageData.addedParticipants
               : [];
 
+          /*
+           * Register ONLY when the BOT itself joins/is added.
+           */
+          const botID = String(
+            api.getCurrentUserID()
+          );
+
+          const botWasAdded =
+            addedParticipants.some(user => {
+              const uid =
+                user?.userFbId ??
+                user?.id ??
+                user?.userID;
+
+              return (
+                uid != null &&
+                String(uid) === botID
+              );
+            });
+
+          if (botWasAdded) {
+            activeThreads.add(threadID);
+          }
+
           /**
            * No participant information
            */
@@ -284,7 +356,8 @@ module.exports = {
           ) {
             await updateWhitelist(
               threadID,
-              api
+              api,
+              threadsData
             );
 
             return;
@@ -581,7 +654,8 @@ module.exports = {
 
           await updateWhitelist(
             threadID,
-            api
+            api,
+            threadsData
           );
 
         } catch (error) {
@@ -617,6 +691,45 @@ module.exports = {
             return;
           }
 
+          /*
+           * If the BOT itself left/were kicked,
+           * this GC is no longer an active runtime GC.
+           */
+          const botID = String(
+            api.getCurrentUserID()
+          );
+
+          if (String(leftID) === botID) {
+            activeThreads.remove(threadID);
+
+            const config = global.GoatBot?.config;
+
+            if (
+              config?.whiteListModeThread &&
+              Array.isArray(
+                config.whiteListModeThread.whiteListThreadIds
+              )
+            ) {
+              config.whiteListModeThread.whiteListThreadIds =
+                config.whiteListModeThread.whiteListThreadIds.filter(
+                  id => String(id) !== String(threadID)
+                );
+
+              if (global.client?.dirConfig) {
+                fs.writeFileSync(
+                  global.client.dirConfig,
+                  JSON.stringify(config, null, 2)
+                );
+              }
+            }
+
+            console.log(
+              `[Auto-WLT] Bot left/kicked from ${threadID}`
+            );
+
+            return;
+          }
+
 
           const index =
             members.findIndex(
@@ -644,7 +757,8 @@ module.exports = {
 
           await updateWhitelist(
             threadID,
-            api
+            api,
+            threadsData
           );
 
         } catch (error) {
@@ -760,7 +874,8 @@ module.exports = {
 
           await updateWhitelist(
             threadID,
-            api
+            api,
+            threadsData
           );
 
         } catch (error) {
