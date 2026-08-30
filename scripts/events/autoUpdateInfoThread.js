@@ -195,6 +195,33 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     info.isGroup === true ||
     Number(info.threadType) === 2;
 
+  const debugAdminBot = Array.isArray(global.GoatBot?.config?.adminBot)
+    ? global.GoatBot.config.adminBot.map(String)
+    : [];
+
+  const debugMembers = Array.isArray(info.members)
+    ? info.members
+        .filter(member =>
+          member &&
+          member.userID != null &&
+          member.inGroup !== false
+        )
+        .map(member => String(member.userID))
+    : Array.isArray(info.participantIDs)
+      ? info.participantIDs.map(String)
+      : [];
+
+  const debugMatches = debugMembers.filter(uid =>
+    debugAdminBot.includes(uid)
+  );
+
+  console.log("[Auto-WLT CHECK]", {
+    threadID: tid,
+    isGroup,
+    memberCount: debugMembers.length,
+    role2Matches: debugMatches
+  });
+
   if (!isGroup) {
     return false;
   }
