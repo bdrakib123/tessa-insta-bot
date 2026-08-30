@@ -436,22 +436,26 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
          *
          * This does NOT run Auto-WLT on every message.
          */
-        if (isGroup) {
-            try {
-                const autoUpdateThread =
-                    require("../../scripts/events/autoUpdateInfoThread");
+        /*
+         * Runtime Auto-WLT:
+         * The first message/command from ANY user can
+         * register the GC. Group detection is performed
+         * from cached thread data inside registerRuntimeThread().
+         */
+        try {
+            const autoUpdateThread =
+                require("../../scripts/events/autoUpdateInfoThread");
 
-                await autoUpdateThread.registerRuntimeThread(
-                    threadID,
-                    api,
-                    threadsData
-                );
-            } catch (error) {
-                console.log(
-                    `[Runtime Auto-WLT Error] ${threadID}:`,
-                    error?.message || error
-                );
-            }
+            await autoUpdateThread.registerRuntimeThread(
+                threadID,
+                api,
+                threadsData
+            );
+        } catch (error) {
+            console.log(
+                `[Runtime Auto-WLT Error] ${threadID}:`,
+                error?.message || error
+            );
         }
 
         const senderID = event.userID || event.senderID || event.author;

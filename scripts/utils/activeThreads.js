@@ -1,95 +1,59 @@
-const fs = require("fs-extra");
-const path = require("path");
-
-const file = path.join(
-  __dirname,
-  "..",
-  "data",
-  "activeThreads.json"
-);
-
-function load() {
-  try {
-    if (!fs.existsSync(file)) {
-      fs.ensureFileSync(file);
-      fs.writeJsonSync(file, []);
-      return [];
-    }
-
-    const data = fs.readJsonSync(file);
-
-    return Array.isArray(data)
-      ? [...new Set(data.map(String))]
-      : [];
-  } catch (error) {
-    console.log(
-      "[ActiveThreads Load Error]:",
-      error?.message || error
-    );
-
-    return [];
-  }
-}
-
-function save(ids) {
-  fs.writeJsonSync(
-    file,
-    [...new Set(ids.map(String))],
-    {
-      spaces: 2,
-      EOL: "\n"
-    }
-  );
-}
+const active = new Set();
 
 function add(threadID) {
   const tid = String(threadID);
-  const active = load();
 
-  if (!active.includes(tid)) {
-    active.push(tid);
-    save(active);
-
-    console.log(
-      `[ActiveThreads] Added ${tid}`
-    );
-
-    return true;
+  if (active.has(tid)) {
+    return false;
   }
 
-  return false;
+  active.add(tid);
+
+  console.log(
+    `[ActiveThreads] Added ${tid}`
+  );
+
+  return true;
 }
 
 function remove(threadID) {
   const tid = String(threadID);
-  const active = load();
 
-  const next = active.filter(
-    id => String(id) !== tid
-  );
-
-  if (next.length !== active.length) {
-    save(next);
-
-    console.log(
-      `[ActiveThreads] Removed ${tid}`
-    );
-
-    return true;
+  if (!active.has(tid)) {
+    return false;
   }
 
-  return false;
+  active.delete(tid);
+
+  console.log(
+    `[ActiveThreads] Removed ${tid}`
+  );
+
+  return true;
 }
 
 function has(threadID) {
-  return load().includes(String(threadID));
+  return active.has(String(threadID));
+}
+
+function load() {
+  return [...active];
+}
+
+function save(ids) {
+  active.clear();
+
+  if (Array.isArray(ids)) {
+    for (const id of ids) {
+      active.add(String(id));
+    }
+  }
 }
 
 module.exports = {
-  file,
-  load,
-  save,
   add,
   remove,
-  has
+  has,
+  load,
+  save
 };

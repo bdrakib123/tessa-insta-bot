@@ -159,12 +159,55 @@ function normalizeEventGender(gender) {
 async function registerRuntimeThread(threadID, api, threadsData) {
   const tid = String(threadID);
 
+  /*
+   * Only the first runtime observation is checked.
+   * Later messages do nothing.
+   */
   if (activeThreads.has(tid)) {
     return false;
   }
 
+  /*
+   * Determine whether this is actually a group
+   * from cached thread data.
+   */
+  let info = null;
+
+  try {
+    info = threadsData
+      ? await threadsData.get(threadID)
+      : global.db?.allThreadData?.find(
+          t => String(t?.threadID) === tid
+        );
+  } catch (error) {
+    console.log(
+      `[Runtime Auto-WLT] Thread data error ${tid}:`,
+      error?.message || error
+    );
+    return false;
+  }
+
+  if (!info) {
+    return false;
+  }
+
+  const isGroup =
+    info.isGroup === true ||
+    Number(info.threadType) === 2;
+
+  if (!isGroup) {
+    return false;
+  }
+
+  /*
+   * Register this GC as active for this runtime.
+   */
   activeThreads.add(tid);
 
+  /*
+   * First observation only:
+   * check Role 2 / adminBot membership.
+   */
   await updateWhitelist(
     threadID,
     api,
