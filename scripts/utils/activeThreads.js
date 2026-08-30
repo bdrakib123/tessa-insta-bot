@@ -3,15 +3,11 @@ const active = new Set();
 function add(threadID) {
   const tid = String(threadID);
 
-  if (active.has(tid)) {
+  if (active.has(tid))
     return false;
-  }
 
   active.add(tid);
-
-  console.log(
-    `[ActiveThreads] Added ${tid}`
-  );
+  console.log(`[ActiveThreads] Added ${tid}`);
 
   return true;
 }
@@ -19,15 +15,11 @@ function add(threadID) {
 function remove(threadID) {
   const tid = String(threadID);
 
-  if (!active.has(tid)) {
+  if (!active.has(tid))
     return false;
-  }
 
   active.delete(tid);
-
-  console.log(
-    `[ActiveThreads] Removed ${tid}`
-  );
+  console.log(`[ActiveThreads] Removed ${tid}`);
 
   return true;
 }
@@ -40,14 +32,8 @@ function load() {
   return [...active];
 }
 
-function save(ids) {
+function clear() {
   active.clear();
-
-  if (Array.isArray(ids)) {
-    for (const id of ids) {
-      active.add(String(id));
-    }
-  }
 }
 
 module.exports = {
@@ -55,5 +41,5 @@ module.exports = {
   remove,
   has,
   load,
-  save
+  clear
 };

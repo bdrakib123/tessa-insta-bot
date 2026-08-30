@@ -1,5 +1,6 @@
 const fs = require("fs-extra");
 const activeThreads = require("../utils/activeThreads");
+const checkedRuntimeThreads = new Set();
 
 /**
  * ==========================================
@@ -160,30 +161,47 @@ async function registerRuntimeThread(threadID, api, threadsData) {
   const tid = String(threadID);
 
   /*
-   * Only the first runtime observation is checked.
-   * Later messages do nothing.
+   * Only the first user interaction after startup
+   * should trigger the Auto-WLT check.
    */
-  if (activeThreads.has(tid)) {
+  if (checkedRuntimeThreads.has(tid)) {
     return false;
   }
 
   /*
-   * Determine whether this is actually a group
-   * from cached thread data.
+   * This GC must have been detected as active during
+   * startup. If it wasn't detected, do not perform
+   * a runtime API scan.
    */
+  if (!activeThreads.has(tid)) {
+    return false;
+  }
+
+  /*
+   * Mark it checked BEFORE the API call so concurrent
+   * messages cannot trigger multiple checks.
+   */
+  checkedRuntimeThreads.add(tid);
+
   let info = null;
 
   try {
-    info = threadsData
-      ? await threadsData.get(threadID)
-      : global.db?.allThreadData?.find(
-          t => String(t?.threadID) === tid
-        );
+    /*
+     * Only this GC and only once:
+     * get the latest participant list.
+     */
+    info = await api.getThreadInfo(threadID);
   } catch (error) {
+    /*
+     * Allow retry if the first API request failed.
+     */
+    checkedRuntimeThreads.delete(tid);
+
     console.log(
-      `[Runtime Auto-WLT] Thread data error ${tid}:`,
+      `[Auto-WLT] getThreadInfo failed ${tid}:`,
       error?.message || error
     );
+
     return false;
   }
 
@@ -191,57 +209,45 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     return false;
   }
 
-  const isGroup =
-    info.isGroup === true ||
-    Number(info.threadType) === 2;
-
-  const debugAdminBot = Array.isArray(global.GoatBot?.config?.adminBot)
+  const adminBot = Array.isArray(
+    global.GoatBot?.config?.adminBot
+  )
     ? global.GoatBot.config.adminBot.map(String)
     : [];
 
-  const debugMembers = Array.isArray(info.members)
-    ? info.members
-        .filter(member =>
-          member &&
-          member.userID != null &&
-          member.inGroup !== false
-        )
-        .map(member => String(member.userID))
-    : Array.isArray(info.participantIDs)
-      ? info.participantIDs.map(String)
-      : [];
+  const participantIDs = Array.isArray(
+    info.participantIDs
+  )
+    ? info.participantIDs.map(String)
+    : [];
 
-  const debugMatches = debugMembers.filter(uid =>
-    debugAdminBot.includes(uid)
+  const hasRole2 = participantIDs.some(
+    uid => adminBot.includes(uid)
   );
 
-  console.log("[Auto-WLT CHECK]", {
-    threadID: tid,
-    isGroup,
-    memberCount: debugMembers.length,
-    role2Matches: debugMatches
-  });
+  console.log(
+    "[Auto-WLT FIRST INTERACTION]",
+    {
+      threadID: tid,
+      participantCount: participantIDs.length,
+      hasRole2
+    }
+  );
 
-  if (!isGroup) {
-    return false;
+  /*
+   * Role 2 exists -> Auto-WLT.
+   */
+  if (hasRole2) {
+    await updateWhitelist(
+      threadID,
+      api,
+      threadsData
+    );
+
+    return true;
   }
 
-  /*
-   * Register this GC as active for this runtime.
-   */
-  activeThreads.add(tid);
-
-  /*
-   * First observation only:
-   * check Role 2 / adminBot membership.
-   */
-  await updateWhitelist(
-    threadID,
-    api,
-    threadsData
-  );
-
-  return true;
+  return false;
 }
 
 module.exports = {
@@ -256,26 +262,100 @@ module.exports = {
 
   /**
    * ==========================================
-   * ON LOAD
+   * ON LOAD - ACTIVE GC SCAN ONLY
+   * ==========================================
+   *
+   * Startup only identifies GC threads that have
+   * a Role 2/adminBot member.
    *
    * IMPORTANT:
-   * getThreadList() removed because the
-   * current FCA throws:
-   *
-   * getThreadList: [object Object]
-   *
-   * Whitelist is updated through events instead.
-   * ==========================================
+   * This does NOT add anything to WLT.
+   * WLT is added only when a user first interacts
+   * with that active GC during this runtime.
    */
 
   onLoad: async () => {
-    console.log(
-      "[Whitelist AutoCheck] Startup scan skipped."
-    );
+    try {
+      const config = global.GoatBot?.config;
 
-    console.log(
-      "[Whitelist AutoCheck] Event-based whitelist system is active."
-    );
+      if (!config?.whiteListModeThread?.enable) {
+        console.log(
+          "[Whitelist AutoCheck] Mode disabled."
+        );
+        return;
+      }
+
+      const adminBot = Array.isArray(config.adminBot)
+        ? config.adminBot.map(String)
+        : [];
+
+      const allThreads =
+        Array.isArray(global.db?.allThreadData)
+          ? global.db.allThreadData
+          : [];
+
+      let activeCount = 0;
+
+      /*
+       * Clear old runtime state.
+       * activeThreads is RAM-only, so this represents
+       * only the current bot runtime.
+       */
+      activeThreads.clear();
+
+      for (const thread of allThreads) {
+        if (!thread?.threadID) {
+          continue;
+        }
+
+        const tid = String(thread.threadID);
+
+        const isGroup =
+          thread.isGroup === true ||
+          Number(thread.threadType) === 2;
+
+        if (!isGroup) {
+          continue;
+        }
+
+        /*
+         * Only CURRENT members count.
+         */
+        const members = Array.isArray(thread.members)
+          ? thread.members
+              .filter(member =>
+                member &&
+                member.userID != null &&
+                member.inGroup !== false
+              )
+              .map(member => String(member.userID))
+          : [];
+
+        const hasRole2 = members.some(
+          uid => adminBot.includes(uid)
+        );
+
+        if (hasRole2) {
+          if (activeThreads.add(tid)) {
+            activeCount++;
+          }
+        }
+      }
+
+      console.log(
+        `[Whitelist AutoCheck] Startup active GC scan complete: ${activeCount} GC(s)`
+      );
+
+      console.log(
+        "[Whitelist AutoCheck] WLT changes will occur only on first user interaction."
+      );
+
+    } catch (error) {
+      console.log(
+        "[Whitelist AutoCheck] Startup scan error:",
+        error?.message || error
+      );
+    }
   },
 
 
