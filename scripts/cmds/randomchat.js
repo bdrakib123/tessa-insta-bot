@@ -9,7 +9,7 @@ aliases: ["rchat"],
 version: "1.0.0",
 author: "Rakib",
 countDown: 2,
-role: 0,
+role: { onStart: 4, onReply: 0 },
 shortDescription: "rchat for all users with Expanded Group List",
 category: "Communication",
 guide: { en: "{pn} [Serial/TID] [Message] | {pn} list" }
