@@ -101,20 +101,15 @@ if (!Array.isArray(
         );
       }
     }
-    else if (
-      exists &&
-      tid !== "1744788026837243"
-    ) {
-      config.whiteListModeThread.whiteListThreadIds =
-        list.filter(
-          id => String(id) !== tid
-        );
-
-      console.log(
-        `[Whitelist] Removed thread ${tid}`
-      );
-    }
     else {
+      /*
+       * IMPORTANT:
+       * Do NOT remove an existing WLT here.
+       *
+       * Auto-WLT is responsible only for adding a
+       * verified active GC. Removal is handled only
+       * when the bot itself leaves/is kicked.
+       */
       return;
     }
 
