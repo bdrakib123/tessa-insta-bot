@@ -1704,6 +1704,45 @@ async function startBot(loginWithEmail = false) {
               if (isSendNotiErrorMessage == true)
                 isSendNotiErrorMessage = false;
 
+              /*
+               * ==========================================
+               * AUTO-WLT BEFORE WHITELIST GATE
+               * ==========================================
+               *
+               * Role 0 user's FIRST command must get a
+               * chance to activate the GC automatically.
+               *
+               * Startup scan already marked eligible GCs
+               * in activeThreads. registerRuntimeThread()
+               * checks the fresh thread members for Role 2
+               * and adds the GC to WLT when appropriate.
+               *
+               * This MUST happen before the whitelist
+               * authorization block below, otherwise Role 0
+               * gets rejected before Auto-WLT can run.
+               */
+              if (
+                event?.threadID &&
+                event?.isGroup &&
+                global.GoatBot.config.whiteListModeThread?.enable == true
+              ) {
+                try {
+                  const autoUpdateThread =
+                    require("../../scripts/events/autoUpdateInfoThread");
+
+                  await autoUpdateThread.registerRuntimeThread(
+                    event.threadID,
+                    api,
+                    threadsData
+                  );
+                } catch (error) {
+                  console.log(
+                    `[Auto-WLT PreGate Error] ${event.threadID}:`,
+                    error?.message || error
+                  );
+                }
+              }
+
               if (
                 global.GoatBot.config.whiteListMode?.enable == true &&
                 global.GoatBot.config.whiteListModeThread?.enable == true &&
