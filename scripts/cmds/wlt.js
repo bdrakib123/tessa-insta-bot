@@ -612,6 +612,7 @@ async function getThreadNames(api, tids) {
 function saveConfig() {
 
 	try {
+                const config = global.GoatBot.config;
 
 		writeFileSync(
 			client.dirConfig,
