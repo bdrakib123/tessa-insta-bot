@@ -8,7 +8,7 @@ const checkedRuntimeThreads = new Set();
  * ==========================================
  */
 
-async function updateWhitelist(threadID, api, threadsData) {
+async function updateWhitelist(threadID, api, threadsData, participantIDsOverride = null) {
   try {
     const goatBot = global.GoatBot;
 
@@ -57,17 +57,24 @@ async function updateWhitelist(threadID, api, threadsData) {
     /*
      * Only CURRENT members count.
      */
-    const participantIDs = Array.isArray(info.members)
-      ? info.members
-          .filter(member =>
-            member &&
-            member.userID != null &&
-            member.inGroup !== false
-          )
-          .map(member => String(member.userID))
-      : Array.isArray(info.participantIDs)
-        ? info.participantIDs.map(String)
-        : [];
+    /*
+     * When runtime first-interaction supplied fresh
+     * participant IDs, use those instead of stale
+     * cached thread members.
+     */
+    const participantIDs = Array.isArray(participantIDsOverride)
+      ? participantIDsOverride.map(String)
+      : Array.isArray(info.members)
+        ? info.members
+            .filter(member =>
+              member &&
+              member.userID != null &&
+              member.inGroup !== false
+            )
+            .map(member => String(member.userID))
+        : Array.isArray(info.participantIDs)
+          ? info.participantIDs.map(String)
+          : [];
 
     const hasBotAdmin = participantIDs.some(
       uid => adminBot.includes(uid)
@@ -241,7 +248,8 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     await updateWhitelist(
       threadID,
       api,
-      threadsData
+      threadsData,
+      participantIDs
     );
 
     return true;
