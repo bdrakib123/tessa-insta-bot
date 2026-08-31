@@ -334,21 +334,18 @@ function isBannedOrOnlyAdmin(
     if (isGroup === true) {
 
         // ONLY ADMIN BOX
+        const senderRole = getRole(threadData, senderID);
+        const canBypassOnlyAdminBox =
+            senderRole === 1 ||
+            senderRole === 2 ||
+            senderRole === 4;
+
         if (
-            threadData?.data
-                ?.onlyAdminBox === true &&
-            !(
-                threadData.adminIDs || []
-            ).includes(senderID) &&
-            !(
-                threadData.data
-                    ?.ignoreCommanToOnlyAdminBox || []
-            ).includes(commandName)
+            threadData?.data?.onlyAdminBox === true &&
+            !canBypassOnlyAdminBox &&
+            !(threadData.data?.ignoreCommanToOnlyAdminBox || []).includes(commandName)
         ) {
-            if (
-                !threadData.data
-                    ?.hideNotiMessageOnlyAdminBox
-            ) {
+            if (!threadData.data?.hideNotiMessageOnlyAdminBox) {
                 message.reply(
                     getText(
                         "onlyAdminBox",
