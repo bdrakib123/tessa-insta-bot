@@ -8,127 +8,6 @@ const checkedRuntimeThreads = new Set();
  * ==========================================
  */
 
-async function updateWhitelist(threadID, api, threadsData, participantIDsOverride = null) {
-  try {
-    const goatBot = global.GoatBot;
-
-    if (!goatBot?.config?.whiteListModeThread?.enable) {
-      return;
-    }
-
-    const tid = String(threadID);
-
-    /*
-     * Auto-WLT is allowed ONLY for GC observed
-     * during the current runtime.
-     */
-    if (!activeThreads.has(tid)) {
-      return;
-    }
-
-    const config = goatBot.config;
-
-    /*
-     * Use cached thread data.
-     * NEVER call getThreadInfo() here.
-     */
-    const info = threadsData
-      ? await threadsData.get(threadID)
-      : global.db?.allThreadData?.find(
-          t => String(t?.threadID) === tid
-        );
-
-    if (!info) {
-      return;
-    }
-
-    const isGroup =
-      info.isGroup === true ||
-      Number(info.threadType) === 2;
-
-    if (!isGroup) {
-      return;
-    }
-
-    const adminBot = Array.isArray(config.adminBot)
-      ? config.adminBot.map(String)
-      : [];
-
-    /*
-     * Only CURRENT members count.
-     */
-    /*
-     * When runtime first-interaction supplied fresh
-     * participant IDs, use those instead of stale
-     * cached thread members.
-     */
-    const participantIDs = Array.isArray(participantIDsOverride)
-      ? participantIDsOverride.map(String)
-      : Array.isArray(info.members)
-        ? info.members
-            .filter(member =>
-              member &&
-              member.userID != null &&
-              member.inGroup !== false
-            )
-            .map(member => String(member.userID))
-        : Array.isArray(info.participantIDs)
-          ? info.participantIDs.map(String)
-          : [];
-
-    const hasBotAdmin = participantIDs.some(
-      uid => adminBot.includes(uid)
-    );
-if (!Array.isArray(
-      config.whiteListModeThread.whiteListThreadIds
-    )) {
-      config.whiteListModeThread.whiteListThreadIds = [];
-    }
-
-    const list =
-      config.whiteListModeThread.whiteListThreadIds;
-
-    const exists = list.some(
-      id => String(id) === tid
-    );
-
-    if (hasBotAdmin) {
-      if (!exists) {
-        list.push(threadID);
-
-        console.log(
-          `[Whitelist] Added thread ${tid}`
-        );
-      }
-    }
-    else {
-      /*
-       * IMPORTANT:
-       * Do NOT remove an existing WLT here.
-       *
-       * Auto-WLT is responsible only for adding a
-       * verified active GC. Removal is handled only
-       * when the bot itself leaves/is kicked.
-       */
-      return;
-    }
-
-    if (global.client?.dirConfig) {
-      fs.writeFileSync(
-        global.client.dirConfig,
-        JSON.stringify(config, null, 2)
-      );
-    }
-
-  } catch (error) {
-    console.log(
-      `[AutoWhitelist Error] ${threadID}:`,
-      error?.message || error
-    );
-  }
-}
-
-
 function normalizeEventGender(gender) {
   if (typeof gender === "number") {
     if ([1, 3, 8].includes(gender)) return 1;
@@ -244,12 +123,6 @@ async function registerRuntimeThread(threadID, api, threadsData) {
    * checked.
    */
   if (hasRole2) {
-    await updateWhitelist(
-      threadID,
-      api,
-      threadsData,
-      participantIDs
-    );
 
     checkedRuntimeThreads.add(tid);
 
@@ -290,20 +163,17 @@ module.exports = {
    * with that active GC during this runtime.
    */
 
-  onLoad: async ({ api } = {}) => {
+  onLoad: async () => {
     try {
       const config = global.GoatBot?.config;
 
-      if (!config?.whiteListModeThread?.enable) {
+      /*
+       * Runtime Role-2 authorization does not depend
+       * on WLT anymore.
+       */
+      if (!config) {
         console.log(
-          "[Whitelist AutoCheck] Mode disabled."
-        );
-        return;
-      }
-
-      if (!api?.getThreadList) {
-        console.log(
-          "[Whitelist AutoCheck] API getThreadList unavailable."
+          "[Runtime Auth] Config unavailable during startup."
         );
         return;
       }
@@ -314,28 +184,28 @@ module.exports = {
 
       /*
        * Fresh runtime state.
+       *
+       * activeThreads is RAM-only and will be rebuilt
+       * every time the bot starts.
        */
       activeThreads.clear();
+      checkedRuntimeThreads.clear();
 
-      /*
-       * Startup scan ONLY.
-       *
-       * This identifies GC threads containing a
-       * Role 2/adminBot member.
-       *
-       * IMPORTANT:
-       * This does NOT modify WLT.
-       */
       const allThreads =
-        await api.getThreadList(
-          9999999,
-          null,
-          "INBOX"
-        );
+        Array.isArray(global.db?.allThreadData)
+          ? global.db.allThreadData
+          : [];
 
       let activeCount = 0;
 
-      for (const thread of allThreads || []) {
+      /*
+       * Startup scan uses already-loaded database data.
+       *
+       * IMPORTANT:
+       * Do NOT call api.getThreadList() here.
+       * Do NOT modify whiteListThreadIds.
+       */
+      for (const thread of allThreads) {
         if (!thread?.threadID) {
           continue;
         }
@@ -351,7 +221,15 @@ module.exports = {
         const participantIDs =
           Array.isArray(thread.participantIDs)
             ? thread.participantIDs.map(String)
-            : [];
+            : Array.isArray(thread.members)
+              ? thread.members
+                  .filter(member =>
+                    member &&
+                    member.userID != null &&
+                    member.inGroup !== false
+                  )
+                  .map(member => String(member.userID))
+              : [];
 
         const hasRole2 = participantIDs.some(
           uid => adminBot.includes(uid)
@@ -365,16 +243,12 @@ module.exports = {
       }
 
       console.log(
-        `[Whitelist AutoCheck] Startup active GC scan complete: ${activeCount} GC(s)`
-      );
-
-      console.log(
-        "[Whitelist AutoCheck] Startup scan did not modify WLT."
+        `[Runtime Auth] Startup Role-2 scan complete: ${activeCount} active GC(s)`
       );
 
     } catch (error) {
       console.log(
-        "[Whitelist AutoCheck] Startup scan error:",
+        "[Runtime Auth] Startup scan error:",
         error?.message || error
       );
     }
@@ -516,8 +390,15 @@ module.exports = {
               );
             });
 
+          /*
+           * Bot joining alone does NOT activate the GC.
+           * Role 2 must be verified from the current
+           * participant list first.
+           */
           if (botWasAdded) {
-            activeThreads.add(threadID);
+            console.log(
+              `[Runtime Auth] Bot joined ${threadID}; checking Role 2`
+            );
           }
 
           /**
@@ -526,11 +407,6 @@ module.exports = {
           if (
             addedParticipants.length === 0
           ) {
-            await updateWhitelist(
-              threadID,
-              api,
-              threadsData
-            );
 
             return;
           }
@@ -567,6 +443,42 @@ module.exports = {
            * may be undefined/object
            * ====================================
            */
+
+          /*
+           * Runtime Role-2 authorization.
+           *
+           * A GC becomes active only when one of the
+           * configured adminBot accounts is currently
+           * present in the GC.
+           */
+          const runtimeAdminBot =
+            Array.isArray(global.GoatBot?.config?.adminBot)
+              ? global.GoatBot.config.adminBot.map(String)
+              : [];
+
+          const runtimeParticipantIDs =
+            Array.isArray(threadInfoFca?.participantIDs)
+              ? threadInfoFca.participantIDs.map(String)
+              : [];
+
+          const runtimeHasRole2 =
+            runtimeParticipantIDs.some(
+              uid => runtimeAdminBot.includes(uid)
+            );
+
+          if (runtimeHasRole2) {
+            activeThreads.add(threadID);
+
+            console.log(
+              `[Runtime Auth] ${threadID}: Role 2 found -> ACTIVE`
+            );
+          } else {
+            activeThreads.remove(threadID);
+
+            console.log(
+              `[Runtime Auth] ${threadID}: Role 2 not found -> INACTIVE`
+            );
+          }
 
           const userInfo =
             Array.isArray(
@@ -824,12 +736,6 @@ module.exports = {
            * Update whitelist
            */
 
-          await updateWhitelist(
-            threadID,
-            api,
-            threadsData
-          );
-
         } catch (error) {
 
           console.log(
@@ -874,26 +780,11 @@ module.exports = {
           if (String(leftID) === botID) {
             activeThreads.remove(threadID);
 
-            const config = global.GoatBot?.config;
-
-            if (
-              config?.whiteListModeThread &&
-              Array.isArray(
-                config.whiteListModeThread.whiteListThreadIds
-              )
-            ) {
-              config.whiteListModeThread.whiteListThreadIds =
-                config.whiteListModeThread.whiteListThreadIds.filter(
-                  id => String(id) !== String(threadID)
-                );
-
-              if (global.client?.dirConfig) {
-                fs.writeFileSync(
-                  global.client.dirConfig,
-                  JSON.stringify(config, null, 2)
-                );
-              }
-            }
+            /*
+             * Runtime authorization only.
+             * Do NOT modify whiteListThreadIds.
+             * WLT is no longer used for runtime state.
+             */
 
             console.log(
               `[Auto-WLT] Bot left/kicked from ${threadID}`
@@ -925,13 +816,6 @@ module.exports = {
             );
 
           }
-
-
-          await updateWhitelist(
-            threadID,
-            api,
-            threadsData
-          );
 
         } catch (error) {
 
@@ -1043,12 +927,6 @@ module.exports = {
           /**
            * Update whitelist
            */
-
-          await updateWhitelist(
-            threadID,
-            api,
-            threadsData
-          );
 
         } catch (error) {
 

@@ -1706,98 +1706,115 @@ async function startBot(loginWithEmail = false) {
 
               /*
                * ==========================================
-               * AUTO-WLT BEFORE WHITELIST GATE
+               * RUNTIME ROLE-2 AUTHORIZATION
                * ==========================================
                *
-               * Role 0 user's FIRST command must get a
-               * chance to activate the GC automatically.
+               * WLT is no longer used for thread access.
                *
-               * Startup scan already marked eligible GCs
-               * in activeThreads. registerRuntimeThread()
-               * checks the fresh thread members for Role 2
-               * and adds the GC to WLT when appropriate.
+               * activeThreads contains GCs that were
+               * verified during startup or join events.
                *
-               * This MUST happen before the whitelist
-               * authorization block below, otherwise Role 0
-               * gets rejected before Auto-WLT can run.
+               * Role 0 users can use the bot only when
+               * their GC is currently active.
                */
-              if (
-                event?.threadID &&
-                event?.isGroup &&
-                global.GoatBot.config.whiteListModeThread?.enable == true
-              ) {
-                try {
-                  const autoUpdateThread =
-                    require("../../scripts/events/autoUpdateInfoThread");
 
-                  await autoUpdateThread.registerRuntimeThread(
-                    event.threadID,
-                    api,
-                    threadsData
-                  );
+              let runtimeThreadActive = false;
+
+              if (event?.threadID && event?.isGroup) {
+                try {
+                  const activeThreads =
+                    require("../../scripts/utils/activeThreads");
+
+                  runtimeThreadActive =
+                    activeThreads.has(
+                      String(event.threadID)
+                    );
                 } catch (error) {
                   console.log(
-                    `[Auto-WLT PreGate Error] ${event.threadID}:`,
+                    `[Runtime Auth Error] ${event.threadID}:`,
                     error?.message || error
                   );
                 }
               }
 
+              /*
+               * AdminBot users are always allowed.
+               */
+              const isAdminBot =
+                Array.isArray(global.GoatBot.config.adminBot) &&
+                global.GoatBot.config.adminBot
+                  .map(String)
+                  .includes(String(event.senderID));
+
+              /*
+               * Existing user whitelist remains supported.
+               */
+              const isUserWhitelisted =
+                global.GoatBot.config.whiteListMode?.enable == true &&
+                Array.isArray(
+                  global.GoatBot.config.whiteListMode.whiteListIds
+                ) &&
+                global.GoatBot.config.whiteListMode.whiteListIds
+                  .map(String)
+                  .includes(String(event.senderID));
+
+              /*
+               * Thread authorization:
+               *
+               * - AdminBot -> allow
+               * - User whitelist -> allow
+               * - Runtime Role-2 verified GC -> allow
+               * - Otherwise -> unauthorized command response
+               */
               if (
-                global.GoatBot.config.whiteListMode?.enable == true &&
                 global.GoatBot.config.whiteListModeThread?.enable == true &&
-                !global.GoatBot.config.adminBot.includes(event.senderID)
-              ) {
-                if (
-                  !global.GoatBot.config.whiteListMode.whiteListIds.includes(
-                    event.senderID
-                  ) &&
-                  !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(
-                    event.threadID
-                  ) &&
-                  !global.GoatBot.config.adminBot.includes(event.senderID)
-                )
-                  return;
-              } else if (
-                global.GoatBot.config.whiteListMode?.enable == true &&
-                !global.GoatBot.config.whiteListMode.whiteListIds.includes(
-                  event.senderID
-                ) &&
-                !global.GoatBot.config.adminBot.includes(event.senderID)
-              )
-                return;
-              else if (
-                global.GoatBot.config.whiteListModeThread?.enable == true &&
-                !global.GoatBot.config.whiteListModeThread.whiteListThreadIds.includes(
-                  event.threadID
-                ) &&
-                !global.GoatBot.config.adminBot.includes(event.senderID)
+                !isAdminBot &&
+                !isUserWhitelisted &&
+                !runtimeThreadActive
               ) {
                 if (event.senderID == api.getCurrentUserID()) return;
 
                 if (
                   !event.body ||
-                  !event.body.startsWith(getPrefix(event.threadID))
+                  !event.body.startsWith(
+                    getPrefix(event.threadID)
+                  )
                 )
                   return;
 
-                const last = global.notifiedThreads[event.threadID] || 0;
+                const last =
+                  global.notifiedThreads[event.threadID] || 0;
 
-                if (Date.now() - last < 30 * 60 * 1000) return;
+                if (
+                  Date.now() - last <
+                  30 * 60 * 1000
+                )
+                  return;
 
-                global.notifiedThreads[event.threadID] = Date.now();
+                global.notifiedThreads[event.threadID] =
+                  Date.now();
 
                 return api.sendMessage(
                   `⚠️ | This group is not authorized to use this bot.
 
 To activate the bot in this group, please contact the bot administrator.
 
-👤 Admin:
 https://fb.com/profile.php?id=61581351693349
 
 After approval, the bot will be activated automatically.`,
                   event.threadID
                 );
+              }
+
+              /*
+               * Normal user whitelist mode.
+               */
+              if (
+                global.GoatBot.config.whiteListMode?.enable == true &&
+                !isAdminBot &&
+                !isUserWhitelisted
+              ) {
+                return;
               }
 
               if (event.messageID && event.type == "message") {

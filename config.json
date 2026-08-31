@@ -18,7 +18,6 @@
   "adminBot": [
     "61581351693349",
     "61574231934756",
-    "100088160386843",
     "100084104451188"
   ],
   "devUsers": [
@@ -36,7 +35,7 @@
     "notes": "Only thread whitelist is used"
   },
   "whiteListModeThread": {
-    "enable": true,
+    "enable": false,
     "whiteListThreadIds": [
       "1744788026837243"
     ],
