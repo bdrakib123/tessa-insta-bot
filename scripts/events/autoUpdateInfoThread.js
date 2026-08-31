@@ -180,11 +180,11 @@ async function registerRuntimeThread(threadID, api, threadsData) {
   }
 
   /*
-   * Mark it checked BEFORE the API call so concurrent
-   * messages cannot trigger multiple checks.
+   * Do NOT permanently mark the thread as checked yet.
+   *
+   * If Role 2 is not found, the next user interaction
+   * must be allowed to check again.
    */
-  checkedRuntimeThreads.add(tid);
-
   let info = null;
 
   try {
@@ -238,6 +238,10 @@ async function registerRuntimeThread(threadID, api, threadsData) {
 
   /*
    * Role 2 exists -> Auto-WLT.
+   *
+   * Only after a successful Role 2 check do we
+   * permanently mark this runtime interaction as
+   * checked.
    */
   if (hasRole2) {
     await updateWhitelist(
@@ -247,9 +251,18 @@ async function registerRuntimeThread(threadID, api, threadsData) {
       participantIDs
     );
 
+    checkedRuntimeThreads.add(tid);
+
     return true;
   }
 
+  /*
+   * No Role 2 yet.
+   *
+   * IMPORTANT:
+   * Do not mark this thread as checked.
+   * A later user command/message can retry.
+   */
   return false;
 }
 
