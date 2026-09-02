@@ -108,13 +108,37 @@ module.exports = {
 
 			// ৩. পুরানো মেম্বারদের মেসেজ কাউন্ট বজায় রেখে শুধু নাম ও জেন্ডার আপডেট
 			const updatedMembers = (threadInfo.userInfo || []).map(newUser => {
-				const oldMember = existingMembers.find(m => String(m.userID || m.id) === String(newUser.id)) || {};
-				return {
-					...oldMember, // আগের সব ডাটা (যেমন: count, exp ইত্যাদি) বজায় থাকবে
-					userID: String(newUser.id),
-					name: newUser.name,
-					gender: getGenderNumber(newUser.gender)
-				};
+			    const newUserID = String(newUser.id);
+
+			    const oldMember =
+			        existingMembers.find(member =>
+			            String(
+			                member?.userID ??
+			                member?.id ??
+			                ""
+			            ) === newUserID
+			        ) || {};
+
+			    return {
+			        ...oldMember,
+
+			        userID: newUserID,
+
+			        name:
+			            newUser.name ||
+			            oldMember.name ||
+			            "Unknown User",
+
+			        gender:
+			            getGenderNumber(newUser.gender),
+
+			        inGroup: true,
+
+			        count:
+			            typeof oldMember.count === "number"
+			                ? oldMember.count
+			                : Number(oldMember.count) || 0
+			    };
 			});
 
 			// ৪. গ্রুপের মূল ডাটাবেস মার্চ করে সেভ করা
@@ -131,11 +155,21 @@ module.exports = {
 				for (const user of threadInfo.userInfo) {
 					try {
 						const existingUserData = (await usersData.get(user.id)) || {};
-						await usersData.set(user.id, {
-							...existingUserData,
-							name: user.name,
-							gender: getGenderNumber(user.gender)
-						});
+						await usersData.set(String(user.id), {
+                                                        ...existingUserData,
+
+                                                        name:
+                                                                user.name ||
+                                                                existingUserData.name ||
+                                                                "Unknown User",
+
+                                                        gender:
+                                                                getGenderNumber(user.gender),
+
+                                                        vanity:
+                                                                user.vanity ??
+                                                                existingUserData.vanity
+                                                });
 					} catch (userErr) {
 						console.error(`[ DB-REFRESH ] User update skipped for ${user.id}`);
 					}

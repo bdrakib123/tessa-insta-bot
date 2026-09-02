@@ -321,36 +321,65 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 
 
 	async function refreshInfo(userID, updateInfoUser) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					if (isNaN(userID)) {
-						throw new CustomError({
-							name: "INVALID_USER_ID",
-							message: `The first argument (userID) must be a number, not ${typeof userID}`
-						});
-					}
-					const infoUser = await get_(userID);
-					updateInfoUser = updateInfoUser || (await api.getUserInfo(userID))[userID];
+	    return new Promise(function (resolve, reject) {
+	        taskQueue.push(async function () {
+	            try {
+	                if (isNaN(userID)) {
+	                    throw new CustomError({
+	                        name: "INVALID_USER_ID",
+	                        message:
+	                            `The first argument (userID) must be a number, not ${typeof userID}`
+	                    });
+	                }
 
-					const newData = {
-						name: updateInfoUser.name,
-						vanity: updateInfoUser.vanity,
-						gender: normalizeGender(updateInfoUser.gender)
-					};
-					let userData = {
-						...infoUser,
-						...newData
-					};
+	                userID = String(userID);
 
-					userData = await save(userID, userData, "update");
-					resolve(_.cloneDeep(userData));
-				}
-				catch (err) {
-					reject(err);
-				}
-			});
-		});
+	                const infoUser = await get_(userID);
+
+	                updateInfoUser =
+	                    updateInfoUser ||
+	                    (await api.getUserInfo(userID))[userID];
+
+	                if (!updateInfoUser) {
+	                    throw new CustomError({
+	                        name: "USER_INFO_NOT_FOUND",
+	                        message:
+	                            `Could not fetch Facebook information for user ${userID}`
+	                    });
+	                }
+
+	                const userData = {
+	                    ...infoUser,
+
+	                    name:
+	                        updateInfoUser.name ||
+	                        infoUser.name,
+
+	                    vanity:
+	                        updateInfoUser.vanity ??
+	                        infoUser.vanity,
+
+	                    gender:
+	                        normalizeGender(
+	                            updateInfoUser.gender
+	                        )
+	                };
+
+	                const savedData = await save(
+	                    userID,
+	                    userData,
+	                    "update"
+	                );
+
+	                resolve(
+	                    _.cloneDeep(savedData)
+	                );
+
+	            } catch (err) {
+	                reject(err);
+	            }
+	        });
+	    });
 	}
 
 	function getAll(path, defaultValue, query) {

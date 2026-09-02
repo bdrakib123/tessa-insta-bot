@@ -1,3 +1,6 @@
+const fs = require("fs");
+const path = require("path");
+
 module.exports = {
   config: {
     name: "refresh",
@@ -86,15 +89,88 @@ module.exports = {
          * No global/shared thread ID is used.
          */
 
-        await threadsData.refreshInfo(targetID);
+        const refreshedThread =
+            await threadsData.refreshInfo(targetID);
+
+        /*
+         * Sync current group members into global usersData.
+         * Existing economy/settings/data are preserved.
+         */
+        const members = Array.isArray(refreshedThread?.members)
+            ? refreshedThread.members.filter(
+                member => member && member.inGroup !== false
+            )
+            : [];
+
+        let updatedUsers = 0;
+        let clearedAvatars = 0;
+
+        /*
+         * Clear cached profile pictures for current group members.
+         * getAvatarUrl() will download the latest picture on next use.
+         */
+        const avatarCacheDir =
+            path.join(__dirname, "../../rakib/cache");
+
+        for (const member of members) {
+            const userID = String(member.userID);
+
+            try {
+                const avatarCacheFile =
+                    path.join(
+                        avatarCacheDir,
+                        `avatar_${userID}.jpg`
+                    );
+
+                if (fs.existsSync(avatarCacheFile)) {
+                    fs.unlinkSync(avatarCacheFile);
+                    clearedAvatars++;
+                }
+            } catch (avatarError) {
+                console.error(
+                    `[REFRESH AVATAR CACHE] ${userID}:`,
+                    avatarError?.message || avatarError
+                );
+            }
+        }
+
+        for (const member of members) {
+            const userID = String(member.userID);
+
+            try {
+                const existingUser =
+                    usersData.existsSync(userID)
+                        ? await usersData.get(userID)
+                        : {};
+
+                await usersData.set(userID, {
+                    ...existingUser,
+
+                    name:
+                        member.name ||
+                        existingUser.name ||
+                        "Unknown User",
+
+                    gender:
+                        member.gender
+                });
+
+                updatedUsers++;
+
+            } catch (userError) {
+                console.error(
+                    `[REFRESH USER SYNC] ${userID}:`,
+                    userError?.message || userError
+                );
+            }
+        }
+
+
 
         return message.reply(
           targetID === String(event.threadID)
-            ? getLang("refreshMyThreadSuccess")
-            : getLang(
-                "refreshThreadTargetSuccess",
-                targetID
-              )
+            ? `${getLang("refreshMyThreadSuccess")}\n👥 User profiles synced: ${updatedUsers}\n🖼️ Avatar cache cleared: ${clearedAvatars}`
+            : `${getLang("refreshThreadTargetSuccess", targetID)}\n👥 User profiles synced: ${updatedUsers}\n🖼️ Avatar cache cleared: ${clearedAvatars}`
         );
 
       } catch (error) {

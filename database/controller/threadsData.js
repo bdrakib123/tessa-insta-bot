@@ -309,82 +309,161 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 	}
 
 	async function refreshInfo(threadID, newThreadInfo) {
-		return new Promise(function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					if (isNaN(threadID)) {
-						reject(new CustomError({
-							name: "INVALID_THREAD_ID",
-							message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-						}));
-					}
-					const threadInfo = await get_(threadID);
-					newThreadInfo = newThreadInfo || await api.getThreadInfo(threadID);
-					const userInfo = Array.isArray(newThreadInfo?.userInfo)
-                                                ? newThreadInfo.userInfo
-                                                : Array.isArray(newThreadInfo?.participants)
-                                                        ? newThreadInfo.participants
-                                                        : Array.isArray(newThreadInfo?.participantIDs)
-                                                                ? newThreadInfo.participantIDs.map(id => ({ id: String(id) }))
-                                                                : [];
+	    return new Promise(function (resolve, reject) {
+	        taskQueue.push(async function () {
+	            try {
+	                if (isNaN(threadID)) {
+	                    throw new CustomError({
+	                        name: "INVALID_THREAD_ID",
+	                        message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
+	                    });
+	                }
 
-                                        const adminIDs = Array.isArray(newThreadInfo?.adminIDs)
-                                                ? newThreadInfo.adminIDs
-                                                : [];
+	                threadID = String(threadID);
 
-                                        const nicknames =
-                                                newThreadInfo?.nicknames &&
-                                                typeof newThreadInfo.nicknames === "object"
-                                                        ? newThreadInfo.nicknames
-                                                        : {};
-					let oldMembers = threadInfo.members;
-					const newMembers = [];
-					for (const user of userInfo) {
-						const userID = user.id;
-						const indexUser = _.findIndex(oldMembers, { userID });
-						const oldDataUser = oldMembers[indexUser] || {};
-						const data = {
-							userID,
-							...oldDataUser,
-							name: user.name,
-							gender: normalizeThreadGender(user.gender),
-							nickname: nicknames[userID] || null,
-							inGroup: true,
-							count: oldDataUser.count || 0,
-							permissionConfigDashboard: oldDataUser.permissionConfigDashboard || false
-						};
-						indexUser != -1 ? oldMembers[indexUser] = data : oldMembers.push(data);
-						newMembers.push(oldMembers.splice(indexUser != -1 ? indexUser : oldMembers.length - 1, 1)[0]);
-					}
-					oldMembers = oldMembers.map(user => {
-						user.inGroup = false;
-						return user;
-					});
-					const newAdminsIDs = adminIDs.reduce(function (acc, cur) {
-						acc.push(cur.id);
-						return acc;
-					}, []);
-					let threadData = {
-						...threadInfo,
-						threadName: newThreadInfo.threadName,
-						threadThemeID: newThreadInfo.threadTheme?.id || null,
-						emoji: newThreadInfo.emoji,
-						adminIDs: newAdminsIDs,
-						imageSrc: newThreadInfo.imageSrc,
-						members: [
-							...oldMembers,
-							...newMembers
-						]
-					};
+	                const threadInfo = await get_(threadID);
 
-					threadData = await save(threadID, threadData, "update");
-					return resolve(_.cloneDeep(threadData));
-				}
-				catch (err) {
-					return reject(err);
-				}
-			});
-		});
+	                newThreadInfo =
+	                    newThreadInfo ||
+	                    await api.getThreadInfo(threadID);
+
+	                const userInfo = Array.isArray(newThreadInfo?.userInfo)
+	                    ? newThreadInfo.userInfo
+	                    : Array.isArray(newThreadInfo?.participants)
+	                        ? newThreadInfo.participants
+	                        : [];
+
+	                const adminIDs = Array.isArray(newThreadInfo?.adminIDs)
+	                    ? newThreadInfo.adminIDs
+	                    : [];
+
+	                const nicknames =
+	                    newThreadInfo?.nicknames &&
+	                    typeof newThreadInfo.nicknames === "object"
+	                        ? newThreadInfo.nicknames
+	                        : {};
+
+	                const oldMembers = Array.isArray(threadInfo.members)
+	                    ? threadInfo.members
+	                    : [];
+
+	                const newMembers = [];
+	                const currentIDs = new Set();
+
+	                for (const user of userInfo) {
+	                    if (!user?.id) continue;
+
+	                    const userID = String(user.id);
+
+	                    if (currentIDs.has(userID)) continue;
+	                    currentIDs.add(userID);
+
+	                    const oldDataUser =
+	                        oldMembers.find(member =>
+	                            String(
+	                                member?.userID ??
+	                                member?.id ??
+	                                ""
+	                            ) === userID
+	                        ) || {};
+
+	                    newMembers.push({
+	                        ...oldDataUser,
+
+	                        userID,
+
+	                        name:
+	                            user.name ||
+	                            oldDataUser.name ||
+	                            "Unknown User",
+
+	                        gender:
+	                            normalizeThreadGender(user.gender),
+
+	                        nickname:
+	                            Object.prototype.hasOwnProperty.call(
+	                                nicknames,
+	                                userID
+	                            )
+	                                ? nicknames[userID]
+	                                : (oldDataUser.nickname ?? null),
+
+	                        inGroup: true,
+
+	                        count:
+	                            typeof oldDataUser.count === "number"
+	                                ? oldDataUser.count
+	                                : Number(oldDataUser.count) || 0,
+
+	                        permissionConfigDashboard:
+	                            oldDataUser.permissionConfigDashboard || false
+	                    });
+	                }
+
+	                const oldMembersOut = oldMembers
+	                    .filter(member => {
+	                        const uid = String(
+	                            member?.userID ??
+	                            member?.id ??
+	                            ""
+	                        );
+
+	                        return uid && !currentIDs.has(uid);
+	                    })
+	                    .map(member => ({
+	                        ...member,
+	                        inGroup: false
+	                    }));
+
+	                const newAdminsIDs = adminIDs
+	                    .map(admin =>
+	                        String(admin?.id ?? admin)
+	                    )
+	                    .filter(Boolean);
+
+	                const threadData = {
+	                    ...threadInfo,
+
+	                    threadName:
+	                        newThreadInfo.threadName ||
+	                        threadInfo.threadName,
+
+	                    threadThemeID:
+	                        newThreadInfo.threadTheme?.id ||
+	                        threadInfo.threadThemeID ||
+	                        null,
+
+	                    emoji:
+	                        newThreadInfo.emoji ??
+	                        threadInfo.emoji,
+
+	                    adminIDs: newAdminsIDs,
+
+	                    imageSrc:
+	                        newThreadInfo.imageSrc ||
+	                        threadInfo.imageSrc,
+
+	                    members: [
+	                        ...oldMembersOut,
+	                        ...newMembers
+	                    ]
+	                };
+
+	                const savedData = await save(
+	                    threadID,
+	                    threadData,
+	                    "update"
+	                );
+
+	                return resolve(
+	                    _.cloneDeep(savedData)
+	                );
+
+	            } catch (err) {
+	                return reject(err);
+	            }
+	        });
+	    });
 	}
 
 	function getAll(path, defaultValue, query) {

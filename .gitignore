@@ -72,3 +72,6 @@ spamData.json
 # Generated cache
 rakib/cache/
 scripts/cmds/cache/
+
+# Avatar cache
+rakib/cache/avatar_*.jpg
