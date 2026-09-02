@@ -4,7 +4,7 @@ const path = require("path");
 module.exports = {
   config: {
     name: "findfile",
-    version: "1.0",
+    version: "6.0",
     author: "Rakib",
     countDown: 5,
     role: 2,
@@ -12,146 +12,215 @@ module.exports = {
     guide: "{pn} <text>"
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ message, event, args }) {
     if (!args[0]) {
-      return api.sendMessage(
-        "❌ | Please enter text to search.\nExample:\nfindfile rakibApi",
-        event.threadID,
-        event.messageID
+      return message.reply(
+        "❌ | Please enter text to search.\n\nExample:\nfindfile rakibApi"
       );
     }
 
     const searchText = args.join(" ");
     const rootDir = process.cwd();
-    let results = [];
+    const results = [];
 
     function scan(dir) {
+      let files;
+
       try {
-        const files = fs.readdirSync(dir);
-        for (const file of files) {
-          const fullPath = path.join(dir, file);
+        files = fs.readdirSync(dir);
+      } catch {
+        return;
+      }
 
-          // Skip node_modules for speed
-          if (fullPath.includes("node_modules")) continue;
+      for (const file of files) {
+        const fullPath = path.join(dir, file);
 
-          const stat = fs.statSync(fullPath);
-
-          if (stat.isDirectory()) {
-            scan(fullPath);
-          } else if (file.endsWith(".js")) {
-            const content = fs.readFileSync(fullPath, "utf8");
-            const lines = content.split("\n");
-
-            lines.forEach((line, index) => {
-              if (line.includes(searchText)) {
-                results.push({
-                  file: fullPath.replace(rootDir + path.sep, ""),
-                  line: index + 1
-                });
-              }
-            });
-          }
+        if (
+          file === "node_modules" ||
+          fullPath.includes(`${path.sep}node_modules${path.sep}`)
+        ) {
+          continue;
         }
-      } catch (err) {
-        // Handle read errors if any
+
+        let stat;
+
+        try {
+          stat = fs.statSync(fullPath);
+        } catch {
+          continue;
+        }
+
+        if (stat.isDirectory()) {
+          scan(fullPath);
+          continue;
+        }
+
+        if (!file.endsWith(".js")) continue;
+
+        try {
+          const content = fs.readFileSync(fullPath, "utf8");
+          const lines = content.split("\n");
+
+          lines.forEach((line, index) => {
+            if (line.includes(searchText)) {
+              results.push({
+                file: path.relative(rootDir, fullPath),
+                line: index + 1
+              });
+            }
+          });
+        } catch {}
       }
     }
 
     scan(rootDir);
 
     if (results.length === 0) {
-      return api.sendMessage(
-        `❌ | "${searchText}" not found in any file.`,
-        event.threadID,
-        event.messageID
+      return message.reply(
+        `❌ | "${searchText}" not found in any file.`
       );
     }
 
-    // প্রথম পেজের জন্য (০ থেকে ২০টি রেজাল্ট)
-    let page = 1;
-    let limit = 20;
-    let totalPages = Math.ceil(results.length / limit);
-    
-    let msg = `🔎 Search result for: ${searchText}\n`;
-    msg += `📊 Total found: ${results.length} | Page: ${page}/${totalPages}\n\n`;
+    const limit = 20;
+    const totalPages = Math.ceil(results.length / limit);
 
-    const chunk = results.slice(0, limit);
-    chunk.forEach(r => {
-      msg += `📄 ${r.file}\n📍 Line: ${r.line}\n\n`;
-    });
+    function makePage(page) {
+      const start = (page - 1) * limit;
+      const chunk = results.slice(start, start + limit);
 
-    if (results.length > limit) {
-      msg += `💬 Reply to this message with "next" to see more results.`;
-    }
+      let msg =
+        `🔎 Search result for: ${searchText}\n` +
+        `📊 Total found: ${results.length}\n` +
+        `📄 Page: ${page}/${totalPages}\n` +
+        `━━━━━━━━━━━━━━━━━━\n\n`;
 
-    api.sendMessage(msg, event.threadID, (err, info) => {
-      if (err) return;
-      
-      // পরবর্তী পেজগুলো হ্যান্ডেল করার জন্য অন-রিপ্লাই সেটআপ
-      if (results.length > limit) {
-        global.GoatBot.onReply.push({
-          name: this.config.name,
-          messageID: info.messageID,
-          author: event.senderID,
-          results: results,
-          searchText: searchText,
-          page: page,
-          limit: limit,
-          totalPages: totalPages
-        });
-      }
-    }, event.messageID);
-  },
-
-  onReply: async function ({ api, event, Reply }) {
-    const { body, author, threadID, messageID } = event;
-    
-    // শুধু যে সার্চ করেছে সে-ই যেন নেক্সট পেজ দেখতে পারে
-    if (author !== Reply.author) return; 
-
-    if (body.toLowerCase() === "next") {
-      let { results, searchText, page, limit, totalPages } = Reply;
-      page++; // পরবর্তী পেজে যাওয়া
-
-      let start = (page - 1) * limit;
-      let end = start + limit;
-      let chunk = results.slice(start, end);
-
-      let msg = `🔎 Search result for: ${searchText}\n`;
-      msg += `📊 Page: ${page}/${totalPages}\n\n`;
-
-      chunk.forEach(r => {
-        msg += `📄 ${r.file}\n📍 Line: ${r.line}\n\n`;
+      chunk.forEach((r, i) => {
+        msg += `${start + i + 1}. 📄 ${r.file}\n`;
+        msg += `   📍 Line: ${r.line}\n\n`;
       });
 
+      msg += `━━━━━━━━━━━━━━━━━━\n`;
+
       if (page < totalPages) {
-        msg += `💬 Reply to this message with "next" to see more results.`;
+        msg += `💬 Reply: next / n\n`;
+        msg += `🔢 Or reply with page number`;
       } else {
         msg += `✅ End of search results.`;
       }
 
-      // আগের রিপ্লাই ডাটা রিমুভ করে নতুন পেজের জন্য পুশ করা
-      api.sendMessage(msg, threadID, (err, info) => {
-        if (err) return;
-        
-        // আগের অন-রিপ্লাই ডাটা ডিলিট করা
-        const index = global.GoatBot.onReply.findIndex(item => item.messageID === Reply.messageID);
-        if (index !== -1) global.GoatBot.onReply.splice(index, 1);
+      return msg;
+    }
 
-        // যদি আরও পেজ থাকে তবে নতুন করে অন-রিপ্লাই পুশ হবে
-        if (page < totalPages) {
-          global.GoatBot.onReply.push({
-            name: this.config.name,
-            messageID: info.messageID,
-            author: Reply.author,
-            results: results,
-            searchText: searchText,
-            page: page,
-            limit: limit,
-            totalPages: totalPages
-          });
-        }
-      }, messageID);
+    // FIRST PAGE
+    const firstMsg = await message.reply(makePage(1));
+
+    if (totalPages > 1) {
+      global.GoatBot.onReply.set(firstMsg.messageID, {
+        commandName: this.config.name,
+        messageID: firstMsg.messageID,
+        author: event.senderID,
+        results,
+        searchText,
+        page: 1,
+        limit,
+        totalPages
+      });
+    }
+  },
+
+  onReply: async function ({ message, event, Reply }) {
+    const body = String(event.body || "")
+      .trim()
+      .toLowerCase();
+
+    // Only original user
+    if (String(event.senderID) !== String(Reply.author)) {
+      return;
+    }
+
+    let page;
+
+    // next / n
+    if (body === "next" || body === "n") {
+      page = Reply.page + 1;
+    }
+
+    // Direct page number
+    else if (/^\d+$/.test(body)) {
+      page = parseInt(body, 10);
+    }
+
+    else {
+      return;
+    }
+
+    // Invalid page
+    if (page < 1 || page > Reply.totalPages) {
+      return message.reply(
+        `❌ | Invalid page.\n📄 Available pages: 1-${Reply.totalPages}`
+      );
+    }
+
+    // DELETE OLD PAGE
+    try {
+      await message.unsend(
+        Reply.messageID,
+        event.threadID
+      );
+    } catch (err) {
+      console.error(
+        "[FINDFILE] Unsend failed:",
+        err
+      );
+    }
+
+    // DELETE OLD REPLY LISTENER
+    global.GoatBot.onReply.delete(
+      Reply.messageID
+    );
+
+    // CREATE NEW PAGE
+    const start = (page - 1) * Reply.limit;
+    const chunk = Reply.results.slice(
+      start,
+      start + Reply.limit
+    );
+
+    let msg =
+      `🔎 Search result for: ${Reply.searchText}\n` +
+      `📊 Total found: ${Reply.results.length}\n` +
+      `📄 Page: ${page}/${Reply.totalPages}\n` +
+      `━━━━━━━━━━━━━━━━━━\n\n`;
+
+    chunk.forEach((r, i) => {
+      msg += `${start + i + 1}. 📄 ${r.file}\n`;
+      msg += `   📍 Line: ${r.line}\n\n`;
+    });
+
+    msg += `━━━━━━━━━━━━━━━━━━\n`;
+
+    if (page < Reply.totalPages) {
+      msg += `💬 Reply: next / n\n`;
+      msg += `🔢 Or reply with page number`;
+    } else {
+      msg += `✅ End of search results.`;
+    }
+
+    // SEND NEW PAGE
+    const newMsg = await message.reply(msg);
+
+    // REGISTER NEW REPLY
+    if (page < Reply.totalPages) {
+      global.GoatBot.onReply.set(newMsg.messageID, {
+        commandName: this.config.name,
+        messageID: newMsg.messageID,
+        author: Reply.author,
+        results: Reply.results,
+        searchText: Reply.searchText,
+        page,
+        limit: Reply.limit,
+        totalPages: Reply.totalPages
+      });
     }
   }
 };
