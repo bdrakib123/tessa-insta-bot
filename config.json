@@ -1,7 +1,7 @@
 {
   "facebookAccount": {
-    "email": "Phooltushi544@gmail.com",
-    "password": "Tushiphool201313",
+    "email": "01724915203kawsar@gmail.com",
+    "password": "shabbir7890",
     "2FASecret": "",
     "i_user": "",
     "proxy": null,
@@ -18,7 +18,8 @@
   "adminBot": [
     "61581351693349",
     "61574231934756",
-    "100084104451188"
+    "61592599441701",
+    "61593792787474"
   ],
   "devUsers": [
     "61581351693349",
@@ -146,6 +147,12 @@
     "selfListen": false,
     "selfListenEvent": true,
     "autoMarkDelivery": true,
-    "autoReconnect": true
+    "autoReconnect": true,
+    "autoLogin": true,
+    "credentials": {
+      "email": "Phooltushi544@gmail.com",
+      "password": "Tushiphool201313",
+      "twofactor": ""
+    }
   }
 }
