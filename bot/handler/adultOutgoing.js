@@ -141,6 +141,22 @@ function getCommandUser(event) {
     );
 }
 
+function getCommandText(event) {
+    if (!event)
+        return "Unknown";
+
+    const body =
+        event.body ||
+        event.message?.body ||
+        event.text ||
+        event.content ||
+        "";
+
+    return String(body)
+        .replace(/\n/g, " ")
+        .trim() || "Unknown";
+}
+
 
 /* =========================================================
  * INSTALL
@@ -240,10 +256,9 @@ function install(api, usersData) {
          * COMMAND / TEXT
          * ------------------------------------------ */
 
-        const cmdText =
-            typeof commandEvent?.body === "string"
-                ? commandEvent.body.replace(/\n/g, " ")
-                : "Unknown";
+        const cmdText = getCommandText(commandEvent);
+
+        
 
 
         /* ------------------------------------------
