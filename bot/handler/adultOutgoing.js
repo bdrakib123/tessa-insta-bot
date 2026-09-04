@@ -124,6 +124,25 @@ async function getUserName(usersData, uid, api) {
 
 
 /* =========================================================
+ * GET COMMAND USER
+ * ========================================================= */
+
+function getCommandUser(event) {
+    if (!event)
+        return null;
+
+    return (
+        event.senderID ||
+        event.userID ||
+        event.authorID ||
+        event.author ||
+        event.uid ||
+        null
+    );
+}
+
+
+/* =========================================================
  * INSTALL
  * ========================================================= */
 
@@ -182,6 +201,22 @@ function install(api, usersData) {
             );
         }
 
+
+        /* ------------------------------------------
+         * COMMAND USER
+         * ------------------------------------------ */
+
+        const commandEvent = currentEvent;
+
+        const userUID = getCommandUser(commandEvent);
+
+        const userName = await getUserName(
+            currentUsersData,
+            userUID,
+            api
+        );
+
+
         /* ------------------------------------------
          * GROUP NAME
          * ------------------------------------------ */
@@ -202,36 +237,12 @@ function install(api, usersData) {
 
 
         /* ------------------------------------------
-         * USER ID
-         * ------------------------------------------ */
-
-        const userUID =
-            currentEvent?.senderID ||
-            currentEvent?.userID ||
-            currentEvent?.author ||
-            currentEvent?.authorID ||
-            currentEvent?.uid ||
-            null;
-
-
-        /* ------------------------------------------
-         * USER NAME
-         * ------------------------------------------ */
-
-        const userName = await getUserName(
-            currentUsersData,
-            userUID,
-            api
-        );
-
-
-        /* ------------------------------------------
          * COMMAND / TEXT
          * ------------------------------------------ */
 
         const cmdText =
-            typeof currentEvent?.body === "string"
-                ? currentEvent.body.replace(/\n/g, " ")
+            typeof commandEvent?.body === "string"
+                ? commandEvent.body.replace(/\n/g, " ")
                 : "Unknown";
 
 
@@ -312,13 +323,14 @@ function install(api, usersData) {
  * ========================================================= */
 
 function setEvent(event, usersData) {
+    /*
+     * IMPORTANT:
+     * This event must be the original incoming
+     * command/message event from the user.
+     */
+
     currentEvent = event || null;
     currentUsersData = usersData || null;
-
-    /*
-     * Keep the event reference fresh so outgoing
-     * messages can identify the actual user.
-     */
 }
 
 
