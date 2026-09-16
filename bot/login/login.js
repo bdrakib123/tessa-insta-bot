@@ -64,6 +64,705 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const currentVersion = require(`${process.cwd()}/package.json`).version;
 
+/* =========================================================
+ * ADVANCED LOGIN HEALTH SYSTEM
+ * ======================================================= */
+
+const LOGIN_HEALTH_DIR =
+  path.join(
+    process.cwd(),
+    "data",
+    "login-health"
+  );
+
+const LOGIN_HEALTH_FILE =
+  path.join(
+    LOGIN_HEALTH_DIR,
+    "status.json"
+  );
+
+const LOGIN_BACKUP_DIR =
+  path.join(
+    LOGIN_HEALTH_DIR,
+    "backups"
+  );
+
+const MAX_LOGIN_BACKUPS = 5;
+
+const LOGIN_CONTEXT_FILE =
+  path.join(
+    LOGIN_HEALTH_DIR,
+    "login-context.json"
+  );
+
+const MAX_BACKUP_RECOVERY_TRIES =
+  MAX_LOGIN_BACKUPS;
+
+function ensureLoginHealthDirs() {
+  try {
+    fs.ensureDirSync(LOGIN_HEALTH_DIR);
+    fs.ensureDirSync(LOGIN_BACKUP_DIR);
+  } catch (err) {
+    console.warn(
+      "[LOGIN HEALTH] Could not create directories:",
+      err.message
+    );
+  }
+}
+
+function readLoginContext() {
+  ensureLoginHealthDirs();
+
+  try {
+    if (!existsSync(LOGIN_CONTEXT_FILE)) {
+      return {};
+    }
+
+    const data = JSON.parse(
+      readFileSync(
+        LOGIN_CONTEXT_FILE,
+        "utf8"
+      )
+    );
+
+    return data &&
+      typeof data === "object"
+      ? data
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+
+function saveLoginContext(data = {}) {
+  ensureLoginHealthDirs();
+
+  try {
+    writeFileSync(
+      LOGIN_CONTEXT_FILE,
+      JSON.stringify(
+        data,
+        null,
+        2
+      )
+    );
+
+    return true;
+  } catch (err) {
+    log.warn(
+      "LOGIN HEALTH",
+      `Could not save login context: ${err.message}`
+    );
+
+    return false;
+  }
+}
+
+
+function getStableLoginUserAgent(
+  fallbackUserAgent
+) {
+  const context =
+    readLoginContext();
+
+  if (
+    typeof context.userAgent === "string" &&
+    context.userAgent.trim()
+  ) {
+    return context.userAgent.trim();
+  }
+
+  const userAgent =
+    typeof fallbackUserAgent === "string" &&
+    fallbackUserAgent.trim()
+      ? fallbackUserAgent.trim()
+      : null;
+
+  if (!userAgent) {
+    return null;
+  }
+
+  saveLoginContext({
+    ...context,
+    userAgent,
+    createdAt:
+      context.createdAt ||
+      new Date().toISOString(),
+    updatedAt:
+      new Date().toISOString()
+  });
+
+  return userAgent;
+}
+
+
+function readLoginHealth() {
+  ensureLoginHealthDirs();
+
+  try {
+    if (!existsSync(LOGIN_HEALTH_FILE)) {
+      return {};
+    }
+
+    const data = JSON.parse(
+      readFileSync(
+        LOGIN_HEALTH_FILE,
+        "utf8"
+      )
+    );
+
+    return data &&
+      typeof data === "object"
+      ? data
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLoginHealth(data) {
+  ensureLoginHealthDirs();
+
+  try {
+    writeFileSync(
+      LOGIN_HEALTH_FILE,
+      JSON.stringify(
+        data,
+        null,
+        2
+      )
+    );
+  } catch (err) {
+    log.warn(
+      "LOGIN HEALTH",
+      `Could not save login health: ${err.message}`
+    );
+  }
+}
+
+function updateLoginHealth(
+  update = {}
+) {
+  const old =
+    readLoginHealth();
+
+  const data = {
+    ...old,
+    ...update,
+    updatedAt:
+      new Date().toISOString()
+  };
+
+  saveLoginHealth(data);
+
+  return data;
+}
+
+function getLoginErrorText(
+  error
+) {
+  try {
+    if (!error) {
+      return "unknown";
+    }
+
+    if (
+      typeof error === "string"
+    ) {
+      return error;
+    }
+
+    const parts = [];
+
+    if (error.message) {
+      parts.push(error.message);
+    }
+
+    if (error.error) {
+      parts.push(error.error);
+    }
+
+    if (error.code) {
+      parts.push(error.code);
+    }
+
+    try {
+      parts.push(
+        JSON.stringify(error)
+      );
+    } catch {}
+
+    return (
+      parts
+        .filter(Boolean)
+        .join(" ")
+        .slice(0, 2000) ||
+      String(error)
+    );
+  } catch {
+    return "unknown";
+  }
+}
+
+function classifyLoginError(
+  error
+) {
+  const text =
+    getLoginErrorText(error)
+      .toLowerCase();
+
+  if (
+    text.includes("login_blocked") ||
+    text.includes("login blocked")
+  ) {
+    return "login_blocked";
+  }
+
+  if (
+    text.includes("not logged in")
+  ) {
+    return "not_logged_in";
+  }
+
+  if (
+    text.includes("session expired") ||
+    text.includes("invalid session")
+  ) {
+    return "session_expired";
+  }
+
+  if (
+    text.includes("invalid cookie") ||
+    text.includes("cookie expired")
+  ) {
+    return "cookie_invalid";
+  }
+
+  if (
+    text.includes("checkpoint")
+  ) {
+    return "checkpoint";
+  }
+
+  if (
+    text.includes("auth_error") ||
+    text.includes("authentication")
+  ) {
+    return "authentication_error";
+  }
+
+  if (
+    text.includes("connection closed")
+  ) {
+    return "connection_closed";
+  }
+
+  return "unknown";
+}
+
+function markLoginSuccess(
+  source = "appState"
+) {
+  const old =
+    readLoginHealth();
+
+  updateLoginHealth({
+    status: "healthy",
+
+    source,
+
+    lastSuccess:
+      new Date().toISOString(),
+
+    lastFailure:
+      old.lastFailure || null,
+
+    consecutiveFailures: 0,
+
+    lastError: null,
+
+    lastErrorType: null
+  });
+}
+
+function markLoginFailure(
+  error,
+  source = "appState"
+) {
+  const old =
+    readLoginHealth();
+
+  const failures =
+    Number(
+      old.consecutiveFailures || 0
+    ) + 1;
+
+  updateLoginHealth({
+    status: "failed",
+
+    source,
+
+    lastFailure:
+      new Date().toISOString(),
+
+    consecutiveFailures:
+      failures,
+
+    lastError:
+      getLoginErrorText(error),
+
+    lastErrorType:
+      classifyLoginError(error)
+  });
+}
+
+function backupCurrentAppState(
+  reason = "manual"
+) {
+  ensureLoginHealthDirs();
+
+  try {
+    if (
+      !dirAccount ||
+      !existsSync(dirAccount)
+    ) {
+      return null;
+    }
+
+    const stat =
+      fs.statSync(
+        dirAccount
+      );
+
+    if (
+      !stat.isFile() ||
+      stat.size === 0
+    ) {
+      return null;
+    }
+
+    const stamp =
+      new Date()
+        .toISOString()
+        .replace(
+          /[:.]/g,
+          "-"
+        );
+
+    const destination =
+      path.join(
+        LOGIN_BACKUP_DIR,
+        `appState-${reason}-${stamp}.json`
+      );
+
+    fs.copyFileSync(
+      dirAccount,
+      destination
+    );
+
+    const backups =
+      fs.readdirSync(
+        LOGIN_BACKUP_DIR
+      )
+        .map(name => ({
+          name,
+          path:
+            path.join(
+              LOGIN_BACKUP_DIR,
+              name
+            )
+        }))
+        .filter(item => {
+          try {
+            return fs
+              .statSync(
+                item.path
+              )
+              .isFile();
+          } catch {
+            return false;
+          }
+        })
+        .sort(
+          (a, b) =>
+            fs
+              .statSync(
+                b.path
+              )
+              .mtimeMs -
+            fs
+              .statSync(
+                a.path
+              )
+              .mtimeMs
+        );
+
+    for (
+      const backup of
+      backups.slice(
+        MAX_LOGIN_BACKUPS
+      )
+    ) {
+      try {
+        fs.unlinkSync(
+          backup.path
+        );
+      } catch {}
+    }
+
+    log.info(
+      "LOGIN HEALTH",
+      `AppState backup created: ${path.basename(destination)}`
+    );
+
+    return destination;
+
+  } catch (err) {
+    log.warn(
+      "LOGIN HEALTH",
+      `Backup failed: ${err.message}`
+    );
+
+    return null;
+  }
+}
+
+function getLoginBackups() {
+  ensureLoginHealthDirs();
+
+  try {
+    if (!existsSync(LOGIN_BACKUP_DIR)) {
+      return [];
+    }
+
+    return fs
+      .readdirSync(
+        LOGIN_BACKUP_DIR
+      )
+      .map((name) => {
+        const backupPath =
+          path.join(
+            LOGIN_BACKUP_DIR,
+            name
+          );
+
+        try {
+          const stat =
+            fs.statSync(
+              backupPath
+            );
+
+          return {
+            name,
+            path: backupPath,
+            mtimeMs:
+              stat.mtimeMs,
+            size:
+              stat.size
+          };
+        } catch {
+          return null;
+        }
+      })
+      .filter(
+        (item) =>
+          item &&
+          item.size > 0 &&
+          item.name.endsWith(".json")
+      )
+      .sort(
+        (a, b) =>
+          b.mtimeMs -
+          a.mtimeMs
+      )
+      .slice(
+        0,
+        MAX_BACKUP_RECOVERY_TRIES
+      );
+  } catch (err) {
+    log.warn(
+      "LOGIN HEALTH",
+      `Could not read appState backups: ${err.message}`
+    );
+
+    return [];
+  }
+}
+
+
+
+function getNextValidBackupState(
+  backupRecoveryQueue,
+  facebookAccount
+) {
+  while (
+    Array.isArray(backupRecoveryQueue) &&
+    backupRecoveryQueue.length > 0
+  ) {
+    const backup =
+      backupRecoveryQueue.shift();
+
+    const backupState =
+      readValidAppStateBackup(
+        backup.path
+      );
+
+    if (!backupState) {
+      log.warn(
+        "LOGIN FACEBOOK",
+        `Skipping invalid backup: ${backup.name}`
+      );
+      continue;
+    }
+
+    const filteredBackupState =
+      filterKeysAppState(
+        backupState
+      );
+
+    if (
+      filteredBackupState.length === 0
+    ) {
+      log.warn(
+        "LOGIN FACEBOOK",
+        `Skipping empty backup: ${backup.name}`
+      );
+      continue;
+    }
+
+    if (
+      facebookAccount?.i_user
+    ) {
+      pushI_user(
+        filteredBackupState,
+        facebookAccount.i_user
+      );
+    }
+
+    return {
+      backup,
+      appState:
+        filteredBackupState
+    };
+  }
+
+  return null;
+}
+
+
+function readValidAppStateBackup(
+  backupPath
+) {
+  try {
+    const raw =
+      readFileSync(
+        backupPath,
+        "utf8"
+      );
+
+    const parsed =
+      JSON.parse(raw);
+
+    if (
+      !Array.isArray(parsed) ||
+      parsed.length === 0
+    ) {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+
+function printLoginHealth() {
+  const data =
+    readLoginHealth();
+
+  logColor(
+    "#f5ab00",
+    createLine(
+      "LOGIN HEALTH"
+    )
+  );
+
+  log.info(
+    "STATUS",
+    data.status ||
+      "unknown"
+  );
+
+  log.info(
+    "LAST SUCCESS",
+    data.lastSuccess ||
+      "never"
+  );
+
+  log.info(
+    "FAILURES",
+    String(
+      data.consecutiveFailures ||
+      0
+    )
+  );
+
+  if (
+    data.lastErrorType
+  ) {
+    log.info(
+      "LAST ERROR TYPE",
+      data.lastErrorType
+    );
+  }
+
+  if (
+    data.lastFailure
+  ) {
+    log.info(
+      "LAST FAILURE",
+      data.lastFailure
+    );
+  }
+}
+
+function resetLoginHealth() {
+  updateLoginHealth({
+    status: "unknown",
+    consecutiveFailures: 0,
+    lastError: null,
+    lastErrorType: null
+  });
+}
+
+global.GoatBot.getLoginHealth =
+  function() {
+    return readLoginHealth();
+  };
+
+global.GoatBot.printLoginHealth =
+  function() {
+    printLoginHealth();
+  };
+
+global.GoatBot.backupAppState =
+  function(reason = "manual") {
+    return backupCurrentAppState(
+      reason
+    );
+  };
+
+global.GoatBot.resetLoginHealth =
+  function() {
+    resetLoginHealth();
+  };
+
+ensureLoginHealthDirs();
+
+
+
 function centerText(text, length) {
   const width = process.stdout.columns;
   const leftPadding = Math.floor((width - (length || text.length)) / 2);
@@ -203,6 +902,18 @@ qr.readQrCode = async function (filePath) {
 const { dirAccount } = global.client;
 const { facebookAccount } = global.GoatBot.config;
 
+// Persist configured User-Agent as stable login context.
+// This makes the same User-Agent survive restarts and recovery attempts.
+if (
+  facebookAccount &&
+  typeof facebookAccount.userAgent === "string" &&
+  facebookAccount.userAgent.trim()
+) {
+  getStableLoginUserAgent(
+    facebookAccount.userAgent
+  );
+}
+
 function responseUptimeSuccess(req, res) {
   res.type("json").send({
     status: "success",
@@ -245,7 +956,24 @@ async function getAppStateFromEmail(
   spin = { _start: () => {}, _stop: () => {} },
   facebookAccount
 ) {
-  const { email, password, userAgent, proxy } = facebookAccount;
+  const {
+    email,
+    password,
+    userAgent: configuredUserAgent,
+    proxy
+  } = facebookAccount;
+
+  const userAgent =
+    getStableLoginUserAgent(
+      configuredUserAgent
+    ) || configuredUserAgent;
+
+  if (
+    userAgent &&
+    facebookAccount.userAgent !== userAgent
+  ) {
+    facebookAccount.userAgent = userAgent;
+  }
   const getFbstate = require(process.env.NODE_ENV === "development"
     ? "./getFbstate1.dev.js"
     : "./getFbstate1.js");
@@ -680,7 +1408,7 @@ function stopListening(keyListen) {
   keyListen = keyListen || Object.keys(callbackListenTime).pop();
 
   return new Promise((resolve) => {
-    const api = global.GoatBot.fcaApi;
+    let api = global.GoatBot.fcaApi;
     let settled = false;
 
     const cleanup = () => {
@@ -722,6 +1450,7 @@ async function startBot(loginWithEmail = false) {
   global.startBotRunning = true;
 
   try {
+    printLoginHealth();
     console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
     const currentVersion = require("../../package.json").version;
     const tooOldVersion =
@@ -784,6 +1513,12 @@ async function startBot(loginWithEmail = false) {
     // ——————————————————— LOGIN ———————————————————— //
     await new Promise((resolveLogin) => {
       let passwordFallbackUsed = false;
+      let backupRecoveryUsed = false;
+
+      let backupRecoveryQueue =
+        !loginWithEmail
+          ? getLoginBackups()
+          : [];
 
       (function loginBot(appState) {
         global.GoatBot.commands = new Map();
@@ -808,6 +1543,42 @@ async function startBot(loginWithEmail = false) {
             spin ? spin._stop() : null;
 
             if (error) {
+              markLoginFailure(
+                error,
+                loginWithEmail
+                  ? "email_password"
+                  : "appState"
+              );
+              // ================= BACKUP APPSTATE RECOVERY =================
+              if (
+                !loginWithEmail &&
+                backupRecoveryQueue.length > 0
+              ) {
+                const nextBackup =
+                  getNextValidBackupState(
+                    backupRecoveryQueue,
+                    facebookAccount
+                  );
+
+                if (
+                  nextBackup
+                ) {
+                  backupRecoveryUsed = true;
+
+                  log.warn(
+                    "LOGIN FACEBOOK",
+                    `Saved appState failed. Trying backup: ${nextBackup.backup.name}`
+                  );
+
+                  loginBot(
+                    nextBackup.appState
+                  );
+
+                  return;
+                }
+              }
+              // ================= END BACKUP RECOVERY =================
+
               // CONFIG PASSWORD FALLBACK
               // Credentials are read ONLY from config.json
               // facebookAccount.email / facebookAccount.password.
@@ -879,6 +1650,13 @@ async function startBot(loginWithEmail = false) {
                 }
               }
 
+              markLoginFailure(
+                error?.message ||
+                error?.error ||
+                error?.errorDescription ||
+                String(error || "Unknown login error")
+              );
+
               log.err("LOGIN FACEBOOK", getText("login", "loginError"), error);
               global.statusAccountBot = "can't login";
 
@@ -905,6 +1683,63 @@ async function startBot(loginWithEmail = false) {
                 process.exit(2);
               }
             }
+
+            markLoginSuccess(
+              loginWithEmail
+                ? "email_password"
+                : backupRecoveryUsed
+                  ? "backup_recovery"
+                  : passwordFallbackUsed
+                    ? "email_password_fallback"
+                    : "appState"
+            );
+
+            if (
+              backupRecoveryUsed
+            ) {
+              try {
+                const recoveredState =
+                  filterKeysAppState(
+                    api.getAppState()
+                  );
+
+                if (
+                  recoveredState.length > 0
+                ) {
+                  if (
+                    facebookAccount.i_user
+                  ) {
+                    pushI_user(
+                      recoveredState,
+                      facebookAccount.i_user
+                    );
+                  }
+
+                  writeFileSync(
+                    dirAccount,
+                    JSON.stringify(
+                      recoveredState,
+                      null,
+                      2
+                    )
+                  );
+
+                  log.info(
+                    "LOGIN FACEBOOK",
+                    "Backup appState recovered successfully and restored as the main appState."
+                  );
+                }
+              } catch (err) {
+                log.warn(
+                  "LOGIN FACEBOOK",
+                  `Backup login succeeded but restore failed: ${err.message}`
+                );
+              }
+            }
+
+            backupCurrentAppState(
+              "login-success"
+            );
 
             global.GoatBot.fcaApi = api;
 
@@ -1586,10 +2421,607 @@ async function startBot(loginWithEmail = false) {
             const { restartListenMqtt } = global.GoatBot.config;
             let intervalCheckLiveCookieAndRelogin = false;
 
+            /*
+             * MQTT AUTH RECOVERY STATE
+             *
+             * Prevents multiple parallel recovery loops and prevents
+             * login_blocked/auth errors from being reported as healthy.
+             */
+            let mqttAuthRecoveryRunning = false;
+            let mqttAuthFailureCount = 0;
+            let mqttAuthLastRecoveryAt = 0;
+
+            const MQTT_AUTH_RECOVERY_COOLDOWN = 30000;
+            const MQTT_AUTH_MAX_FAILURES = 3;
+
+            function isMqttAuthFailure(error) {
+              const type = classifyLoginError(error);
+
+              if (
+                type === "login_blocked" ||
+                type === "not_logged_in" ||
+                type === "session_expired" ||
+                type === "cookie_invalid" ||
+                type === "authentication_error"
+              ) {
+                return true;
+              }
+
+              const text = getLoginErrorText(error).toLowerCase();
+
+              return (
+                text.includes("account_inactive") ||
+                text.includes("auth_error") ||
+                text.includes("login_blocked") ||
+                text.includes("not logged in")
+              );
+            }
+
             // —————————————————— CALLBACK LISTEN —————————————————— //
             async function callBackListen(error, event) {
               if (error) {
                 global.responseUptimeCurrent = responseUptimeError;
+
+                const mqttErrorType = classifyLoginError(error);
+
+                if (isMqttAuthFailure(error)) {
+                  mqttAuthFailureCount++;
+
+                  const errorText = getLoginErrorText(error);
+
+                  markLoginFailure(
+                    error,
+                    "mqtt"
+                  );
+
+                  global.statusAccountBot = "can't login";
+
+                  log.err(
+                    "MQTT AUTH",
+                    `Authentication/session error detected (${mqttErrorType})`,
+                    error
+                  );
+
+                  /*
+                   * Do not create parallel recovery loops.
+                   */
+                  if (mqttAuthRecoveryRunning) {
+                    log.warn(
+                      "MQTT AUTH",
+                      "Recovery already running, ignoring duplicate MQTT error"
+                    );
+                    return;
+                  }
+
+                  /*
+                   * Avoid rapid reconnect loops.
+                   */
+                  const now = Date.now();
+
+                  /*
+                   * Recovery progression from the previous method must
+                   * bypass the normal cooldown. This allows:
+                   *
+                   * Cookie/appState failure
+                   *        ↓
+                   * email/password recovery
+                   *
+                   * Normal MQTT authentication errors still respect the
+                   * 30-second cooldown.
+                   */
+                  const isRecoveryProgression =
+                    error &&
+                    error.recoveryTrigger ===
+                      "mqtt_recovery_next_method";
+
+                  if (
+                    !isRecoveryProgression &&
+                    now - mqttAuthLastRecoveryAt <
+                      MQTT_AUTH_RECOVERY_COOLDOWN
+                  ) {
+                    log.warn(
+                      "MQTT AUTH",
+                      "Recovery cooldown active, not retrying yet"
+                    );
+                    return;
+                  }
+
+                  if (isRecoveryProgression) {
+                    log.warn(
+                      "MQTT AUTH",
+                      "Recovery progression trigger detected — bypassing cooldown for next recovery method"
+                    );
+                  }
+
+                  /*
+                   * Stop repeated recovery attempts.
+                   * This prevents a blocked Facebook account from causing
+                   * an infinite reconnect/restart loop.
+                   */
+                  if (
+                    mqttAuthFailureCount >
+                    MQTT_AUTH_MAX_FAILURES
+                  ) {
+                    log.err(
+                      "MQTT AUTH",
+                      `Recovery stopped after ${mqttAuthFailureCount} consecutive failures`
+                    );
+
+                    return;
+                  }
+
+                  mqttAuthRecoveryRunning = true;
+                  mqttAuthLastRecoveryAt = now;
+
+                  try {
+                    const keyListen =
+                      Object.keys(callbackListenTime).pop();
+
+                    if (
+                      keyListen &&
+                      callbackListenTime[keyListen]
+                    ) {
+                      callbackListenTime[keyListen] = () => {};
+                    }
+
+                    let currentState;
+
+                    try {
+                      currentState =
+                        filterKeysAppState(
+                          api.getAppState()
+                        );
+                    } catch {
+                      currentState = appState;
+                    }
+
+                    if (
+                      !Array.isArray(currentState) ||
+                      currentState.length === 0
+                    ) {
+                      throw new Error(
+                        "No valid appState available for MQTT recovery"
+                      );
+                    }
+
+                    const cookieString =
+                      currentState
+                        .map(
+                          (i) =>
+                            `${i.key}=${i.value}`
+                        )
+                        .join("; ");
+
+                    /*
+                     * MQTT AUTH RECOVERY FLOW
+                     *
+                     * Failure #1:
+                     *   Fresh login using the current cookie/appState.
+                     *
+                     * Failure #2 and above:
+                     *   Fresh login using config.json email/password once.
+                     */
+
+                    if (mqttAuthFailureCount === 1) {
+                      log.master(
+                        "MQTT AUTH",
+                        "First authentication failure. Performing fresh login with current appState..."
+                      );
+
+                      const freshLoginApi =
+                        await new Promise(
+                          (resolve, reject) => {
+                            login(
+                              {
+                                appState:
+                                  currentState
+                              },
+                              global.GoatBot.config.optionsFca,
+                              (loginError, freshApi) => {
+                                if (loginError) {
+                                  reject(
+                                    loginError
+                                  );
+                                  return;
+                                }
+
+                                if (
+                                  !freshApi
+                                ) {
+                                  reject(
+                                    new Error(
+                                      "Fresh appState login returned no API"
+                                    )
+                                  );
+                                  return;
+                                }
+
+                                resolve(
+                                  freshApi
+                                );
+                              }
+                            );
+                          }
+                        );
+
+                      let freshState;
+
+                      try {
+                        freshState =
+                          filterKeysAppState(
+                            freshLoginApi.getAppState()
+                          );
+                      } catch {
+                        freshState =
+                          currentState;
+                      }
+
+                      if (
+                        !Array.isArray(
+                          freshState
+                        ) ||
+                        freshState.length === 0
+                      ) {
+                        throw new Error(
+                          "Fresh appState login returned empty session"
+                        );
+                      }
+
+                      if (
+                        facebookAccount.i_user
+                      ) {
+                        pushI_user(
+                          freshState,
+                          facebookAccount.i_user
+                        );
+                      }
+
+                      changeFbStateByCode =
+                        true;
+
+                      writeFileSync(
+                        dirAccount,
+                        JSON.stringify(
+                          freshState,
+                          null,
+                          2
+                        )
+                      );
+
+                      setTimeout(
+                        () => {
+                          changeFbStateByCode =
+                            false;
+                        },
+                        1000
+                      );
+
+                      appState =
+                        freshState;
+
+                      markLoginSuccess(
+                        "mqtt_cookie_relogin"
+                      );
+
+                      log.master(
+                        "MQTT AUTH",
+                        "Fresh cookie/appState login succeeded. Restarting MQTT..."
+                      );
+
+                      /*
+                       * Replace the active FCA API everywhere.
+                       * The outer event/listener handlers must use
+                       * the newly authenticated API instance.
+                       */
+                      try {
+                        if (
+                          global.GoatBot.Listening
+                        ) {
+                          await stopListening();
+                        }
+                      } catch (stopError) {
+                        log.warn(
+                          "MQTT AUTH",
+                          "Failed to stop previous MQTT listener",
+                          stopError
+                        );
+                      }
+
+                      api =
+                        freshLoginApi;
+
+                      global.GoatBot.fcaApi =
+                        freshLoginApi;
+
+                      const newKeyListen =
+                        Date.now();
+
+                      isSendNotiErrorMessage =
+                        false;
+
+                      global.GoatBot.Listening =
+                        api.listenMqtt(
+                          createCallBackListen(
+                            newKeyListen
+                          )
+                        );
+
+                      return;
+                    }
+
+                    /*
+                     * Second consecutive MQTT authentication failure:
+                     * try config email/password.
+                     */
+                    if (
+                      mqttAuthFailureCount === 2
+                    ) {
+                      if (
+                        !facebookAccount ||
+                        !facebookAccount.email ||
+                        !facebookAccount.password
+                      ) {
+                        throw new Error(
+                          "Config email/password is unavailable for MQTT recovery"
+                        );
+                      }
+
+                      log.warn(
+                        "MQTT AUTH",
+                        "Second authentication failure. Trying config.json email/password..."
+                      );
+
+                      const emailAppState =
+                        await getAppStateFromEmail(
+                          undefined,
+                          facebookAccount
+                        );
+
+                      const filteredEmailState =
+                        filterKeysAppState(
+                          emailAppState
+                        );
+
+                      if (
+                        filteredEmailState.length === 0
+                      ) {
+                        throw new Error(
+                          "Email/password login returned no valid appState"
+                        );
+                      }
+
+                      if (
+                        facebookAccount.i_user
+                      ) {
+                        pushI_user(
+                          filteredEmailState,
+                          facebookAccount.i_user
+                        );
+                      }
+
+                      const emailLoginApi =
+                        await new Promise(
+                          (resolve, reject) => {
+                            login(
+                              {
+                                appState:
+                                  filteredEmailState
+                              },
+                              global.GoatBot.config.optionsFca,
+                              (
+                                loginError,
+                                freshApi
+                              ) => {
+                                if (
+                                  loginError
+                                ) {
+                                  reject(
+                                    loginError
+                                  );
+                                  return;
+                                }
+
+                                if (
+                                  !freshApi
+                                ) {
+                                  reject(
+                                    new Error(
+                                      "Email/password recovery returned no API"
+                                    )
+                                  );
+                                  return;
+                                }
+
+                                resolve(
+                                  freshApi
+                                );
+                              }
+                            );
+                          }
+                        );
+
+                      let refreshedState;
+
+                      try {
+                        refreshedState =
+                          filterKeysAppState(
+                            emailLoginApi.getAppState()
+                          );
+                      } catch {
+                        refreshedState =
+                          filteredEmailState;
+                      }
+
+                      if (
+                        !Array.isArray(
+                          refreshedState
+                        ) ||
+                        refreshedState.length === 0
+                      ) {
+                        throw new Error(
+                          "Email/password recovery returned empty session"
+                        );
+                      }
+
+                      if (
+                        facebookAccount.i_user
+                      ) {
+                        pushI_user(
+                          refreshedState,
+                          facebookAccount.i_user
+                        );
+                      }
+
+                      changeFbStateByCode =
+                        true;
+
+                      writeFileSync(
+                        dirAccount,
+                        JSON.stringify(
+                          refreshedState,
+                          null,
+                          2
+                        )
+                      );
+
+                      setTimeout(
+                        () => {
+                          changeFbStateByCode =
+                            false;
+                        },
+                        1000
+                      );
+
+                      appState =
+                        refreshedState;
+
+                      markLoginSuccess(
+                        "mqtt_email_password_relogin"
+                      );
+
+                      log.master(
+                        "MQTT AUTH",
+                        "Email/password login succeeded. Restarting MQTT..."
+                      );
+
+                      /*
+                       * Replace the active FCA API everywhere.
+                       * Email/password recovery creates a completely
+                       * new authenticated API instance.
+                       */
+                      try {
+                        if (
+                          global.GoatBot.Listening
+                        ) {
+                          await stopListening();
+                        }
+                      } catch (stopError) {
+                        log.warn(
+                          "MQTT AUTH",
+                          "Failed to stop previous MQTT listener",
+                          stopError
+                        );
+                      }
+
+                      api =
+                        emailLoginApi;
+
+                      global.GoatBot.fcaApi =
+                        emailLoginApi;
+
+                      const newKeyListen =
+                        Date.now();
+
+                      isSendNotiErrorMessage =
+                        false;
+
+                      global.GoatBot.Listening =
+                        api.listenMqtt(
+                          createCallBackListen(
+                            newKeyListen
+                          )
+                        );
+
+                      return;
+                    }
+
+                    /*
+                     * After the two recovery methods have been used,
+                     * do not silently reuse the same broken session.
+                     */
+                    throw new Error(
+                      `MQTT authentication recovery methods exhausted after ${mqttAuthFailureCount} failures`
+                    );
+
+                  } catch (recoveryError) {
+                    const recoveryType =
+                      classifyLoginError(
+                        recoveryError
+                      );
+
+                    markLoginFailure(
+                      recoveryError,
+                      "mqtt_recovery"
+                    );
+
+                    log.err(
+                      "MQTT AUTH",
+                      "MQTT session recovery failed",
+                      recoveryError
+                    );
+
+                    /*
+                     * IMPORTANT:
+                     *
+                     * If the first recovery method (current
+                     * cookie/appState) fails, advance the recovery
+                     * state to the second method instead of stopping.
+                     *
+                     * Failure #1:
+                     *   current cookie/appState
+                     *
+                     * Failure #2:
+                     *   config.json email/password
+                     *
+                     * After the second method fails, stop completely.
+                     */
+                    if (
+                      mqttAuthFailureCount === 1
+                    ) {
+                      log.warn(
+                        "MQTT AUTH",
+                        "Cookie/appState recovery failed. Advancing to config.json email/password recovery..."
+                      );
+
+                      mqttAuthRecoveryRunning = false;
+
+                      setTimeout(() => {
+                        callBackListen({
+                          type: "account_inactive",
+                          reason: "auth_error",
+                          error: "login_blocked",
+                          recoveryTrigger: "mqtt_recovery_next_method"
+                        });
+                      }, 1000);
+
+                      return;
+                    }
+
+                    /*
+                     * Second recovery method already failed.
+                     * Do not retry again automatically.
+                     */
+                    log.err(
+                      "MQTT AUTH",
+                      "All MQTT authentication recovery methods failed. Automatic recovery stopped."
+                    );
+                  } finally {
+                    mqttAuthRecoveryRunning = false;
+                  }
+
+                  return;
+                }
+
                 if (
                   error.error == "Not logged in" ||
                   error.error == "Not logged in." ||
