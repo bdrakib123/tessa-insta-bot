@@ -2662,7 +2662,7 @@ async function startBot(loginWithEmail = false) {
             let mqttAuthLastRecoveryAt = 0;
 
             const MQTT_AUTH_RECOVERY_COOLDOWN = 30000;
-            const MQTT_AUTH_MAX_FAILURES = 3;
+            const MQTT_AUTH_MAX_FAILURES = 4;
 
             function isMqttAuthFailure(error) {
               const type = classifyLoginError(error);
@@ -2825,189 +2825,553 @@ async function startBot(loginWithEmail = false) {
                     /*
                      * MQTT AUTH RECOVERY FLOW
                      *
-                     * IMPORTANT:
-                     * MQTT/session recovery must NEVER perform
-                     * email/password login.
+                     * Controlled recovery order:
                      *
-                     * The normal startup login is responsible for
-                     * email/password authentication. MQTT recovery
-                     * only gets one controlled attempt using the
-                     * currently saved appState.
+                     * #1 Current AppState/Cookie
+                     * #2 TESSA email + password
+                     * #3 Backup AppState/Cookie
+                     * #4 TESSA email + password
+                     *
+                     * After #4 fails:
+                     * HARD STOP.
+                     *
+                     * WonFCA never receives credentials here.
                      */
 
-                    if (mqttAuthFailureCount === 1) {
-                      log.master(
-                        "MQTT AUTH",
-                        "Authentication failure #1. Refreshing with current appState..."
+                    const recoveryAttempt =
+                      mqttAuthFailureCount;
+
+                    log.master(
+                      "MQTT AUTH",
+                      `Controlled recovery attempt #${recoveryAttempt}/${MQTT_AUTH_MAX_FAILURES}`
+                    );
+
+                    /*
+                     * Helper: install a recovered API and restart MQTT.
+                     */
+                    const applyMqttRecovery = async (
+                      recoveredApi,
+                      recoveredState,
+                      successType,
+                      successMessage
+                    ) => {
+                      if (
+                        !recoveredApi
+                      ) {
+                        throw new Error(
+                          "Recovery returned no API"
+                        );
+                      }
+
+                      const filteredState =
+                        filterKeysAppState(
+                          recoveredState
+                        );
+
+                      if (
+                        !Array.isArray(filteredState) ||
+                        filteredState.length === 0
+                      ) {
+                        throw new Error(
+                          "Recovery returned empty AppState"
+                        );
+                      }
+
+                      if (
+                        facebookAccount?.i_user
+                      ) {
+                        pushI_user(
+                          filteredState,
+                          facebookAccount.i_user
+                        );
+                      }
+
+                      changeFbStateByCode = true;
+
+                      writeFileSync(
+                        dirAccount,
+                        JSON.stringify(
+                          filteredState,
+                          null,
+                          2
+                        )
+                      );
+
+                      setTimeout(() => {
+                        changeFbStateByCode = false;
+                      }, 1000);
+
+                      appState = filteredState;
+                      api = recoveredApi;
+
+                      global.GoatBot.fcaApi =
+                        recoveredApi;
+
+                      markLoginSuccess(
+                        successType
                       );
 
                       try {
-                        const currentRecoveryState =
-                          Array.isArray(currentState)
-                            ? filterKeysAppState(currentState)
-                            : [];
-
-                        if (currentRecoveryState.length === 0) {
-                          throw new Error(
-                            "Current appState is empty; MQTT password recovery is disabled"
-                          );
+                        if (
+                          global.GoatBot.Listening
+                        ) {
+                          await stopListening();
                         }
+                      } catch (stopError) {
+                        log.warn(
+                          "MQTT AUTH",
+                          `Failed to stop previous MQTT listener: ${
+                            stopError?.message ||
+                            String(stopError)
+                          }`
+                        );
+                      }
 
-                        const recoveredApi =
-                          await new Promise((resolve, reject) => {
+                      const newKeyListen =
+                        Date.now();
+
+                      isSendNotiErrorMessage =
+                        false;
+
+                      global.GoatBot.Listening =
+                        api.listenMqtt(
+                          createCallBackListen(
+                            newKeyListen
+                          )
+                        );
+
+                      /*
+                       * Recovery succeeded.
+                       * A future unrelated MQTT failure gets
+                       * a fresh recovery sequence.
+                       */
+                      mqttAuthFailureCount = 0;
+
+                      log.master(
+                        "MQTT AUTH",
+                        successMessage
+                      );
+                    };
+
+                    /*
+                     * -------------------------------------------------
+                     * ATTEMPT #1
+                     * Current AppState / Cookie
+                     * -------------------------------------------------
+                     */
+                    if (
+                      recoveryAttempt === 1
+                    ) {
+                      log.master(
+                        "MQTT AUTH",
+                        "Attempt #1: current AppState/Cookie recovery..."
+                      );
+
+                      const currentRecoveryState =
+                        Array.isArray(currentState)
+                          ? filterKeysAppState(
+                              currentState
+                            )
+                          : [];
+
+                      if (
+                        currentRecoveryState.length === 0
+                      ) {
+                        throw new Error(
+                          "Current AppState is empty"
+                        );
+                      }
+
+                      const recoveredApi =
+                        await new Promise(
+                          (resolve, reject) => {
                             login(
                               {
-                                appState: currentRecoveryState
+                                appState:
+                                  currentRecoveryState
                               },
                               getFcaOptions(),
-                              (loginError, recoveredApi) => {
-                                if (loginError) {
-                                  reject(loginError);
+                              (
+                                loginError,
+                                recoveredApi
+                              ) => {
+                                if (
+                                  loginError
+                                ) {
+                                  reject(
+                                    loginError
+                                  );
                                   return;
                                 }
 
-                                if (!recoveredApi) {
+                                if (
+                                  !recoveredApi
+                                ) {
                                   reject(
                                     new Error(
-                                      "AppState recovery returned no API"
+                                      "Current AppState recovery returned no API"
                                     )
                                   );
                                   return;
                                 }
 
-                                resolve(recoveredApi);
+                                resolve(
+                                  recoveredApi
+                                );
                               }
                             );
-                          });
-
-                        let recoveredState;
-
-                        try {
-                          recoveredState = filterKeysAppState(
-                            recoveredApi.getAppState()
-                          );
-                        } catch {
-                          recoveredState = currentRecoveryState;
-                        }
-
-                        if (
-                          !Array.isArray(recoveredState) ||
-                          recoveredState.length === 0
-                        ) {
-                          throw new Error(
-                            "AppState recovery returned an empty session"
-                          );
-                        }
-
-                        if (facebookAccount?.i_user) {
-                          pushI_user(
-                            recoveredState,
-                            facebookAccount.i_user
-                          );
-                        }
-
-                        changeFbStateByCode = true;
-
-                        writeFileSync(
-                          dirAccount,
-                          JSON.stringify(
-                            recoveredState,
-                            null,
-                            2
-                          )
-                        );
-
-                        setTimeout(() => {
-                          changeFbStateByCode = false;
-                        }, 1000);
-
-                        appState = recoveredState;
-                        api = recoveredApi;
-                        global.GoatBot.fcaApi = recoveredApi;
-
-                        markLoginSuccess(
-                          "mqtt_cookie_relogin"
-                        );
-
-                        try {
-                          if (global.GoatBot.Listening) {
-                            await stopListening();
                           }
-                        } catch (stopError) {
-                          log.warn(
-                            "MQTT AUTH",
-                            `Failed to stop previous MQTT listener: ${
-                              stopError?.message || String(stopError)
-                            }`
-                          );
-                        }
-
-                        const newKeyListen = Date.now();
-
-                        isSendNotiErrorMessage = false;
-
-                        global.GoatBot.Listening =
-                          api.listenMqtt(
-                            createCallBackListen(
-                              newKeyListen
-                            )
-                          );
-
-                        log.master(
-                          "MQTT AUTH",
-                          "AppState recovery succeeded. MQTT listener restarted."
                         );
 
-                        return;
-                      } catch (recoveryError) {
-                        log.warn(
-                          "MQTT AUTH",
-                          `AppState recovery failed: ${
-                            recoveryError?.message ||
-                            String(recoveryError)
-                          }`
-                        );
-
-                        log.warn(
-                          "MQTT AUTH",
-                          "Password recovery is disabled. No email/password login will be attempted."
-                        );
-                      }
-                    }
-
-                    /*
-                     * Recovery exhausted.
-                     *
-                     * Do NOT call:
-                     *   getAppStateFromEmail()
-                     *   startBot(true)
-                     *   login with email/password
-                     *
-                     * A later normal bot restart can use the saved
-                     * appState again.
-                     */
-
-                    if (mqttAuthFailureCount >= 2) {
-                      log.error(
-                        "MQTT AUTH",
-                        "MQTT authentication recovery exhausted. Email/password login skipped."
-                      );
+                      let recoveredState;
 
                       try {
-                        if (global.GoatBot.Listening) {
-                          await stopListening();
-                        }
-                      } catch {}
+                        recoveredState =
+                          filterKeysAppState(
+                            recoveredApi.getAppState()
+                          );
+                      } catch {
+                        recoveredState =
+                          currentRecoveryState;
+                      }
+
+                      await applyMqttRecovery(
+                        recoveredApi,
+                        recoveredState,
+                        "mqtt_current_cookie_recovery",
+                        "Attempt #1 succeeded. Current AppState recovered and MQTT restarted."
+                      );
 
                       return;
                     }
 
                     /*
-                     * After the two recovery methods have been used,
-                     * do not silently reuse the same broken session.
+                     * -------------------------------------------------
+                     * ATTEMPT #2
+                     * TESSA email + password
+                     * -------------------------------------------------
+                     */
+                    if (
+                      recoveryAttempt === 2
+                    ) {
+                      log.master(
+                        "MQTT AUTH",
+                        "Attempt #2: TESSA email/password recovery..."
+                      );
+
+                      if (
+                        !facebookAccount?.email ||
+                        !facebookAccount?.password
+                      ) {
+                        throw new Error(
+                          "TESSA email/password credentials are not configured"
+                        );
+                      }
+
+                      /*
+                       * TESSA performs the credential login.
+                       * WonFCA receives only the resulting AppState.
+                       */
+                      const freshAppState =
+                        await getAppStateFromEmail(
+                          undefined,
+                          facebookAccount
+                        );
+
+                      if (
+                        !Array.isArray(
+                          freshAppState
+                        ) ||
+                        freshAppState.length === 0
+                      ) {
+                        throw new Error(
+                          "Email/password returned empty AppState"
+                        );
+                      }
+
+                      const freshState =
+                        filterKeysAppState(
+                          freshAppState
+                        );
+
+                      if (
+                        freshState.length === 0
+                      ) {
+                        throw new Error(
+                          "Email/password returned invalid AppState"
+                        );
+                      }
+
+                      const recoveredApi =
+                        await new Promise(
+                          (resolve, reject) => {
+                            login(
+                              {
+                                appState:
+                                  freshState
+                              },
+                              getFcaOptions(),
+                              (
+                                loginError,
+                                recoveredApi
+                              ) => {
+                                if (
+                                  loginError
+                                ) {
+                                  reject(
+                                    loginError
+                                  );
+                                  return;
+                                }
+
+                                if (
+                                  !recoveredApi
+                                ) {
+                                  reject(
+                                    new Error(
+                                      "Fresh AppState login returned no API"
+                                    )
+                                  );
+                                  return;
+                                }
+
+                                resolve(
+                                  recoveredApi
+                                );
+                              }
+                            );
+                          }
+                        );
+
+                      await applyMqttRecovery(
+                        recoveredApi,
+                        freshState,
+                        "mqtt_email_password_recovery_1",
+                        "Attempt #2 succeeded. TESSA created a fresh AppState and MQTT restarted."
+                      );
+
+                      return;
+                    }
+
+                    /*
+                     * -------------------------------------------------
+                     * ATTEMPT #3
+                     * Backup AppState / Cookie
+                     * -------------------------------------------------
+                     */
+                    if (
+                      recoveryAttempt === 3
+                    ) {
+                      log.master(
+                        "MQTT AUTH",
+                        "Attempt #3: backup AppState/Cookie recovery..."
+                      );
+
+                      const runtimeBackupQueue =
+                        getLoginBackups();
+
+                      const backupResult =
+                        getNextValidBackupState(
+                          runtimeBackupQueue,
+                          facebookAccount
+                        );
+
+                      if (
+                        !backupResult ||
+                        !Array.isArray(
+                          backupResult.appState
+                        ) ||
+                        backupResult.appState.length === 0
+                      ) {
+                        throw new Error(
+                          "No valid backup AppState available"
+                        );
+                      }
+
+                      log.master(
+                        "MQTT AUTH",
+                        `Using backup: ${backupResult.backup.name}`
+                      );
+
+                      const backupState =
+                        filterKeysAppState(
+                          backupResult.appState
+                        );
+
+                      const recoveredApi =
+                        await new Promise(
+                          (resolve, reject) => {
+                            login(
+                              {
+                                appState:
+                                  backupState
+                              },
+                              getFcaOptions(),
+                              (
+                                loginError,
+                                recoveredApi
+                              ) => {
+                                if (
+                                  loginError
+                                ) {
+                                  reject(
+                                    loginError
+                                  );
+                                  return;
+                                }
+
+                                if (
+                                  !recoveredApi
+                                ) {
+                                  reject(
+                                    new Error(
+                                      "Backup AppState login returned no API"
+                                    )
+                                  );
+                                  return;
+                                }
+
+                                resolve(
+                                  recoveredApi
+                                );
+                              }
+                            );
+                          }
+                        );
+
+                      let recoveredState;
+
+                      try {
+                        recoveredState =
+                          filterKeysAppState(
+                            recoveredApi.getAppState()
+                          );
+                      } catch {
+                        recoveredState =
+                          backupState;
+                      }
+
+                      await applyMqttRecovery(
+                        recoveredApi,
+                        recoveredState,
+                        "mqtt_backup_cookie_recovery",
+                        "Attempt #3 succeeded. Backup AppState restored and MQTT restarted."
+                      );
+
+                      return;
+                    }
+
+                    /*
+                     * -------------------------------------------------
+                     * ATTEMPT #4
+                     * TESSA email + password — FINAL
+                     * -------------------------------------------------
+                     */
+                    if (
+                      recoveryAttempt === 4
+                    ) {
+                      log.master(
+                        "MQTT AUTH",
+                        "Attempt #4: FINAL TESSA email/password recovery..."
+                      );
+
+                      if (
+                        !facebookAccount?.email ||
+                        !facebookAccount?.password
+                      ) {
+                        throw new Error(
+                          "TESSA email/password credentials are not configured"
+                        );
+                      }
+
+                      const finalAppState =
+                        await getAppStateFromEmail(
+                          undefined,
+                          facebookAccount
+                        );
+
+                      if (
+                        !Array.isArray(
+                          finalAppState
+                        ) ||
+                        finalAppState.length === 0
+                      ) {
+                        throw new Error(
+                          "Final email/password returned empty AppState"
+                        );
+                      }
+
+                      const finalState =
+                        filterKeysAppState(
+                          finalAppState
+                        );
+
+                      if (
+                        finalState.length === 0
+                      ) {
+                        throw new Error(
+                          "Final email/password returned invalid AppState"
+                        );
+                      }
+
+                      const recoveredApi =
+                        await new Promise(
+                          (resolve, reject) => {
+                            login(
+                              {
+                                appState:
+                                  finalState
+                              },
+                              getFcaOptions(),
+                              (
+                                loginError,
+                                recoveredApi
+                              ) => {
+                                if (
+                                  loginError
+                                ) {
+                                  reject(
+                                    loginError
+                                  );
+                                  return;
+                                }
+
+                                if (
+                                  !recoveredApi
+                                ) {
+                                  reject(
+                                    new Error(
+                                      "Final AppState login returned no API"
+                                    )
+                                  );
+                                  return;
+                                }
+
+                                resolve(
+                                  recoveredApi
+                                );
+                              }
+                            );
+                          }
+                        );
+
+                      await applyMqttRecovery(
+                        recoveredApi,
+                        finalState,
+                        "mqtt_email_password_recovery_2",
+                        "Attempt #4 succeeded. FINAL TESSA email/password recovery succeeded and MQTT restarted."
+                      );
+
+                      return;
+                    }
+
+                    /*
+                     * -------------------------------------------------
+                     * HARD STOP
+                     * -------------------------------------------------
                      */
                     throw new Error(
-                      `MQTT authentication recovery methods exhausted after ${mqttAuthFailureCount} failures`
+                      `MQTT recovery limit exceeded: ${recoveryAttempt}`
                     );
 
                   } catch (recoveryError) {
@@ -3028,22 +3392,37 @@ async function startBot(loginWithEmail = false) {
                     );
 
                     /*
-                     * IMPORTANT:
+                     * Controlled recovery failed.
                      *
-                     * MQTT recovery never falls back to
-                     * email/password authentication.
-                     *
-                     * If current appState recovery fails,
-                     * automatic password recovery is disabled.
+                     * Attempts #1-#3 allow the next recovery
+                     * method. Attempt #4 is the absolute final
+                     * attempt and must hard-stop.
                      */
+                    if (
+                      mqttAuthFailureCount >=
+                      MQTT_AUTH_MAX_FAILURES
+                    ) {
+                      log.err(
+                        "MQTT AUTH",
+                        "FINAL recovery failed. All 4 recovery methods exhausted. No further email/password or cookie recovery will be attempted."
+                      );
 
-                    /*
-                     * Second recovery method already failed.
-                     * Do not retry again automatically.
-                     */
-                    log.err(
+                      try {
+                        if (
+                          global.GoatBot.Listening
+                        ) {
+                          await stopListening();
+                        }
+                      } catch {}
+
+                      return;
+                    }
+
+                    log.warn(
                       "MQTT AUTH",
-                      "All MQTT authentication recovery methods failed. Automatic recovery stopped."
+                      `Recovery attempt #${mqttAuthFailureCount} failed. Next MQTT authentication event will use recovery attempt #${
+                        mqttAuthFailureCount + 1
+                      }.`
                     );
                   } finally {
                     mqttAuthRecoveryRunning = false;
