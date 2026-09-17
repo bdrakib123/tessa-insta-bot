@@ -13,9 +13,6 @@ module.exports = async function (api, createLine) {
 		console.log(chalk.hex("#f5ab00")(createLine("AUTO SYNC")));
 		const spin = createOraDots(getText('loadData', 'refreshingThreadData'));
 		try {
-			api.setOptions({
-				logLevel: 'silent'
-			});
 			spin._start();
 			const threadDataWillSet = [];
 			const allThreadData = [...global.db.allThreadData];
@@ -52,9 +49,6 @@ module.exports = async function (api, createLine) {
 			log.error('DATABASE', getText('loadData', 'refreshThreadDataError'), err);
 		}
 		finally {
-			api.setOptions({
-				logLevel: global.GoatBot.config.optionsFca.logLevel
-			});
 		}
 	}
 	// ————————————— ——————————— ———————————— ——————————— //

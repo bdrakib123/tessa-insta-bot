@@ -1541,6 +1541,28 @@ function stopListening(keyListen) {
   });
 }
 
+function getFcaOptions() {
+  const src = global.GoatBot.config.optionsFca || {};
+
+  const options = {
+    online: Boolean(src.online),
+    selfListen: Boolean(src.selfListen),
+    listenEvents: Boolean(src.listenEvents),
+    updatePresence: Boolean(src.updatePresence),
+    listenTyping: Boolean(src.listenTyping)
+  };
+
+  if (src.userAgent) {
+    options.userAgent = src.userAgent;
+  }
+
+  if (typeof src.proxy === "string" && src.proxy) {
+    options.proxy = src.proxy;
+  }
+
+  return options;
+}
+
 async function startBot(loginWithEmail = false) {
   if (global.startBotRunning) {
     log.warn(
@@ -1641,7 +1663,7 @@ async function startBot(loginWithEmail = false) {
 
         login(
           { appState },
-          global.GoatBot.config.optionsFca,
+          getFcaOptions(),
           async function (error, api) {
             spin ? spin._stop() : null;
 
@@ -2719,7 +2741,7 @@ async function startBot(loginWithEmail = false) {
                                 appState:
                                   currentState
                               },
-                              global.GoatBot.config.optionsFca,
+                              getFcaOptions(),
                               (loginError, freshApi) => {
                                 if (loginError) {
                                   reject(
@@ -2910,7 +2932,7 @@ async function startBot(loginWithEmail = false) {
                                 appState:
                                   filteredEmailState
                               },
-                              global.GoatBot.config.optionsFca,
+                              getFcaOptions(),
                               (
                                 loginError,
                                 freshApi
