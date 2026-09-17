@@ -4,6 +4,27 @@ function filterAddress(address) {
 }
 // this is handler will run when listen has error (api.listenMqtt)
 // such as when account is banned by facebook, password is changed, etc...
+
+function sanitizeError(error) {
+    if (!error) return "Unknown error";
+
+    if (error instanceof Error) {
+        return error.stack || `${error.name || "Error"}: ${error.message || "Unknown error"}`;
+    }
+
+    if (typeof error === "object") {
+        return JSON.stringify({
+            name: error.name || null,
+            message: error.message || error.error || null,
+            code: error.code || null,
+            status: error.status || error.statusCode || error.response?.statusCode || null,
+            checkpointUrl: error.checkpointUrl || null
+        }, null, 2);
+    }
+
+    return String(error);
+}
+
 module.exports = async function ({ api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, error }) {
 	const { config, botID } = global.GoatBot;
 	const { log } = global.utils;
@@ -14,9 +35,9 @@ module.exports = async function ({ api, threadModel, userModel, dashBoardModel, 
 	if (configNotiWhenListenMqttError.gmail?.enable == true) {
 		const { utils } = global;
 		const { sendMail, Prism } = utils;
-		let highlightCode = error;
+		let highlightCode = sanitizeError(error);
 		if (typeof error == "object" && !error.stack)
-			highlightCode = Prism.highlight(JSON.stringify(error, null, 2), Prism.languages.json, 'json');
+			highlightCode = Prism.highlight(sanitizeError(error), Prism.languages.json, 'json');
 		else if (error.stack)
 			highlightCode = Prism.highlight(error.stack, Prism.languages.jsstacktrace, 'jsstacktrace');
 
@@ -40,9 +61,9 @@ module.exports = async function ({ api, threadModel, userModel, dashBoardModel, 
 	/* ___ Example send a message to TELEGRAM when bot has error ___ */
 	if (configNotiWhenListenMqttError.telegram?.enable == true) {
 		const TELEBOT_TOKEN = configNotiWhenListenMqttError.telegram.botToken;
-		let highlightCode = error;
+		let highlightCode = sanitizeError(error);
 		if (typeof error == "object" && !error.stack)
-			highlightCode = JSON.stringify(error, null, 2);
+			highlightCode = sanitizeError(error);
 		else if (error.stack)
 			highlightCode = error.stack;
 
@@ -73,11 +94,11 @@ module.exports = async function ({ api, threadModel, userModel, dashBoardModel, 
 
 	/* ___ Example send a message to WEBHOOK DISCORD when bot has error ___ */
 	if (configNotiWhenListenMqttError.discordHook?.enable == true) {
-		let highlightCode = error;
+		let highlightCode = sanitizeError(error);
 		const content = `**Has error when listen message in Goat Bot id: ${botID}:**\n\`\`\`json\n{highlightCode}\n\`\`\``;
 		const contentLength = content.replace("{highlightCode}").length;
 		if (typeof error == "object" && !error.stack)
-			highlightCode = JSON.stringify(error, null, 2);
+			highlightCode = sanitizeError(error);
 		else if (error.stack)
 			highlightCode = error.stack;
 

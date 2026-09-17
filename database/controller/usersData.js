@@ -264,52 +264,153 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 	}
 
 	async function create_(userID, userInfo) {
-		const findInCreatingData = creatingUserData.find(u => u.userID == userID);
-		if (findInCreatingData)
-			return findInCreatingData.promise;
+        const findInCreatingData = creatingUserData.find(u => u.userID == userID);
+        if (findInCreatingData)
+                return findInCreatingData.promise;
 
-		const queue = new Promise(async function (resolve_, reject_) {
-			try {
-				if (global.db.allUserData.some(u => u.userID == userID)) {
-					throw new CustomError({
-						name: "DATA_ALREADY_EXISTS",
-						message: `User with id "${userID}" already exists in the data`
-					});
-				}
-				if (isNaN(userID)) {
-					throw new CustomError({
-						name: "INVALID_USER_ID",
-						message: `The first argument (userID) must be a number, not ${typeof userID}`
-					});
-				}
-				userInfo = userInfo || (await api.getUserInfo(userID))[userID];
-				let userData = {
-					userID,
-					name: userInfo.name,
-					gender: normalizeGender(userInfo.gender),
-					vanity: userInfo.vanity,
-					exp: 0,
-					money: 0,
-					banned: {},
-					settings: {},
-					data: {}
-				};
-				userData = await save(userID, userData, "create");
-				resolve_(_.cloneDeep(userData));
-			}
-			catch (err) {
-				reject_(err);
-			}
-			creatingUserData.splice(creatingUserData.findIndex(u => u.userID == userID), 1);
-		});
-		creatingUserData.push({
-			userID,
-			promise: queue
-		});
-		return queue;
-	}
+        const queue = new Promise(async function (resolve_, reject_) {
+                try {
+                        userID = String(userID);
 
-	async function create(userID, userInfo) {
+                        // Check memory cache first
+                        const existingUser = global.db.allUserData.find(
+                                u => String(u.userID) === userID
+                        );
+
+                        if (existingUser) {
+                                resolve_(_.cloneDeep(existingUser));
+                                return;
+                        }
+
+                        if (isNaN(userID)) {
+                                throw new CustomError({
+                                        name: "INVALID_USER_ID",
+                                        message: `The first argument (userID) must be a number, not ${typeof userID}`
+                                });
+                        }
+
+                        /*
+                         * MongoDB may already contain this user while
+                         * global.db.allUserData is temporarily out of sync.
+                         */
+                        if (databaseType === "mongodb") {
+                                const existingMongoUser =
+                                        await userModel.findOne({ userID });
+
+                                if (existingMongoUser) {
+                                        const existingData = _.omit(
+                                                existingMongoUser._doc,
+                                                ["_id", "__v"]
+                                        );
+
+                                        const cacheIndex =
+                                                global.db.allUserData.findIndex(
+                                                        u => String(u.userID) === userID
+                                                );
+
+                                        if (cacheIndex === -1) {
+                                                global.db.allUserData.push(existingData);
+                                        }
+
+                                        resolve_(_.cloneDeep(existingData));
+                                        return;
+                                }
+                        }
+
+                        userInfo =
+                                userInfo ||
+                                (await api.getUserInfo(userID))[userID];
+
+                        if (!userInfo) {
+                                throw new CustomError({
+                                        name: "USER_INFO_NOT_FOUND",
+                                        message: `Can't get Facebook information for userID: ${userID}`
+                                });
+                        }
+
+                        let userData = {
+                                userID,
+                                name: userInfo.name,
+                                gender: normalizeGender(userInfo.gender),
+                                vanity: userInfo.vanity,
+                                exp: 0,
+                                money: 0,
+                                banned: {},
+                                settings: {},
+                                data: {}
+                        };
+
+                        try {
+                                userData = await save(
+                                        userID,
+                                        userData,
+                                        "create"
+                                );
+                        }
+                        catch (err) {
+                                /*
+                                 * Race-condition protection:
+                                 * another request may have created this user
+                                 * between findOne() and create().
+                                 */
+                                if (
+                                        databaseType === "mongodb" &&
+                                        err?.code === 11000
+                                ) {
+                                        const duplicateUser =
+                                                await userModel.findOne({ userID });
+
+                                        if (duplicateUser) {
+                                                const duplicateData = _.omit(
+                                                        duplicateUser._doc,
+                                                        ["_id", "__v"]
+                                                );
+
+                                                const cacheIndex =
+                                                        global.db.allUserData.findIndex(
+                                                                u => String(u.userID) === userID
+                                                        );
+
+                                                if (cacheIndex === -1) {
+                                                        global.db.allUserData.push(
+                                                                duplicateData
+                                                        );
+                                                }
+
+                                                resolve_(
+                                                        _.cloneDeep(duplicateData)
+                                                );
+                                                return;
+                                        }
+                                }
+
+                                throw err;
+                        }
+
+                        resolve_(_.cloneDeep(userData));
+                }
+                catch (err) {
+                        reject_(err);
+                }
+                finally {
+                        const index = creatingUserData.findIndex(
+                                u => String(u.userID) === String(userID)
+                        );
+
+                        if (index !== -1)
+                                creatingUserData.splice(index, 1);
+                }
+        });
+
+        creatingUserData.push({
+                userID,
+                promise: queue
+        });
+
+        return queue;
+}
+
+async function create(userID, userInfo) {
 		return new Promise(function (resolve, reject) {
 			taskQueue.push(function () {
 				create_(userID, userInfo)

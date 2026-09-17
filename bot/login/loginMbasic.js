@@ -52,9 +52,9 @@ async function loginMbasic({
         new Promise((resolve, reject) => {
             requestWithDefaults(options, (error, response) => {
                 if (error) {
-                    return resolve(error);
+                    return reject(error);
                 }
-                reject(response);
+                resolve(response);
             });
         });
 

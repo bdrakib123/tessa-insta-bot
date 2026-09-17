@@ -1,3 +1,60 @@
+// TESSA_TEMP_HTML_LOG_BLOCKER
+// Prevent huge Facebook HTML responses from flooding the terminal.
+const __tessaOriginalConsole = {
+    log: console.log,
+    error: console.error,
+    warn: console.warn
+};
+
+function __tessaIsHugeFacebookHtml(value) {
+    if (typeof value !== "string") return false;
+
+    return (
+        value.length > 5000 &&
+        (
+            value.includes("<!DOCTYPE html") ||
+            value.includes("<html") ||
+            value.includes("CurrentCommunityInitialData") ||
+            value.includes("requireLazy(")
+        )
+    );
+}
+
+function __tessaHasHugeFacebookHtml(args) {
+    return args.some(__tessaIsHugeFacebookHtml);
+}
+
+console.log = (...args) => {
+    if (__tessaHasHugeFacebookHtml(args)) {
+        __tessaOriginalConsole.warn(
+            "[TESSA] Large Facebook HTML log suppressed"
+        );
+        return;
+    }
+    __tessaOriginalConsole.log(...args);
+};
+
+console.error = (...args) => {
+    if (__tessaHasHugeFacebookHtml(args)) {
+        __tessaOriginalConsole.warn(
+            "[TESSA] Large Facebook HTML error suppressed"
+        );
+        return;
+    }
+    __tessaOriginalConsole.error(...args);
+};
+
+console.warn = (...args) => {
+    if (__tessaHasHugeFacebookHtml(args)) {
+        __tessaOriginalConsole.warn(
+            "[TESSA] Large Facebook HTML warning suppressed"
+        );
+        return;
+    }
+    __tessaOriginalConsole.warn(...args);
+};
+// END TESSA_TEMP_HTML_LOG_BLOCKER
+
 /**
  * @author NTKhang
  * ! The source code is written by NTKhang, please don't change the author's name everywhere. Thank you for using

@@ -222,7 +222,9 @@ module.exports = async function (api, threadModel, userModel, dashBoardModel, gl
 		if (commandError.length > 0) {
 			log.err("LOADED", getText('loadScripts', 'loadScriptsError', colors.yellow(text)));
 			for (const item of commandError)
-				console.log(` ${colors.red('✖ ' + item.name)}: ${item.error.message}\n`, item.error);
+				console.log(
+    ` ${colors.red('✖ ' + item.name)}: ${item.error?.message || String(item.error)}`
+);
 		}
 	}
 };

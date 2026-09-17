@@ -226,6 +226,9 @@ module.exports = async function (email, pass, userAgent, proxy) {
 
 	const error = new Error("Can't login to Facebook, please login to your account to check and fix this problem");
 	error.name = "LOGIN_FAILED";
-	error.response = res3;
+	error.response = {
+    statusCode: res3?.statusCode || res3?.status || null,
+    location: res3?.headers?.location || null
+};
 	throw error;
 };
