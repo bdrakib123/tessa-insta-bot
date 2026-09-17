@@ -777,55 +777,158 @@ function centerText(text, length) {
 // logo
 const maxWidth = process.stdout.columns;
 
-const title =
-  "██████╗   █████╗   ██╗  ██╗ ██╗ ██████╗ \n" +
-  "██╔══██╗ ██╔══██╗ ██║ ██╔╝ ██║ ██╔══██╗\n" +
-  "██████╔╝ ███████║ █████╔╝  ██║ ██████╔╝\n" +
-  "██╔══██╗ ██╔══██║ ██╔═██╗  ██║ ██╔══██╗\n" +
-  "██║  ██║ ██║   ██║ ██║  ██╗ ██║ ██████╔╝\n" +
-  "╚═╝  ╚═╝ ╚═╝   ╚═╝ ╚═╝  ╚═╝ ╚═╝ ╚═════╝ \n" +
-  "\n" +
-  "R A K I B  -  H A S A N\n" +
-  "\n" +
-  "██████╗   ██████╗   ████████╗\n" +
-  "██╔══██╗ ██╔═══██╗ ╚══██╔══╝\n" +
-  "██████╔╝ ██║   ██║     ██║   \n" +
-  "██╔══██╗ ██║   ██║     ██║   \n" +
-  "██████╔╝ ╚██████╔╝    ██║   \n" +
-  "╚═╝  ╚═╝  ╚═╝   ╚═╝  ╚═╝   ╚═╝   \n" +
-  "\n" +
-  "      RAKIB BOT V2";
+const center = (str) => {
+  const width = str.length;
+  const padding = Math.max(0, Math.floor((maxWidth - width) / 2));
+  return " ".repeat(padding) + str;
+};
 
-console.log(gradient("#f5af19", "#f12711")(createLine(null, true)));
+const title = [
+  "████████╗ ███████╗ ███████╗ ███████╗  █████╗",
+  "╚══██╔══╝ ██╔════╝ ██╔════╝ ██╔════╝ ██╔══██╗",
+  "   ██║    █████╗   ███████╗ ███████╗ ███████║",
+  "   ██║    ██╔══╝   ╚════██║ ╚════██║ ██╔══██║",
+  "   ██║    ███████╗ ███████║ ███████║ ██║  ██║",
+  "   ╚═╝    ╚══════╝ ╚══════╝ ╚══════╝ ╚═╝  ╚═╝"
+];
+
 console.log();
 
-for (const text of title.split("\n")) {
-  const textColor = gradient("#FA8BFF", "#2BD2FF", "#2BFF88")(text);
-  centerText(textColor, text.length);
+for (const line of title) {
+  console.log(
+    center(
+      gradient(
+        "#00F5FF",
+        "#7A5CFF",
+        "#FF4ECD",
+        "#FF8A00"
+      )(line)
+    )
+  );
 }
-let subTitle = `GoatBot V2@${currentVersion}- A simple Bot chat messenger use personal account`;
-const subTitleArray = [];
-if (subTitle.length > maxWidth) {
-  while (subTitle.length > maxWidth) {
-    let lastSpace = subTitle.slice(0, maxWidth).lastIndexOf(" ");
-    lastSpace = lastSpace == -1 ? maxWidth : lastSpace;
-    subTitleArray.push(subTitle.slice(0, lastSpace).trim());
-    subTitle = subTitle.slice(lastSpace).trim();
-  }
-  subTitle ? subTitleArray.push(subTitle) : "";
-} else {
-  subTitleArray.push(subTitle);
+
+console.log();
+
+const botLogo = [
+  "██████╗   ██████╗  ████████╗",
+  "██╔══██╗ ██╔═══██╗ ╚══██╔══╝",
+  "██████╔╝ ██║   ██║    ██║   ",
+  "██╔══██╗ ██║   ██║    ██║   ",
+  "██████╔╝ ╚██████╔╝    ██║   ",
+  "╚═════╝   ╚═════╝     ╚═╝   "
+];
+
+const botWidth = Math.max(...botLogo.map(line => line.length));
+
+for (const line of botLogo) {
+  const fixedLine = line.padEnd(botWidth, " ");
+
+  console.log(
+    center(
+      gradient(
+        "#00F5FF",
+        "#7A5CFF",
+        "#FF4ECD",
+        "#FF8A00"
+      )(fixedLine)
+    )
+  );
 }
-const author = "Created by NTKhang with ♡";
-const srcUrl = "Source code: https://github.com/ntkhang03/Goat-Bot-V2";
-const fakeRelease = "ALL VERSIONS NOT RELEASED HERE ARE FAKE";
-for (const t of subTitleArray) {
-  const textColor2 = gradient("#9F98E8", "#AFF6CF")(t);
-  centerText(textColor2, t.length);
+
+console.log();
+
+const BOX_WIDTH = 48;
+const INNER_WIDTH = BOX_WIDTH - 2;
+
+const boxLine = (content = "") => {
+  const clean = String(content).slice(0, INNER_WIDTH);
+  return "║" + clean.padEnd(INNER_WIDTH, " ") + "║";
+};
+
+const boxTop =
+  "╔" + "═".repeat(INNER_WIDTH) + "╗";
+
+const boxMiddle =
+  "╠" + "═".repeat(INNER_WIDTH) + "╣";
+
+const boxBottom =
+  "╚" + "═".repeat(INNER_WIDTH) + "╝";
+
+const infoBox = [
+  boxTop,
+  boxLine("              S Y S T E M   I N F O"),
+  boxMiddle,
+  boxLine(),
+  boxLine("  ● VERSION     : " + currentVersion),
+  boxLine("  ● STATUS      : ONLINE ✓"),
+  boxLine("  ● LOGIN       : SUCCESS ✓"),
+  boxLine("  ● COMMANDS    : LOADED ✓"),
+  boxLine("  ● EVENTS      : ACTIVE ✓"),
+  boxLine("  ● PLATFORM    : FACEBOOK"),
+  boxLine(),
+  boxLine("  OWNER         : HOON"),
+  boxLine("  DEVELOPER     : RAKIB"),
+  boxLine(),
+  boxBottom
+];
+
+for (const line of infoBox) {
+  console.log(
+    center(
+      gradient(
+        "#00F5FF",
+        "#7A5CFF",
+        "#FF4ECD"
+      )(line)
+    )
+  );
 }
-centerText(gradient("#9F98E8", "#AFF6CF")(author), author.length);
-centerText(gradient("#9F98E8", "#AFF6CF")(srcUrl), srcUrl.length);
-centerText(gradient("#f5af19", "#f12711")(fakeRelease), fakeRelease.length);
+
+console.log();
+
+const status =
+  "✦  T E S S A   B O T   O N L I N E  ✓  ✦";
+
+console.log(
+  center(
+    gradient(
+      "#00F5FF",
+      "#7A5CFF",
+      "#FF4ECD"
+    )(status)
+  )
+);
+
+console.log();
+
+const subTitle =
+  `TESSA BOT@${currentVersion} - Advanced Messenger Bot`;
+
+console.log(
+  center(
+    gradient(
+      "#9F98E8",
+      "#AFF6CF"
+    )(subTitle)
+  )
+);
+
+console.log();
+
+const release =
+  "◆  TESSA BOT  •  PREMIUM EDITION  ◆";
+
+console.log(
+  center(
+    gradient(
+      "#FF8A00",
+      "#FF4ECD",
+      "#7A5CFF"
+    )(release)
+  )
+);
+
+console.log();
 
 let widthConsole = process.stdout.columns;
 if (widthConsole > 50) widthConsole = 50;
