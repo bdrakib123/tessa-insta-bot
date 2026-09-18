@@ -127,7 +127,8 @@ module.exports = {
 
     /*
      * .balrank 5
-     * .balrank 176728268227772
+     * → FIRST TRY AS RANK
+     * → IF RANK NOT FOUND, TRY AS UID
      */
 
     if (args[0]) {
@@ -135,33 +136,49 @@ module.exports = {
       const input = String(args[0]).trim();
 
       /*
-       * IMPORTANT:
-       * First search as UID.
+       * FIRST: TRY AS RANK
        */
 
-      target = leaderboard.find(
-        user => String(user.uid) === input
-      );
+      if (/^\d+$/.test(input)) {
 
-      /*
-       * If UID found
-       */
+        const rank = Number(input);
 
-      if (target) {
+        if (Number.isSafeInteger(rank) && rank >= 1) {
 
-        rankPosition =
-          leaderboard.findIndex(
-            user =>
-              String(user.uid) === input
-          ) + 1;
+          target = leaderboard[rank - 1];
+
+          if (target) {
+            rankPosition = rank;
+          }
+        }
       }
 
       /*
-       * UID not found,
-       * then treat input as rank.
+       * SECOND: TRY AS UID
        */
 
-      else {
+      if (!target) {
+
+        target = leaderboard.find(
+          user =>
+            String(user.uid) === input
+        );
+
+        if (target) {
+
+          rankPosition =
+            leaderboard.findIndex(
+              user =>
+                String(user.uid) === input
+            ) + 1;
+        }
+      }
+
+      /*
+       * NOTHING FOUND
+       */
+
+      if (!target) {
 
         if (!/^\d+$/.test(input)) {
           return message.reply(
@@ -169,23 +186,9 @@ module.exports = {
           );
         }
 
-        const rank = Number(input);
-
-        if (!Number.isSafeInteger(rank) || rank < 1) {
-          return message.reply(
-            getLang("invalidRank")
-          );
-        }
-
-        target = leaderboard[rank - 1];
-
-        if (!target) {
-          return message.reply(
-            getLang("notFound")
-          );
-        }
-
-        rankPosition = rank;
+        return message.reply(
+          getLang("notFound")
+        );
       }
     }
 

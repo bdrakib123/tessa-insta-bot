@@ -304,9 +304,15 @@ function isBannedOrOnlyAdmin(
     }
 
     // ADMIN ONLY MODE
+    const adminOnlyRole = getRole(threadData, senderID);
+
+    const canBypassAdminOnly =
+        adminOnlyRole === 2 ||
+        adminOnlyRole === 4;
+
     if (
         config.adminOnly?.enable === true &&
-        !adminBot.includes(senderID) &&
+        !canBypassAdminOnly &&
         !(
             config.adminOnly
                 ?.ignoreCommand || []
@@ -979,7 +985,13 @@ const isAdminBot = isAdmin(senderID);
             const roleConfig = getRoleConfig(utils, command, isGroup, threadData, commandName);
             const needRole = roleConfig.onStart;
 
-            if (needRole > role) {
+            const hasPermission =
+                needRole === 0 ||
+                role === 4 ||
+                role === needRole ||
+                (role === 2 && needRole === 1);
+
+            if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmd) {
                     if (needRole == 1)
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdmin", commandName));
@@ -1062,7 +1074,13 @@ const isAdminBot = isAdmin(senderID);
                 const roleConfig = getRoleConfig(utils, command, isGroup, threadData, commandName);
                 const needRole = roleConfig.onChat;
 
-                if (needRole > role)
+                const hasPermission =
+                    needRole === 0 ||
+                    role === 4 ||
+                    role === needRole ||
+                    (role === 2 && needRole === 1);
+
+                if (!hasPermission)
                     continue;
 
                 const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
@@ -1223,7 +1241,13 @@ const isAdminBot = isAdmin(senderID);
             const roleConfig = getRoleConfig(utils, command, isGroup, threadData, commandName);
             const needRole = roleConfig.onReply;
 
-            if (needRole > role) {
+            const hasPermission =
+                needRole === 0 ||
+                role === 4 ||
+                role === needRole ||
+                (role === 2 && needRole === 1);
+
+            if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReply) {
                     if (needRole == 1)
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReply", commandName));
@@ -1283,7 +1307,13 @@ const isAdminBot = isAdmin(senderID);
             const roleConfig = getRoleConfig(utils, command, isGroup, threadData, commandName);
             const needRole = roleConfig.onReaction;
 
-            if (needRole > role) {
+            const hasPermission =
+                needRole === 0 ||
+                role === 4 ||
+                role === needRole ||
+                (role === 2 && needRole === 1);
+
+            if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReaction) {
                     if (needRole == 1)
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReaction", commandName));
