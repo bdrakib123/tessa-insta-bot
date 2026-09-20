@@ -147,3 +147,7 @@ role.2=🛡️ BOT ADMIN
 role.3=💎 BOT PREMIUM
 role.4=⚡ BOT DEV
 role.unknown=👤 USER
+onlyAdmin=╭─「 👑 ADMIN ONLY 」\n│ Permission required.\n│ 📌 Command : %1\n│ 👑 Access  : Group Admin\n╰───────────────
+onlyAdminBot2=╭─「 🛡️ BOT ADMIN 」\n│ Permission required.\n│ 📌 Command : %1\n│ 🛡️ Access  : Bot Admin\n╰───────────────
+onlyPremium=╭─「 💎 BOT PREMIUM 」\n│ Permission required.\n│ 📌 Command : %1\n│ 💎 Access  : Bot Premium\n╰───────────────
+onlyDev=╭─「 ⚡ BOT DEV 」\n│ Permission required.\n│ 📌 Command : %1\n│ ⚡ Access  : Bot Developer\n╰───────────────

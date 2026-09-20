@@ -998,9 +998,9 @@ const isAdminBot = isAdmin(senderID);
                     else if (needRole == 2)
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2", commandName));
                     else if (needRole == 3)
-                        return await message.reply(`🔒 This command requires premium access! (Contact bot admin for premium access).`);
+                        return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyPremium", commandName));
                     else if (needRole == 4)
-                        return await message.reply(`✖️ This command is only for developers! (Contact with admin).`);
+                        return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyDev", commandName));
                 }
                 else {
                     return true;
