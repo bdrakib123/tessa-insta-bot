@@ -1,7 +1,7 @@
 # 🤖 TESSA PRIME BOT
 
 <p align="center">
-  <img src="https://i.imgur.com/zf6PcY7.jpeg" alt="Tessa Prime Bot" width="500">
+  <img src="https://i.imgur.com/6k0nXzq.png" alt="Tessa Prime Bot" width="500">
 </p>
 
 <h1 align="center">💗 TESSA PRIME</h1>
