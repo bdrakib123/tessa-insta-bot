@@ -1,13 +1,14 @@
 const { config } = global.GoatBot;
 const { writeFileSync } = require("fs-extra");
+const { loadOwner } = require("../../rakib/customId/ownerUid");
 
 module.exports = {
     config: {
         name: "dev",
-        version: "1.0",
+        version: "1.1",
         author: "Rakib",
         countDown: 5,
-        role: 4,
+        role: 0,
 
         description: {
             en: "Add, remove and list Role 4 developers"
@@ -25,9 +26,28 @@ module.exports = {
 
     onStart: async function ({ message, args, event, usersData }) {
 
-        // Make sure devUsers exists
+        // =====================================================
+        // 🔒 OWNER CHECK
+        // =====================================================
+        const ownerUID = await loadOwner();
+
+        const isOwner = Array.isArray(ownerUID)
+            ? ownerUID.includes(String(event.senderID))
+            : String(event.senderID) === String(ownerUID);
+
+        if (!isOwner) {
+            return message.reply("❌ | এই command শুধু Owner ব্যবহার করতে পারবে।");
+        }
+
+        // =====================================================
+        // 👑 ROLE 4 DEVELOPER SYSTEM
+        // =====================================================
+
         if (!Array.isArray(config.devUsers))
             config.devUsers = [];
+
+        // সব UID string হিসেবে রাখবে
+        config.devUsers = config.devUsers.map(uid => String(uid));
 
         const action = String(args[0] || "").toLowerCase();
 
@@ -45,6 +65,7 @@ module.exports = {
 
             const list = await Promise.all(
                 config.devUsers.map(async (uid, index) => {
+
                     let name = "Unknown";
 
                     try {
@@ -75,16 +96,18 @@ module.exports = {
 
         // Reply
         else if (event.messageReply?.senderID) {
-            uids = [event.messageReply.senderID];
+            uids = [String(event.messageReply.senderID)];
         }
 
         // Direct UID
         else {
             uids = args
                 .slice(1)
-                .filter(uid => /^\d+$/.test(uid));
+                .filter(uid => /^\d+$/.test(uid))
+                .map(String);
         }
 
+        // Duplicate remove
         uids = [...new Set(uids)];
 
         // =====================================================
@@ -126,6 +149,7 @@ module.exports = {
 
                 const names = await Promise.all(
                     added.map(async uid => {
+
                         let name = "Unknown";
 
                         try {
@@ -142,6 +166,7 @@ module.exports = {
             }
 
             if (alreadyDev.length > 0) {
+
                 reply +=
                     `\n\n⚠️ | Already Role 4:\n` +
                     alreadyDev.map(uid => `• ${uid}`).join("\n");
@@ -191,6 +216,7 @@ module.exports = {
 
                 const names = await Promise.all(
                     removed.map(async uid => {
+
                         let name = "Unknown";
 
                         try {
@@ -207,6 +233,7 @@ module.exports = {
             }
 
             if (notDev.length > 0) {
+
                 reply +=
                     `\n\n⚠️ | These users don't have Role 4:\n` +
                     notDev.map(uid => `• ${uid}`).join("\n");
