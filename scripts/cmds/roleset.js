@@ -7,7 +7,7 @@ module.exports = {
 		version: "1.0",
 		author: "Rakib",
 		countDown: 5,
-		role: 4,
+		role: 5,
 		shortDescription: {
 			en: "Change command role"
 		},

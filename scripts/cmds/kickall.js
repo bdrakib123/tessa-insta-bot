@@ -4,7 +4,7 @@ module.exports = {
     version: "2.0",
     author: "Rakib",
     countDown: 10,
-    role: 4,
+    role: 5,
     description: {
       vi: "Kick toàn bộ thành viên trong nhóm",
       en: "Kick all members in the group"

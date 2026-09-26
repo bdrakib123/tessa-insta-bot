@@ -5,7 +5,7 @@ module.exports = {
     name: "eco",
     version: "1.0",
     author: "Rakib",
-    role: 4,
+    role: 5,
     category: "owner",
     shortDescription: {
       en: "Advanced economy control system"

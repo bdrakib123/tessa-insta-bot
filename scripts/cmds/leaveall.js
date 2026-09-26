@@ -4,7 +4,7 @@ module.exports = {
 		author: "Rakib",
 		version: "2.0",
 		countDown: 10,
-		role: 4,
+		role: 5,
 		category: "Admin",
 		shortDescription: {
 			en: "leave all group (owner only)"

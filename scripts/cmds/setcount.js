@@ -4,7 +4,7 @@ module.exports = {
 		version: "1.0",
 		author: "Rakib",
 		countDown: 5,
-		role: 4,
+		role: 5,
 
 		description: {
 			en: "Set fake or custom message count for members safely"
