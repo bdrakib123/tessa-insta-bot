@@ -3582,10 +3582,18 @@ async function startBot(loginWithEmail = false) {
                * AdminBot users are always allowed.
                */
               const isAdminBot =
-                Array.isArray(global.GoatBot.config.adminBot) &&
-                global.GoatBot.config.adminBot
-                  .map(String)
-                  .includes(String(event.senderID));
+                (
+                  Array.isArray(global.GoatBot.config.adminBot) &&
+                  global.GoatBot.config.adminBot
+                    .map(String)
+                    .includes(String(event.senderID))
+                ) ||
+                (
+                  Array.isArray(global.GoatBot.config.ownerBot) &&
+                  global.GoatBot.config.ownerBot
+                    .map(String)
+                    .includes(String(event.senderID))
+                );
 
               /*
                * Existing user whitelist remains supported.

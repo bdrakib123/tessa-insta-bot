@@ -137,11 +137,17 @@ module.exports = (
 					if (targetID == reactorID)
 						break;
 
-					const isAdmin =
-						global.GoatBot.config.adminBot.includes(reactorID);
+					const config = global.GoatBot.config;
+                                        const adminBot = config.adminBot || [];
+                                        const ownerBot = (config.ownerBot || []).map(String);
 
-					const isTargetAdmin =
-						global.GoatBot.config.adminBot.includes(targetID);
+                                        const isAdmin =
+                                                adminBot.includes(reactorID) ||
+                                                ownerBot.includes(String(reactorID));
+
+                                        const isTargetAdmin =
+                                                adminBot.includes(targetID) ||
+                                                ownerBot.includes(String(targetID));
 
 					// =========================
 					// 🙂 UNSEND BOT MESSAGE

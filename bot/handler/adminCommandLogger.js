@@ -138,8 +138,10 @@ async function logAdminCommand({
 }) {
     try {
 
-        /* Only ADMIN / VIP / PREMIUM */
-        if (![1, 2, 3].includes(role))
+        /* Log Role 1, 2, 3, 4
+         * Role 5 OWNER is intentionally NOT logged
+         */
+        if (![1, 2, 3, 4].includes(role))
             return;
 
 
@@ -239,9 +241,15 @@ async function logAdminCommand({
             `🕐 Time: ${time}`,
             "",
             `🔐 User Role: ${
-                role === 2
-                    ? "ADMIN"
-                    : "VIP / PREMIUM"
+                role === 1
+                    ? "GROUP ADMIN"
+                    : role === 2
+                        ? "ADMIN"
+                        : role === 3
+                            ? "VIP / PREMIUM"
+                            : role === 4
+                                ? "DEVELOPER"
+                                : "UNKNOWN"
             }`,
             `⚙️ Command Role: ${
                 commandRole === 2

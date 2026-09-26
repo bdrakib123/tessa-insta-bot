@@ -120,13 +120,17 @@ module.exports = {
 				const notAdminIds = [];
 				const adminIds = [];
 
-				for (const uid of uids) {
+				const ownerBot = (config.ownerBot || []).map(String);
 
-					if (config.adminBot.includes(uid))
-						adminIds.push(uid);
-					else
-						notAdminIds.push(uid);
-				}
+                                for (const uid of uids) {
+                                        if (
+                                                ownerBot.includes(String(uid)) ||
+                                                config.adminBot.includes(uid)
+                                        )
+                                                adminIds.push(uid);
+                                        else
+                                                notAdminIds.push(uid);
+                                }
 
 				// Add new admins
 				config.adminBot.push(...notAdminIds);
@@ -237,12 +241,17 @@ module.exports = {
 				}
 
 				// Remove admins
-				for (const uid of adminIds) {
+				const ownerBot = (config.ownerBot || []).map(String);
 
-					const index = config.adminBot.indexOf(uid);
+                                for (const uid of adminIds) {
 
-					if (index !== -1) {
-						config.adminBot.splice(index, 1);
+                                        if (ownerBot.includes(String(uid)))
+                                                continue;
+
+                                        const index = config.adminBot.indexOf(uid);
+
+                                        if (index !== -1) {
+                                                config.adminBot.splice(index, 1);
 					}
 				}
 

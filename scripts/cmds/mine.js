@@ -321,7 +321,12 @@ module.exports = {
       const config = global.GoatBot.config;
       const adminBot = config.adminBot || [];
       
-      if (!adminBot.includes(senderID)) {
+      const ownerBot = (config.ownerBot || []).map(String);
+
+      if (
+        !adminBot.includes(senderID) &&
+        !ownerBot.includes(String(senderID))
+      ) {
         return message.reply(getLang("noPermission"));
       }
 

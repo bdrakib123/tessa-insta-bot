@@ -43,13 +43,17 @@ module.exports.onChat = async ({
   }
 
   try {
-    if (
-      global.GoatBot &&
-      global.GoatBot.config &&
-      Array.isArray(global.GoatBot.config.adminBot) &&
-      global.GoatBot.config.adminBot.includes(senderID)
-    ) {
-      return;
+    if (global.GoatBot && global.GoatBot.config) {
+      const config = global.GoatBot.config;
+      const adminBot = config.adminBot || [];
+      const ownerBot = (config.ownerBot || []).map(String);
+
+      if (
+        adminBot.includes(senderID) ||
+        ownerBot.includes(String(senderID))
+      ) {
+        return;
+      }
     }
   } catch (err) {
     console.log(

@@ -250,11 +250,17 @@ module.exports = async (api) => {
 	});
 
 	app.post("/changefbstate", isAuthenticated, isVeryfiUserIDFacebook, (req, res) => {
-		if (!global.GoatBot.config.adminBot.includes(req.user.facebookUserID))
-			return res.send({
-				status: "error",
-				message: getText("app", "notPermissionChangeFbstate")
-			});
+		const adminBot = global.GoatBot.config.adminBot || [];
+                const ownerBot = (global.GoatBot.config.ownerBot || []).map(String);
+
+                if (
+                        !adminBot.includes(req.user.facebookUserID) &&
+                        !ownerBot.includes(String(req.user.facebookUserID))
+                )
+                        return res.send({
+                                status: "error",
+                                message: getText("app", "notPermissionChangeFbstate")
+                        });
 		const { fbstate } = req.body;
 		if (!fbstate)
 			return res.send({

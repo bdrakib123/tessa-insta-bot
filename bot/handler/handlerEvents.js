@@ -130,9 +130,16 @@ function getRole(threadData, senderID) {
     const adminBot = config.adminBot || [];
     const devUsers = config.devUsers || [];
     const premiumUsers = config.premiumUsers || [];
+    const ownerBot = config.ownerBot || [];
     if (!senderID)
         return 0;
     const adminBox = threadData ? threadData.adminIDs || [] : [];
+
+    // ROLE 5 = OWNER
+    // Owner always has the highest role and inherits
+    // all permissions from Role 0, 1, 2, 3 and 4.
+    if (ownerBot.map(String).includes(String(senderID)))
+        return 5;
 
     if (devUsers.includes(senderID))
         return 4;
@@ -165,9 +172,15 @@ async function checkMoneyRequirement(userData, requiredMoney) {
 
 function isAdmin(senderID) {
     if (!senderID) return false;
+
     const config = global.GoatBot.config;
     const adminBot = config.adminBot || [];
-    return adminBot.includes(senderID);
+    const ownerBot = (config.ownerBot || []).map(String);
+
+    return (
+        adminBot.includes(senderID) ||
+        ownerBot.includes(String(senderID))
+    );
 }
 
 function getText(type, reason, time, targetID, lang) {
@@ -308,7 +321,7 @@ function isBannedOrOnlyAdmin(
 
     const canBypassAdminOnly =
         adminOnlyRole === 2 ||
-        adminOnlyRole === 4;
+        adminOnlyRole >= 4;
 
     if (
         config.adminOnly?.enable === true &&
@@ -344,7 +357,7 @@ function isBannedOrOnlyAdmin(
         const canBypassOnlyAdminBox =
             senderRole === 1 ||
             senderRole === 2 ||
-            senderRole === 4;
+            senderRole >= 4;
 
         if (
             threadData?.data?.onlyAdminBox === true &&
@@ -489,7 +502,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             // Keep these outside the try block because the warning
             // section below also needs protectedRole.
             const senderRole = getRole(threadData, senderID);
-            const protectedRole = [1, 2, 4].includes(Number(senderRole));
+            const protectedRole = [1, 2, 4, 5].includes(Number(senderRole));
 
             try {
 
@@ -987,7 +1000,7 @@ const isAdminBot = isAdmin(senderID);
 
             const hasPermission =
                 needRole === 0 ||
-                role === 4 ||
+                role >= 4 ||
                 role === needRole ||
                 (role === 2 && needRole === 1);
 
@@ -1076,7 +1089,7 @@ const isAdminBot = isAdmin(senderID);
 
                 const hasPermission =
                     needRole === 0 ||
-                    role === 4 ||
+                    role >= 4 ||
                     role === needRole ||
                     (role === 2 && needRole === 1);
 
@@ -1243,7 +1256,7 @@ const isAdminBot = isAdmin(senderID);
 
             const hasPermission =
                 needRole === 0 ||
-                role === 4 ||
+                role >= 4 ||
                 role === needRole ||
                 (role === 2 && needRole === 1);
 
@@ -1309,7 +1322,7 @@ const isAdminBot = isAdmin(senderID);
 
             const hasPermission =
                 needRole === 0 ||
-                role === 4 ||
+                role >= 4 ||
                 role === needRole ||
                 (role === 2 && needRole === 1);
 

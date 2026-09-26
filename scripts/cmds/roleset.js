@@ -26,7 +26,7 @@ module.exports = {
 
 		const role = Number(args[0]);
 
-		if (isNaN(role) || role < 0 || role > 4)
+		if (isNaN(role) || role < 0 || role > 5)
 			return message.reply("Role must be between 0 and 4.");
 
 		const commandName = args[1];
