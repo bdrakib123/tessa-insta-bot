@@ -4,23 +4,23 @@ const path = require("path");
 module.exports = {
   config: {
     name: "role",
-    version: "1.1",
+    version: "1.2",
     author: "Rakib",
     countDown: 5,
     role: 0,
     shortDescription: "Role অনুযায়ী command দেখুন",
-    longDescription: "Role 0 থেকে Role 4 অনুযায়ী command file-এর তালিকা দেখায়",
+    longDescription: "Role 0 থেকে Role 5 অনুযায়ী command file-এর তালিকা দেখায়",
     category: "system",
     guide: {
-      en: "{pn} <0|1|2|3|4>\nExample: {pn} 0"
+      en: "{pn} <0|1|2|3|4|5>\nExample: {pn} 5"
     }
   },
 
   onStart: async function ({ message, args }) {
     const selectedRole = Number(args[0]);
 
-    // Role 0 - 4 only
-    if (![0, 1, 2, 3, 4].includes(selectedRole)) {
+    // Role 0 - 5 only
+    if (![0, 1, 2, 3, 4, 5].includes(selectedRole)) {
       return message.reply(
         "╭─「 ROLE COMMANDS 」\n" +
         "│ role 0 → Role 0 commands\n" +
@@ -28,6 +28,7 @@ module.exports = {
         "│ role 2 → Role 2 commands\n" +
         "│ role 3 → Role 3 commands\n" +
         "│ role 4 → Role 4 commands\n" +
+        "│ role 5 → Role 5 commands\n" +
         "╰───────────────"
       );
     }
