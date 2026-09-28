@@ -43,7 +43,7 @@ module.exports = {
         `│ ⏳ 𝐂𝐨𝐨𝐥𝐝𝐨𝐰𝐧: ${configCommand.countDown || 0}s\n` +
         `├─────────────────────⭗\n` +
         `│ 🛠️ 𝐎𝐰𝐧𝐞𝐫 & 𝐒𝐮𝐩𝐩𝐨𝐫𝐭: 𝐇𝐎𝐎𝐍\n` +
-        `│ 🌐 fb.com/profile.php?id=61581351693349\n` +
+        `│ 🌐 https://www.facebook.com/profile.php?id=61578362017875\n` +
         `╰─────────────────────⭓`;
 
       return message.reply(response);
@@ -132,7 +132,7 @@ function generateHelpMenu(prefix, role, pageInput) {
   msg += `│ 🌐 fb.com/profile.php?id=61574231934756\n`;
   msg += `├─────────────────────⭗\n`;
   msg += `│ 🛠️ 𝐎𝐰𝐧𝐞𝐫 & 𝐒𝐮𝐩𝐩𝐨𝐫𝐭: 𝐇𝐎𝐎𝐍\n`;
-  msg += `│ 🌐 fb.com/profile.php?id=61581351693349\n`;
+  msg += `│ 🌐 https://www.facebook.com/profile.php?id=61578362017875\n`;
   msg += `╰─────────────────────⭓`;
 
   return { msg, totalPage, currentPage };
