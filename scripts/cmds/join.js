@@ -1,23 +1,32 @@
-const axios = require("axios");
-const fs = require("fs-extra");
-const request = require("request");
+const adultOutgoing = require("../../bot/handler/adultOutgoing");
 
 module.exports = {
   config: {
     name: "join",
-    version: "1.0",
+    version: "2.0",
     author: "Rakib",
     countDown: 5,
     role: 2,
-    shortDescription: "Join/add user to a group",
-    longDescription: "Show bot groups and join/add using group TID",
+    shortDescription: "Join/add bot to a group",
+    longDescription: "Show active bot groups and join/add using group TID",
     category: "user",
     guide: {
-      en: "{p}{n} - Show group list\n{p}{n} <TID> - Join using TID"
+      en:
+        "{p}{n} - Show active group list\n" +
+        "{p}{n} <TID> - Join using TID"
     }
   },
 
-  onStart: async function ({ api, event, args, message }) {
+  // ==========================================================
+  // ON START
+  // ==========================================================
+  onStart: async function ({
+    api,
+    event,
+    args,
+    message,
+    threadsData
+  }) {
     try {
       /*
        * ==========================================
@@ -27,14 +36,19 @@ module.exports = {
        */
 
       if (args && args.length > 0) {
-        const input = args.join(" ").trim();
+        const input =
+          args.join(" ").trim();
 
-        // TID normally consists of numbers
-        const threadID = input.replace(/\D/g, "");
+        const threadID =
+          input.replace(/\D/g, "");
 
         if (!threadID) {
-          return message.reply(
-            "❌ | Invalid Thread ID.\n\nExample:\njoin 1234567890123456"
+          return adultOutgoing.bypass(() =>
+            message.reply(
+              "❌ | Invalid Thread ID.\n\n" +
+              "Example:\n" +
+              "join 1234567890123456"
+            )
           );
         }
 
@@ -42,70 +56,118 @@ module.exports = {
           api,
           event,
           message,
-          threadID
+          threadID,
+          oldMessageID: null
         });
       }
 
       /*
        * ==========================================
-       * SHOW GROUP LIST
+       * GET THREADS FROM DATABASE
        * ==========================================
        */
 
-      const groupList = await api.getThreadList(
-        100,
-        null,
-        ["INBOX"]
-      );
+      const allThreads =
+        await threadsData.getAll();
 
-      if (!Array.isArray(groupList) || groupList.length === 0) {
-        return message.reply(
-          "❌ | No group chats found."
+      const botID =
+        String(api.getCurrentUserID());
+
+      /*
+       * ==========================================
+       * ONLY ACTIVE GROUPS
+       * ==========================================
+       *
+       * Bot must:
+       * - have thread data
+       * - be a group
+       * - exist in members
+       * - have inGroup === true
+       */
+
+      const filteredList =
+        allThreads.filter(group => {
+          if (
+            !group ||
+            !group.threadID ||
+            !group.isGroup
+          ) {
+            return false;
+          }
+
+          const members =
+            Array.isArray(group.members)
+              ? group.members
+              : [];
+
+          const botMember =
+            members.find(member =>
+              member &&
+              String(member.userID) === botID
+            );
+
+          return (
+            botMember &&
+            botMember.inGroup === true
+          );
+        });
+
+      /*
+       * ==========================================
+       * REMOVE DUPLICATE TIDS
+       * ==========================================
+       */
+
+      const uniqueGroups = [];
+      const seen = new Set();
+
+      for (const group of filteredList) {
+        const tid =
+          String(group.threadID);
+
+        if (seen.has(tid)) {
+          continue;
+        }
+
+        seen.add(tid);
+
+        uniqueGroups.push(group);
+      }
+
+      if (!uniqueGroups.length) {
+        return adultOutgoing.bypass(() =>
+          message.reply(
+            "❌ | No active group chats found."
+          )
         );
       }
 
       /*
-       * Get only group conversations
+       * ==========================================
+       * BUILD GROUP LIST
+       * ==========================================
        */
-      const filteredList = groupList.filter(group => {
-        return (
-          group &&
-          (
-            group.isGroup === true ||
-            group.threadName ||
-            group.name ||
-            group.threadID
-          )
-        );
-      });
-
-      if (filteredList.length === 0) {
-        return message.reply(
-          "❌ | No group chats found."
-        );
-      }
 
       let msg =
 `╭────『 GROUP LIST 』────╮
-│ 🤖 TESSA BOT
-│ 📦 Total: ${filteredList.length}
-╰──────────────────────╯
+ 🤖 TESSA BOT
+ 📦 Active Groups: ${uniqueGroups.length}
+
 
 `;
 
       const validGroups = [];
 
-      filteredList.forEach((group, index) => {
+      uniqueGroups.forEach((group, index) => {
         const threadID =
           group.threadID ||
           group.threadKey ||
           group.thread_id;
 
-        if (!threadID) return;
+        if (!threadID) {
+          return;
+        }
 
-        /*
-         * New FCA may use different name fields.
-         */
         let groupName =
           group.threadName ||
           group.name ||
@@ -113,50 +175,89 @@ module.exports = {
           group.title ||
           group.chatName;
 
-        /*
-         * Sometimes name can be empty.
-         */
         if (
           !groupName ||
           String(groupName).trim() === ""
         ) {
-          groupName = "Unnamed Group";
+          groupName =
+            "Unnamed Group";
         }
 
+        groupName =
+          String(groupName);
+
+        const tid =
+          String(threadID);
+
         validGroups.push({
-          threadID: String(threadID),
-          threadName: String(groupName)
+          threadID: tid,
+          threadName: groupName
         });
 
         msg +=
-`╭─〔 ${index + 1} 〕────────
-│ 📌 ${groupName}
-│ 🆔 ${threadID}
-╰────────────────
+`╭─〔 ${validGroups.length} 〕────────
+ 📌 ${groupName}
+ 🆔 ${tid}
+
 
 `;
       });
 
       msg +=
 `💬 Reply:
-• Number → Select group
-• join <TID> → Direct join
+ Number → Select group
+ join <TID> → Direct join
 
 Example:
 join 1234567890123456`;
 
-      const sentMessage = await message.reply(msg);
+      /*
+       * ==========================================
+       * SEND LIST
+       * BYPASS ADULT OUTGOING FILTER
+       * ==========================================
+       */
+
+      const sentMessage =
+        await adultOutgoing.bypass(() =>
+          message.reply(msg)
+        );
+
+      if (
+        !sentMessage ||
+        !sentMessage.messageID
+      ) {
+        console.error(
+          "[JOIN] List messageID missing."
+        );
+
+        return;
+      }
 
       /*
-       * Save reply data
+       * ==========================================
+       * SAVE REPLY DATA
+       * ==========================================
        */
-      global.GoatBot.onReply.set(sentMessage.messageID, {
-        commandName: "join",
-        messageID: sentMessage.messageID,
-        threadID: event.threadID,
-        author: event.senderID,
-        groups: validGroups
-      });
+
+      global.GoatBot.onReply.set(
+        sentMessage.messageID,
+        {
+          commandName: "join",
+
+          messageID:
+            sentMessage.messageID,
+
+          threadID:
+            event.threadID,
+
+          author:
+            event.senderID,
+
+          groups:
+            validGroups
+        }
+      );
 
     } catch (error) {
       console.error(
@@ -164,25 +265,32 @@ join 1234567890123456`;
         error
       );
 
-      return message.reply(
-`❌ | Failed to get group list.
+      return adultOutgoing.bypass(() =>
+        message.reply(
+`❌ | Failed to get active group list.
 
 ${error.message}`
+        )
       );
     }
   },
 
+  // ==========================================================
+  // ON REPLY
+  // ==========================================================
   onReply: async function ({
     api,
     event,
     Reply,
-    args,
     message
   }) {
     try {
       /*
-       * Only command owner can use reply
+       * ==========================================
+       * ONLY COMMAND OWNER
+       * ==========================================
        */
+
       if (
         String(event.senderID) !==
         String(Reply.author)
@@ -192,23 +300,26 @@ ${error.message}`
 
       /*
        * ==========================================
-       * GET USER INPUT
+       * INPUT
        * ==========================================
-       *
-       * Supports:
-       * 1
-       * join 123456789
-       * 123456789
        */
 
-      const body = String(event.body || "").trim();
+      const body =
+        String(event.body || "")
+          .trim();
 
-      let input = body;
+      let input =
+        body;
 
       if (
-        input.toLowerCase().startsWith("join ")
+        input
+          .toLowerCase()
+          .startsWith("join ")
       ) {
-        input = input.slice(5).trim();
+        input =
+          input
+            .slice(5)
+            .trim();
       }
 
       /*
@@ -217,13 +328,16 @@ ${error.message}`
        * ==========================================
        */
 
-      if (/^\d{10,}$/.test(input)) {
+      if (
+        /^\d{10,}$/.test(input)
+      ) {
         return await joinByThreadID({
           api,
           event,
           message,
           threadID: input,
-          oldMessageID: Reply.messageID
+          oldMessageID:
+            Reply.messageID
         });
       }
 
@@ -233,13 +347,15 @@ ${error.message}`
        * ==========================================
        */
 
-      const groupIndex = parseInt(input, 10);
+      const groupIndex =
+        parseInt(input, 10);
 
       if (
         Number.isNaN(groupIndex) ||
         groupIndex <= 0
       ) {
-        return message.reply(
+        return adultOutgoing.bypass(() =>
+          message.reply(
 `⚠️ | Invalid input.
 
 Reply with:
@@ -247,6 +363,7 @@ Reply with:
 
 Or:
 join <TID>`
+          )
         );
       }
 
@@ -254,30 +371,45 @@ join <TID>`
         !Array.isArray(Reply.groups) ||
         groupIndex > Reply.groups.length
       ) {
-        return message.reply(
-          "❌ | Invalid group number."
+        return adultOutgoing.bypass(() =>
+          message.reply(
+            "❌ | Invalid group number."
+          )
         );
       }
 
       const selectedGroup =
-        Reply.groups[groupIndex - 1];
+        Reply.groups[
+          groupIndex - 1
+        ];
 
       if (!selectedGroup) {
-        return message.reply(
-          "❌ | Group not found."
+        return adultOutgoing.bypass(() =>
+          message.reply(
+            "❌ | Group not found."
+          )
         );
       }
 
       /*
-       * Join selected group
+       * ==========================================
+       * JOIN SELECTED GROUP
+       * ==========================================
        */
+
       return await joinByThreadID({
         api,
         event,
         message,
-        threadID: selectedGroup.threadID,
-        groupName: selectedGroup.threadName,
-        oldMessageID: Reply.messageID
+
+        threadID:
+          selectedGroup.threadID,
+
+        groupName:
+          selectedGroup.threadName,
+
+        oldMessageID:
+          Reply.messageID
       });
 
     } catch (error) {
@@ -286,10 +418,12 @@ join <TID>`
         error
       );
 
-      return message.reply(
+      return adultOutgoing.bypass(() =>
+        message.reply(
 `❌ | An error occurred.
 
 ${error.message}`
+        )
       );
     }
   }
@@ -297,9 +431,9 @@ ${error.message}`
 
 
 /*
- * ==================================================
+ * ============================================================
  * JOIN BY THREAD ID
- * ==================================================
+ * ============================================================
  */
 
 async function joinByThreadID({
@@ -311,20 +445,29 @@ async function joinByThreadID({
   oldMessageID
 }) {
   try {
-    threadID = String(threadID).trim();
+    threadID =
+      String(threadID).trim();
 
     if (!threadID) {
-      return message.reply(
-        "❌ | Thread ID is required."
+      return adultOutgoing.bypass(() =>
+        message.reply(
+          "❌ | Thread ID is required."
+        )
       );
     }
 
     /*
-     * Delete previous JOIN list message
+     * ==========================================
+     * DELETE PREVIOUS LIST MESSAGE
+     * ==========================================
      */
+
     if (oldMessageID) {
       try {
-        await message.unsend(oldMessageID, event.threadID);
+        await message.unsend(
+          oldMessageID,
+          event.threadID
+        );
       } catch (error) {
         console.log(
           "[JOIN] Failed to delete old message:",
@@ -334,13 +477,20 @@ async function joinByThreadID({
     }
 
     /*
-     * Get bot's own UID
+     * ==========================================
+     * GET BOT UID
+     * ==========================================
      */
+
     let botID;
 
     try {
-      if (typeof api.getCurrentUserID === "function") {
-        botID = await api.getCurrentUserID();
+      if (
+        typeof api.getCurrentUserID ===
+        "function"
+      ) {
+        botID =
+          await api.getCurrentUserID();
       }
     } catch (error) {
       console.log(
@@ -350,36 +500,44 @@ async function joinByThreadID({
     }
 
     /*
-     * Some FCA versions expose bot UID differently.
+     * FCA FALLBACK
      */
+
     if (!botID) {
       botID =
-        api.getCurrentUserID?.() ||
         api.currentUserID ||
         api.userID ||
-        api.getCurrentUserID;
+        null;
     }
 
     if (!botID) {
-      return message.reply(
+      return adultOutgoing.bypass(() =>
+        message.reply(
 `❌ | Bot UID could not be detected.
 
-Please check your FCA's currentUserID implementation.`
+Please check your FCA currentUserID implementation.`
+        )
       );
     }
 
     /*
-     * Try to get group information.
-     *
-     * This also helps determine whether
-     * the bot already has access to the TID.
+     * ==========================================
+     * GET GROUP INFO
+     * ==========================================
      */
-    let threadInfo = null;
+
+    let threadInfo =
+      null;
 
     try {
-      if (typeof api.getThreadInfo === "function") {
+      if (
+        typeof api.getThreadInfo ===
+        "function"
+      ) {
         threadInfo =
-          await api.getThreadInfo(threadID);
+          await api.getThreadInfo(
+            threadID
+          );
       }
     } catch (error) {
       console.log(
@@ -387,6 +545,10 @@ Please check your FCA's currentUserID implementation.`
         error.message
       );
     }
+
+    /*
+     * GET GROUP NAME
+     */
 
     if (!groupName) {
       groupName =
@@ -400,11 +562,6 @@ Please check your FCA's currentUserID implementation.`
      * ==========================================
      * ADD BOT TO GROUP
      * ==========================================
-     *
-     * IMPORTANT:
-     * This only works if the FCA/Facebook session
-     * is allowed to add the bot account to that
-     * thread.
      */
 
     try {
@@ -419,29 +576,34 @@ Please check your FCA's currentUserID implementation.`
         joinError
       );
 
-      return message.reply(
+      return adultOutgoing.bypass(() =>
+        message.reply(
 `❌ | Failed to join/add bot to the group.
 
-📌 Group: ${groupName}
-🆔 TID: ${threadID}
-
+ 🆔 TID: ${threadID}
 Reason:
 ${joinError.message}
 
-⚠️ The bot account must have permission/access to be added to this group.`
+ The bot account must have permission/access to be added to this group.`
+        )
       );
     }
 
     /*
-     * Success
+     * ==========================================
+     * SUCCESS
+     * ==========================================
      */
-    return message.reply(
-`╭──『 JOIN SUCCESS 』──╮
-│ ✅ Bot joined/added
-│
-│ 📌 Group: ${groupName}
-│ 🆔 TID: ${threadID}
-╰────────────────────╯`
+
+    return adultOutgoing.bypass(() =>
+      message.reply(
+`╭──『 ADDED SUCCESS 』──╮
+ ✅ Bot added successfully
+
+ 📌 Group: ${groupName}
+ 🆔 TID: ${threadID}
+`
+      )
     );
 
   } catch (error) {
@@ -450,10 +612,12 @@ ${joinError.message}
       error
     );
 
-    return message.reply(
+    return adultOutgoing.bypass(() =>
+      message.reply(
 `❌ | Join failed.
 
 ${error.message}`
+      )
     );
   }
 }

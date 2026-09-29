@@ -1,4 +1,5 @@
 const { getStreamsFromAttachment } = global.utils;
+const adultOutgoing = require("../../bot/handler/adultOutgoing");
 
 const mediaTypes = [
   "photo",
@@ -15,21 +16,112 @@ module.exports = {
   config: {
     name: "randomchat",
     aliases: ["rchat"],
-    version: "3.0.0",
+    version: "5.0.0",
     author: "Rakib",
     countDown: 2,
+
     role: {
       onStart: 4,
       onReply: 0
     },
-    shortDescription: "Random chat between groups with reply loop",
+
+    shortDescription: "Random chat between active groups",
     category: "Communication",
+
     guide: {
       en:
         "{pn} list\n" +
         "{pn} [Serial/TID] [Message]\n" +
         "Reply: [Message]\n" +
         "Reply: [Serial] [Message]"
+    }
+  },
+
+  // ============================================================
+  // GET ACTIVE GROUPS
+  // ============================================================
+  getActiveGroups: async function ({
+    threadsData,
+    api,
+    currentThreadID
+  }) {
+    try {
+      const allThreads =
+        await threadsData.getAll();
+
+      const botID =
+        String(api.getCurrentUserID());
+
+      const groups = [];
+
+      for (const item of allThreads) {
+        if (
+          !item ||
+          !item.threadID ||
+          !item.isGroup
+        ) {
+          continue;
+        }
+
+        const tid =
+          String(item.threadID);
+
+        // Current group বাদ
+        if (
+          tid === String(currentThreadID)
+        ) {
+          continue;
+        }
+
+        const members =
+          Array.isArray(item.members)
+            ? item.members
+            : [];
+
+        const botMember =
+          members.find(member =>
+            member &&
+            String(member.userID) === botID
+          );
+
+        // Bot বর্তমানে group-এ না থাকলে বাদ
+        if (
+          !botMember ||
+          botMember.inGroup !== true
+        ) {
+          continue;
+        }
+
+        groups.push(item);
+      }
+
+      // --------------------------------------------------------
+      // Remove duplicate TIDs
+      // --------------------------------------------------------
+      const unique = [];
+      const seen = new Set();
+
+      for (const group of groups) {
+        const tid =
+          String(group.threadID);
+
+        if (seen.has(tid)) {
+          continue;
+        }
+
+        seen.add(tid);
+        unique.push(group);
+      }
+
+      return unique;
+
+    } catch (err) {
+      console.error(
+        "[RCHAT ACTIVE GROUP ERROR]",
+        err
+      );
+
+      return [];
     }
   },
 
@@ -41,6 +133,7 @@ module.exports = {
     event,
     args,
     usersData,
+    threadsData,
     commandName
   }) {
     const {
@@ -55,55 +148,77 @@ module.exports = {
     // ==========================================================
     if (
       args[0] &&
-      args[0].toLowerCase() === "list"
+      String(args[0]).toLowerCase() === "list"
     ) {
       try {
-        const list = await api.getThreadList(
-          100,
-          null,
-          ["INBOX"]
+        const list =
+          await module.exports.getActiveGroups({
+            threadsData,
+            api,
+            currentThreadID: threadID
+          });
+
+        console.log(
+          `[RCHAT] Active groups found: ${list.length}`
         );
 
-        let msg = "┏━━━❰ GROUP LIST ❱━━━┓\n\n";
-        let count = 1;
-
-        groupCache[threadID] = {};
-
-        for (const item of list) {
-          if (
-            item.isGroup &&
-            String(item.threadID) !== String(threadID)
-          ) {
-            msg +=
-              `${count}. 🏷️ ${item.name || "Unnamed Group"}\n` +
-              `🆔 ${item.threadID}\n\n`;
-
-            groupCache[threadID][String(count)] =
-              String(item.threadID);
-
-            count++;
-          }
-        }
-
-        if (count === 1) {
-          return api.sendMessage(
-            "❌ No other groups found!",
-            threadID,
-            messageID
+        if (!list.length) {
+          return adultOutgoing.bypass(() =>
+            api.sendMessage(
+              "❌ No other active groups found!",
+              threadID,
+              messageID
+            )
           );
         }
 
+        // ------------------------------------------------------
+        // RESET CACHE
+        // ------------------------------------------------------
+        groupCache[threadID] = {};
+
+        let msg =
+          "┏━━━❰ GROUP LIST ❱━━━┓\n\n";
+
+        let count = 1;
+
+        // ------------------------------------------------------
+        // BUILD LIST
+        // ------------------------------------------------------
+        for (const item of list) {
+          const tid =
+            String(item.threadID);
+
+          const name =
+            item.threadName ||
+            item.name ||
+            "Unnamed Group";
+
+          msg +=
+            `${count}. 🏷️ ${name}\n` +
+            `🆔 ${tid}\n\n`;
+
+          groupCache[threadID][String(count)] =
+            tid;
+
+          count++;
+        }
+
         msg +=
-          "┗━━━━━━━━━━━━━━━━━━┛\n" +
+          "┗━━━━━━━━━━━━━━━━━━┛\n\n" +
+          `📊 Total Active Groups: ${count - 1}\n\n` +
           "💡 Usage:\n" +
           "• .rchat [Number] [Message]\n" +
+          "• .rchat [TID] [Message]\n" +
           "• Reply → [Message]\n" +
           "• Reply → [Number] [Message]";
 
         // ------------------------------------------------------
-        // Delete previous LIST message if one exists
+        // DELETE OLD LIST
         // ------------------------------------------------------
-        if (listMessageCache[threadID]) {
+        if (
+          listMessageCache[threadID]
+        ) {
           try {
             await api.unsendMessage(
               listMessageCache[threadID]
@@ -118,31 +233,45 @@ module.exports = {
           delete listMessageCache[threadID];
         }
 
-        const sent = await api.sendMessage(
-          msg,
-          threadID,
-          messageID
-        );
+        // ------------------------------------------------------
+        // SEND LIST
+        // BYPASS ADULT OUTGOING FILTER
+        // ------------------------------------------------------
+        const sent =
+          await adultOutgoing.bypass(() =>
+            api.sendMessage(
+              msg,
+              threadID,
+              messageID
+            )
+          );
 
         // ------------------------------------------------------
-        // Save ONLY the LIST message ID
+        // SAVE LIST MESSAGE ID
         // ------------------------------------------------------
-        if (sent && sent.messageID) {
+        if (
+          sent &&
+          sent.messageID
+        ) {
           listMessageCache[threadID] =
             sent.messageID;
         }
 
         return;
+
       } catch (err) {
         console.error(
           "[RCHAT LIST ERROR]",
           err
         );
 
-        return api.sendMessage(
-          "❌ Error: Could not fetch the group list.",
-          threadID,
-          messageID
+        return adultOutgoing.bypass(() =>
+          api.sendMessage(
+            "❌ Error: Could not fetch the active group list.\n\n" +
+            `Reason: ${err.message || "Unknown error"}`,
+            threadID,
+            messageID
+          )
         );
       }
     }
@@ -150,16 +279,27 @@ module.exports = {
     // ==========================================================
     // TARGET + MESSAGE
     // ==========================================================
-    let targetTID = args[0];
-    const content = args.slice(1).join(" ").trim();
+    let targetTID =
+      args[0];
 
-    if (!targetTID || !content) {
-      return api.sendMessage(
-        "⚠️ Please provide a Serial Number/TID and a message.\n\n" +
-        "Example:\n" +
-        ".rchat 3 Hello",
-        threadID,
-        messageID
+    const content =
+      args
+        .slice(1)
+        .join(" ")
+        .trim();
+
+    if (
+      !targetTID ||
+      !content
+    ) {
+      return adultOutgoing.bypass(() =>
+        api.sendMessage(
+          "⚠️ Please provide a Serial Number/TID and a message.\n\n" +
+          "Example:\n" +
+          ".rchat 3 Hello",
+          threadID,
+          messageID
+        )
       );
     }
 
@@ -167,20 +307,25 @@ module.exports = {
     // SERIAL → TID
     // ==========================================================
     if (
-      /^\d+$/.test(String(targetTID)) &&
+      /^\d+$/.test(
+        String(targetTID)
+      ) &&
       String(targetTID).length <= 3
     ) {
-      const serial = String(targetTID);
+      const serial =
+        String(targetTID);
 
       if (
         !groupCache[threadID] ||
         !groupCache[threadID][serial]
       ) {
-        return api.sendMessage(
-          "❌ Serial number not found.\n" +
-          "Please run `.rchat list` first.",
-          threadID,
-          messageID
+        return adultOutgoing.bypass(() =>
+          api.sendMessage(
+            "❌ Serial number not found.\n\n" +
+            "Please run `.rchat list` first.",
+            threadID,
+            messageID
+          )
         );
       }
 
@@ -188,10 +333,15 @@ module.exports = {
         groupCache[threadID][serial];
     }
 
+    targetTID =
+      String(targetTID);
+
     // ==========================================================
-    // DELETE ONLY THE GROUP LIST MESSAGE
+    // DELETE LIST
     // ==========================================================
-    if (listMessageCache[threadID]) {
+    if (
+      listMessageCache[threadID]
+    ) {
       try {
         await api.unsendMessage(
           listMessageCache[threadID]
@@ -209,11 +359,14 @@ module.exports = {
     // ==========================================================
     // SENDER NAME
     // ==========================================================
-    let senderName = "Unknown";
+    let senderName =
+      "Unknown";
 
     try {
       senderName =
-        await usersData.getName(senderID) ||
+        await usersData.getName(
+          senderID
+        ) ||
         "Unknown";
     } catch (e) {
       console.error(
@@ -232,10 +385,14 @@ module.exports = {
         ...attachments,
         ...(event.messageReply?.attachments || [])
       ].filter(item =>
-        mediaTypes.includes(item.type)
+        mediaTypes.includes(
+          item.type
+        )
       );
 
-      if (allAttachments.length > 0) {
+      if (
+        allAttachments.length
+      ) {
         attachment =
           await getStreamsFromAttachment(
             allAttachments
@@ -259,74 +416,99 @@ module.exports = {
         `💬 Message: ${content}\n` +
         `━━━━━━━━━━━━━━━━━━\n` +
         `↩️ Reply to continue`,
+
       ...(attachment.length
         ? { attachment }
         : {})
     };
 
     // ==========================================================
-    // SEND
+    // SEND TO TARGET
     // ==========================================================
     try {
-      api.sendMessage(
-        formMessage,
-        targetTID,
-        (err, info) => {
-          if (err) {
-            console.error(
-              "[RCHAT SEND ERROR]",
-              err
-            );
+      await adultOutgoing.bypass(() =>
+        new Promise((resolve) => {
+          api.sendMessage(
+            formMessage,
+            targetTID,
+            (err, info) => {
+              if (err) {
+                console.error(
+                  "[RCHAT SEND ERROR]",
+                  err
+                );
 
-            return api.sendMessage(
-              "❌ Failed to send message to target group.",
-              threadID,
-              messageID
-            );
-          }
+                adultOutgoing.bypass(() =>
+                  api.sendMessage(
+                    "❌ Failed to send message to target group.",
+                    threadID,
+                    messageID
+                  )
+                );
 
-          if (!info || !info.messageID) {
-            console.error(
-              "[RCHAT] No messageID returned."
-            );
-            return;
-          }
+                return resolve();
+              }
 
-          // ----------------------------------------------------
-          // CREATE REPLY BRIDGE
-          // ----------------------------------------------------
-          global.GoatBot.onReply.set(
-            info.messageID,
-            {
-              commandName,
+              if (
+                !info ||
+                !info.messageID
+              ) {
+                console.error(
+                  "[RCHAT] No messageID returned."
+                );
 
-              targetMessageID: info.messageID,
+                return resolve();
+              }
 
-              sourceTID: String(threadID),
-              targetTID: String(targetTID),
+              // ------------------------------------------------
+              // CREATE REPLY BRIDGE
+              // ------------------------------------------------
+              global.GoatBot.onReply.set(
+                info.messageID,
+                {
+                  commandName,
 
-              sourceMessageID: messageID
+                  targetMessageID:
+                    info.messageID,
+
+                  sourceTID:
+                    String(threadID),
+
+                  targetTID:
+                    String(targetTID),
+
+                  sourceMessageID:
+                    messageID
+                }
+              );
+
+              resolve();
             }
           );
-        }
+        })
       );
 
-      return api.sendMessage(
-        `✅ Message sent successfully!\n` +
-        `🔗 Connected Group: ${targetTID}`,
-        threadID,
-        messageID
+      return adultOutgoing.bypass(() =>
+        api.sendMessage(
+          `✅ Message sent successfully!\n` +
+          `🔗 Connected Group: ${targetTID}`,
+          threadID,
+          messageID
+        )
       );
+
     } catch (err) {
       console.error(
         "[RCHAT MAIN ERROR]",
         err
       );
 
-      return api.sendMessage(
-        "❌ Error: Failed to send the message.",
-        threadID,
-        messageID
+      return adultOutgoing.bypass(() =>
+        api.sendMessage(
+          "❌ Error: Failed to send the message.",
+          threadID,
+          messageID
+        )
       );
     }
   },
@@ -361,6 +543,7 @@ module.exports = {
         "[RCHAT] Invalid Reply object:",
         Reply
       );
+
       return;
     }
 
@@ -378,17 +561,24 @@ module.exports = {
     // ==========================================================
     let sendToTID;
 
-    if (currentTID === sourceTID) {
-      // SOURCE → TARGET
-      sendToTID = targetTID;
-    } else if (currentTID === targetTID) {
-      // TARGET → SOURCE
-      sendToTID = sourceTID;
+    if (
+      currentTID === sourceTID
+    ) {
+      sendToTID =
+        targetTID;
+
+    } else if (
+      currentTID === targetTID
+    ) {
+      sendToTID =
+        sourceTID;
+
     } else {
       console.error(
         "[RCHAT] Unknown reply thread:",
         currentTID
       );
+
       return;
     }
 
@@ -400,22 +590,23 @@ module.exports = {
         ? body.trim()
         : "";
 
-    if (!rawBody && !attachments.length) {
+    if (
+      !rawBody &&
+      !attachments.length
+    ) {
       return;
     }
 
     // ==========================================================
-    // SERIAL REDIRECT FROM REPLY
-    //
-    // Example:
-    // Reply: 3 Hello
-    //
-    // → sends Hello to group #3
+    // SERIAL REDIRECT
     // ==========================================================
-    let finalText = rawBody;
+    let finalText =
+      rawBody;
 
     const serialMatch =
-      rawBody.match(/^(\d{1,3})(?:\s+([\s\S]*))?$/);
+      rawBody.match(
+        /^(\d{1,3})(?:\s+([\s\S]*))?$/
+      );
 
     if (
       serialMatch &&
@@ -428,24 +619,24 @@ module.exports = {
         groupCache[threadID][serial];
 
       if (requestedTID) {
-        sendToTID = String(requestedTID);
+        sendToTID =
+          String(requestedTID);
 
         finalText =
           serialMatch[2]
             ? serialMatch[2].trim()
             : "";
 
-        // ------------------------------------------------------
-        // If only number was given, don't send empty message
-        // ------------------------------------------------------
         if (
           !finalText &&
           !attachments.length
         ) {
-          return api.sendMessage(
-            `⚠️ Group #${serial} selected, but no message was provided.`,
-            threadID,
-            messageID
+          return adultOutgoing.bypass(() =>
+            api.sendMessage(
+              `⚠️ Group #${serial} selected, but no message was provided.`,
+              threadID,
+              messageID
+            )
           );
         }
       }
@@ -454,11 +645,14 @@ module.exports = {
     // ==========================================================
     // SENDER NAME
     // ==========================================================
-    let senderName = "Unknown";
+    let senderName =
+      "Unknown";
 
     try {
       senderName =
-        await usersData.getName(senderID) ||
+        await usersData.getName(
+          senderID
+        ) ||
         "Unknown";
     } catch (e) {
       console.error(
@@ -475,10 +669,14 @@ module.exports = {
     try {
       const validAttachments =
         attachments.filter(item =>
-          mediaTypes.includes(item.type)
+          mediaTypes.includes(
+            item.type
+          )
         );
 
-      if (validAttachments.length) {
+      if (
+        validAttachments.length
+      ) {
         attachment =
           await getStreamsFromAttachment(
             validAttachments
@@ -492,7 +690,7 @@ module.exports = {
     }
 
     // ==========================================================
-    // MESSAGE
+    // FORM MESSAGE
     // ==========================================================
     const formMessage = {
       body:
@@ -500,88 +698,98 @@ module.exports = {
         `━━━━━━━━━━━━━━━━━━\n` +
         `👤 From: ${senderName}\n` +
         `💬 Message: ${
-          finalText || "Sent an attachment"
+          finalText ||
+          "Sent an attachment"
         }\n` +
         `━━━━━━━━━━━━━━━━━━\n` +
         `↩️ Reply to continue`,
+
       ...(attachment.length
         ? { attachment }
         : {})
     };
 
     // ==========================================================
-    // SEND + RE-REGISTER REPLY
+    // SEND REPLY
     // ==========================================================
     try {
-      api.sendMessage(
-        formMessage,
-        sendToTID,
-        async (err, info) => {
-          if (err) {
-            console.error(
-              "[RCHAT REPLY SEND ERROR]",
-              err
-            );
+      await adultOutgoing.bypass(() =>
+        new Promise((resolve) => {
+          api.sendMessage(
+            formMessage,
+            sendToTID,
+            (err, info) => {
+              if (err) {
+                console.error(
+                  "[RCHAT REPLY SEND ERROR]",
+                  err
+                );
 
-            try {
-              api.setMessageReaction(
-                "❌",
-                messageID,
-                threadID,
-                () => {},
-                true
-              );
-            } catch (e) {}
+                try {
+                  api.setMessageReaction(
+                    "❌",
+                    messageID,
+                    threadID,
+                    () => {},
+                    true
+                  );
+                } catch (e) {}
 
-            return;
-          }
+                return resolve();
+              }
 
-          if (
-            !info ||
-            !info.messageID
-          ) {
-            console.error(
-              "[RCHAT] Reply messageID missing."
-            );
-            return;
-          }
+              if (
+                !info ||
+                !info.messageID
+              ) {
+                console.error(
+                  "[RCHAT] Reply messageID missing."
+                );
 
-          // ====================================================
-          // KEEP REPLY LOOP ALIVE
-          // ====================================================
-          global.GoatBot.onReply.set(
-            info.messageID,
-            {
-              commandName,
+                return resolve();
+              }
 
-              targetMessageID:
+              // ------------------------------------------------
+              // KEEP REPLY LOOP ALIVE
+              // ------------------------------------------------
+              global.GoatBot.onReply.set(
                 info.messageID,
+                {
+                  commandName,
 
-              sourceTID:
-                sourceTID,
+                  targetMessageID:
+                    info.messageID,
 
-              targetTID:
-                targetTID,
+                  sourceTID:
+                    sourceTID,
 
-              sourceMessageID:
-                messageID
+                  targetTID:
+                    targetTID,
+
+                  sourceMessageID:
+                    messageID
+                }
+              );
+
+              // ------------------------------------------------
+              // SUCCESS REACTION
+              // ------------------------------------------------
+              try {
+                api.setMessageReaction(
+                  "✅",
+                  messageID,
+                  threadID,
+                  () => {},
+                  true
+                );
+              } catch (e) {}
+
+              resolve();
             }
           );
-
-          // ====================================================
-          // SUCCESS REACTION
-          // ====================================================
-          try {
-            api.setMessageReaction(
-              "✅",
-              messageID,
-              threadID,
-              () => {},
-              true
-            );
-          } catch (e) {}
-        }
+        })
       );
+
     } catch (err) {
       console.error(
         "[RCHAT REPLY ERROR]",

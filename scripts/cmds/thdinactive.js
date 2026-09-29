@@ -1,17 +1,22 @@
+const adultOutgoing = require("../../bot/handler/adultOutgoing");
+
 module.exports = {
   config: {
     name: "thdinactive",
     aliases: ["thread-inactive", "thdun"],
-    version: "3.0",
+    version: "4.0",
     author: "Rakib",
     role: 2,
     category: "owner",
+
     shortDescription: {
       en: "Show inactive groups"
     },
+
     longDescription: {
-      en: "Show database threads where the bot is no longer present."
+      en: "Show database groups where the bot is no longer present."
     },
+
     guide: {
       en: "{pn}"
     }
@@ -19,51 +24,73 @@ module.exports = {
 
   onStart: async function ({ threadsData, message, role, api }) {
     try {
-      if (role < 2)
-        return message.reply("❌ | You don't have permission.");
+      if (role < 2) {
+        return await adultOutgoing.bypass(() =>
+          message.reply("❌ | You don't have permission.")
+        );
+      }
 
       const allThreads = await threadsData.getAll();
 
-      if (!Array.isArray(allThreads))
-        return message.reply("❌ | Failed to get thread data.");
+      if (!Array.isArray(allThreads)) {
+        return await adultOutgoing.bypass(() =>
+          message.reply("❌ | Failed to get thread data.")
+        );
+      }
+
+      const botID = String(api.getCurrentUserID());
+
+      /*
+       * Only database group threads
+       */
+      const groupThreads = allThreads.filter(
+        thread =>
+          thread &&
+          thread.threadID &&
+          thread.isGroup
+      );
 
       let active = 0;
       let inactive = 0;
 
-      for (const thread of allThreads) {
-        if (!thread || !thread.threadID) {
-          inactive++;
-          continue;
-        }
+      /*
+       * Check whether bot is currently inside the group
+       */
+      for (const thread of groupThreads) {
+        const members = Array.isArray(thread.members)
+          ? thread.members
+          : [];
 
-        try {
-          const info = await api.getThreadInfo(
-            String(thread.threadID)
-          );
+        const botMember = members.find(
+          member =>
+            member &&
+            String(member.userID) === botID
+        );
 
-          if (info) {
-            active++;
-          } else {
-            inactive++;
-          }
-        } catch (_) {
+        if (botMember && botMember.inGroup === true) {
+          active++;
+        } else {
           inactive++;
         }
       }
 
-      return message.reply(
+      return await adultOutgoing.bypass(() =>
+        message.reply(
 `╭────『 INACTIVE THREADS 』────╮
  💀 Inactive Groups: ${inactive}
- 📦 Total Threads: ${allThreads.length}
+ 📦 Total Groups: ${groupThreads.length}
  🤖 Active Groups: ${active}
 `
+        )
       );
 
     } catch (error) {
       console.error("[THDINACTIVE]", error);
 
-      return message.reply(
-        `❌ | Failed to get inactive threads.\n\n${error.message}`
+      return await adultOutgoing.bypass(() =>
+        message.reply(
+          `❌ | Failed to get inactive threads.\n\n${error.message}`
+        )
       );
     }
   }
