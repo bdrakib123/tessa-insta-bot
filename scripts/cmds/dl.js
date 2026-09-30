@@ -10,7 +10,7 @@ module.exports = {
     version: "2.0.0",
     author: "Rakib",
     countDown: 5,
-    role: 0,
+    role: 3,
     shortDescription: "Download and send media from URL",
     category: "utility",
     guide: {
