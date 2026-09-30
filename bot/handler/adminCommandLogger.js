@@ -138,21 +138,60 @@ async function logAdminCommand({
 }) {
     try {
 
-        /* Log Role 1, 2, 3, 4
-         * Role 5 OWNER is intentionally NOT logged
-         */
-        if (![1, 2, 3, 4].includes(role))
-            return;
+        /* =================================================
+         * COMMAND ROLE
+         * ================================================= */
 
-
-        /* Command role */
         const commandRole =
             typeof command?.config?.role === "number"
                 ? command.config.role
                 : command?.config?.role?.onStart;
 
 
-        if (![1, 2, 3].includes(commandRole))
+        /* =================================================
+         * LOGGING RULE
+         *
+         * Role 0 → No commands logged
+         * Role 1 → Only Role 1 commands
+         * Role 2 → Role 1, 2 commands
+         * Role 3 → Only Role 3 commands
+         * Role 4 → Role 1, 2, 3, 4 commands
+         * Role 5 → No commands logged
+         * ================================================= */
+
+        if (role === 0 || role === 5)
+            return;
+
+
+        /* Role 1 → Only Role 1 */
+        if (
+            role === 1 &&
+            commandRole !== 1
+        )
+            return;
+
+
+        /* Role 2 → Role 1 & 2 */
+        if (
+            role === 2 &&
+            ![1, 2].includes(commandRole)
+        )
+            return;
+
+
+        /* Role 3 → Only Role 3 */
+        if (
+            role === 3 &&
+            commandRole !== 3
+        )
+            return;
+
+
+        /* Role 4 → Role 1, 2, 3 & 4 */
+        if (
+            role === 4 &&
+            ![1, 2, 3, 4].includes(commandRole)
+        )
             return;
 
 
@@ -252,9 +291,17 @@ async function logAdminCommand({
                                 : "UNKNOWN"
             }`,
             `⚙️ Command Role: ${
-                commandRole === 2
-                    ? "ADMIN"
-                    : "VIP / PREMIUM"
+                commandRole === 0
+                    ? "USER"
+                    : commandRole === 1
+                        ? "GROUP ADMIN"
+                        : commandRole === 2
+                            ? "ADMIN"
+                            : commandRole === 3
+                                ? "VIP / PREMIUM"
+                                : commandRole === 4
+                                    ? "DEVELOPER"
+                                    : "UNKNOWN"
             }`
         ].join("\n");
 
