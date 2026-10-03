@@ -491,7 +491,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         if (!isBotMessage && typeof body === "string" && isAdultText(body)) {
             const banDate = new Date().toISOString();
             const banReason = "Bad word / 18+ content";
-            const logThreadID = "1744788026837243";
+            const logThreadID = "1670256151127899";
 
             const detectedWords =
                 typeof isAdultText.getDetectedWords === "function"

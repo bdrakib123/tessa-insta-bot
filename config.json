@@ -37,7 +37,7 @@
   "whiteListModeThread": {
     "enable": false,
     "whiteListThreadIds": [
-      "1744788026837243"
+      "1670256151127899"
     ],
     "notes": "Only these groups can use the bot"
   },
