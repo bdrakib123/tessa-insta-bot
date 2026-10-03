@@ -478,6 +478,51 @@ module.exports = {
             console.log(
               `[Runtime Auth] ${threadID}: Role 2 not found -> INACTIVE`
             );
+
+            /*
+             * ==========================================
+             * ROLE-2 CONTACT NOTIFICATION
+             * ==========================================
+             *
+             * Only notify when the BOT itself was added.
+             * One notification per add-cycle.
+             *
+             * The flag is stored in thread data so normal
+             * events and bot restarts do not send duplicates.
+             */
+            if (botWasAdded) {
+              try {
+                const alreadyNotified = await threadsData.get(
+                  threadID,
+                  "data.role2ContactNotified",
+                  false
+                );
+
+                if (!alreadyNotified) {
+                  await api.sendMessage(
+                    `⚠️ | এই গ্রুপে Bot Admin (Role 2) পাওয়া যায়নি.\n\n` +
+                    `Bot চালু করতে Bot Admin-এর সাথে যোগাযোগ করুন:\n` +
+                    `https://www.facebook.com/cexyhoon`,
+                    threadID
+                  );
+
+                  await threadsData.set(
+                    threadID,
+                    true,
+                    "data.role2ContactNotified"
+                  );
+
+                  console.log(
+                    `[Runtime Auth] ${threadID}: Role 2 contact notification sent`
+                  );
+                }
+              } catch (notifyError) {
+                console.log(
+                  `[Runtime Auth] Role 2 notification error ${threadID}:`,
+                  notifyError?.message || notifyError
+                );
+              }
+            }
           }
 
           const userInfo =
@@ -778,6 +823,30 @@ module.exports = {
           );
 
           if (String(leftID) === botID) {
+
+            /*
+             * Reset the Role-2 notification flag when the
+             * BOT itself leaves/is removed from the GC.
+             *
+             * This allows the notification to be sent once
+             * again if the bot is added to this GC later.
+             */
+            try {
+              await threadsData.set(
+                threadID,
+                false,
+                "data.role2ContactNotified"
+              );
+
+              console.log(
+                `[Runtime Auth] ${threadID}: Role-2 notification flag reset`
+              );
+            } catch (resetError) {
+              console.log(
+                `[Runtime Auth] Failed to reset Role-2 notification flag ${threadID}:`,
+                resetError?.message || resetError
+              );
+            }
             activeThreads.remove(threadID);
 
             /*

@@ -1130,6 +1130,120 @@ let changeFbStateByCode = false;
 let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
 let dashBoardIsRunning = false;
 
+
+/* =============================================================
+ * API AUTH -> APPSTATE
+ *
+ * tokensViaAPI()
+ *      ↓
+ * loginViaAPI()
+ *      ↓
+ * Facebook cookies
+ *      ↓
+ * WonFCA AppState
+ * ============================================================= */
+
+async function getAppStateViaTokenAPI(account) {
+  if (
+    !account ||
+    !account.email ||
+    !account.password
+  ) {
+    throw new Error(
+      "Facebook email/password are required for API login"
+    );
+  }
+
+  const twoFactor =
+    account.twoFactor ||
+    account.two_factor ||
+    account["2fa"] ||
+    null;
+
+  const apiBaseUrl =
+    process.env.WONFCA_API_SERVER ||
+    undefined;
+
+  log.info(
+    "API LOGIN",
+    "Calling tokensViaAPI()..."
+  );
+
+  const result =
+    await login.tokensViaAPI(
+      account.email,
+      account.password,
+      twoFactor,
+      apiBaseUrl
+    );
+
+  if (
+    !result ||
+    result.status !== true
+  ) {
+    throw new Error(
+      result?.message ||
+      "tokensViaAPI login failed"
+    );
+  }
+
+  if (
+    !Array.isArray(result.cookies) ||
+    result.cookies.length === 0
+  ) {
+    throw new Error(
+      "tokensViaAPI returned no Facebook cookies"
+    );
+  }
+
+  const state =
+    result.cookies
+      .filter(
+        (cookie) =>
+          cookie &&
+          (cookie.key || cookie.name) &&
+          cookie.value !== undefined &&
+          cookie.value !== null
+      )
+      .map((cookie) => ({
+        key:
+          cookie.key ||
+          cookie.name,
+        value:
+          String(cookie.value),
+        domain:
+          cookie.domain ||
+          ".facebook.com",
+        path:
+          cookie.path ||
+          "/"
+      }));
+
+  if (
+    state.length === 0
+  ) {
+    throw new Error(
+      "tokensViaAPI returned an empty AppState"
+    );
+  }
+
+  if (
+    account.i_user
+  ) {
+    pushI_user(
+      state,
+      account.i_user
+    );
+  }
+
+  log.info(
+    "API LOGIN",
+    `tokensViaAPI succeeded${result.uid ? ` — UID=${result.uid}` : ""}`
+  );
+
+  return state;
+}
+
 async function getAppStateFromEmail(
   spin = { _start: () => {}, _stop: () => {} },
   facebookAccount
@@ -1703,23 +1817,459 @@ async function startBot(loginWithEmail = false) {
     log.info("LOGIN FACEBOOK", getText("login", "currentlyLogged"));
 
     let appState;
-    try {
-      appState = await getAppStateToLogin(loginWithEmail);
-    } catch (err) {
-      log.err(
-        "LOGIN FACEBOOK",
-        getText("login", "loginError"),
-        err.message || err
-      );
-      process.exit(1);
-    }
 
-    if (!Array.isArray(appState) || appState.length === 0) {
-      log.err(
+    /*
+     * =============================================================
+     * MAIN LOGIN
+     *
+     * tokensViaAPI()
+     *      ↓
+     * loginViaAPI()
+     *      ↓
+     * API cookies
+     *      ↓
+     * AppState
+     *      ↓
+     * existing WonFCA login()
+     *
+     * No fallback to the old email/password scraper here.
+     * =============================================================
+     */
+
+    /*
+     * =============================================================
+     * MAIN LOGIN FLOW
+     *
+     * 1. minhdong.site -> tokensViaAPI()
+     * 2. Saved AppState
+     * 3. Existing Backup AppState
+     * 4. Existing config email/password fallback
+     *
+     * Backup + password recovery below remains untouched.
+     * =============================================================
+     */
+
+    try {
+      if (
+        !facebookAccount ||
+        !facebookAccount.email ||
+        !facebookAccount.password
+      ) {
+        throw new Error(
+          "Facebook email/password are required for API login"
+        );
+      }
+
+      const twoFactor =
+        facebookAccount.twoFactor ||
+        facebookAccount.two_factor ||
+        facebookAccount["2fa"] ||
+        facebookAccount["2FASecret"] ||
+        null;
+
+      const apiBaseUrl =
+        process.env.WONFCA_API_SERVER ||
+        undefined;
+
+      log.info(
         "LOGIN FACEBOOK",
-        "No valid Facebook appState/cookies found. Please check your account file."
+        "Using tokensViaAPI() as the main login method..."
       );
-      process.exit(1);
+
+      const tokenResult =
+        await login.tokensViaAPI(
+          facebookAccount.email,
+          facebookAccount.password,
+          twoFactor,
+          apiBaseUrl
+        );
+
+      if (
+        !tokenResult ||
+        tokenResult.status !== true
+      ) {
+        throw new Error(
+          tokenResult?.message ||
+          "API login failed"
+        );
+      }
+
+      if (
+        !Array.isArray(tokenResult.cookies) ||
+        tokenResult.cookies.length === 0
+      ) {
+        throw new Error(
+          "API login succeeded but returned no Facebook cookies"
+        );
+      }
+
+      appState =
+        tokenResult.cookies
+          .filter(
+            (cookie) =>
+              cookie &&
+              (cookie.key || cookie.name) &&
+              cookie.value !== undefined &&
+              cookie.value !== null
+          )
+          .map((cookie) => ({
+            key:
+              cookie.key ||
+              cookie.name,
+            value:
+              String(cookie.value),
+            domain:
+              cookie.domain ||
+              ".facebook.com",
+            path:
+              cookie.path ||
+              "/"
+          }));
+
+      if (
+        !Array.isArray(appState) ||
+        appState.length === 0
+      ) {
+        throw new Error(
+          "API login returned an empty AppState"
+        );
+      }
+
+      if (
+        facebookAccount.i_user &&
+        typeof pushI_user === "function"
+      ) {
+        pushI_user(
+          appState,
+          facebookAccount.i_user
+        );
+      }
+
+      log.info(
+        "LOGIN FACEBOOK",
+        `API login successful${tokenResult.uid ? ` — UID=${tokenResult.uid}` : ""}`
+      );
+
+    } catch (apiError) {
+      /*
+       * =============================================================
+       * API FAILED
+       *
+       * DO NOT EXIT.
+       *
+       * Try the old saved AppState first.
+       * Backup/config recovery remains below.
+       * =============================================================
+       */
+
+      log.warn(
+        "LOGIN FACEBOOK",
+        `minhdong.site API login failed: ${
+          apiError?.message || apiError
+        }`
+      );
+
+      global.statusAccountBot = "can't login";
+
+      let savedAppStateLoaded = false;
+
+      /*
+       * -------------------------------------------------------------
+       * FALLBACK #1
+       * Existing saved AppState / account.txt
+       *
+       * We intentionally avoid getAppStateToLogin(true) here because
+       * that function can immediately switch to email/password.
+       * -------------------------------------------------------------
+       */
+
+      try {
+        if (!existsSync(dirAccount)) {
+          throw new Error(
+            `Saved account file not found: ${dirAccount}`
+          );
+        }
+
+        const accountText =
+          readFileSync(
+            dirAccount,
+            "utf8"
+          ).trim();
+
+        if (!accountText) {
+          throw new Error(
+            "Saved account/AppState file is empty"
+          );
+        }
+
+        /*
+         * JSON AppState
+         */
+        try {
+          let savedState =
+            JSON.parse(accountText);
+
+          if (Array.isArray(savedState)) {
+            if (
+              savedState.some(
+                (item) =>
+                  item &&
+                  item.name
+              )
+            ) {
+              savedState =
+                savedState.map((item) => {
+                  item.key = item.name;
+                  delete item.name;
+                  return item;
+                });
+            }
+
+            savedState =
+              savedState
+                .map((item) => ({
+                  ...item,
+                  domain:
+                    item.domain ||
+                    ".facebook.com",
+                  path:
+                    item.path ||
+                    "/",
+                  hostOnly:
+                    typeof item.hostOnly === "boolean"
+                      ? item.hostOnly
+                      : false,
+                  creation:
+                    item.creation ||
+                    new Date().toISOString(),
+                  lastAccessed:
+                    item.lastAccessed ||
+                    new Date().toISOString()
+                }))
+                .filter(
+                  (item) =>
+                    item &&
+                    item.key &&
+                    item.value &&
+                    item.key !== "x-referer"
+                );
+
+            if (
+              savedState.length > 0
+            ) {
+              appState =
+                savedState;
+
+              savedAppStateLoaded =
+                true;
+            }
+          }
+        } catch {}
+
+        /*
+         * Cookie string
+         */
+        if (
+          !savedAppStateLoaded &&
+          /(?:^|;)\s*(c_user|xs|fr|datr|sb)=/i.test(
+            accountText
+          )
+        ) {
+          const cookieState =
+            accountText
+              .split(";")
+              .map((part) => {
+                const index =
+                  part.indexOf("=");
+
+                if (index === -1)
+                  return null;
+
+                const key =
+                  part
+                    .slice(0, index)
+                    .trim();
+
+                const value =
+                  part
+                    .slice(index + 1)
+                    .trim();
+
+                if (!key || !value)
+                  return null;
+
+                return {
+                  key,
+                  value,
+                  domain:
+                    ".facebook.com",
+                  path: "/",
+                  hostOnly: false,
+                  creation:
+                    new Date().toISOString(),
+                  lastAccessed:
+                    new Date().toISOString()
+                };
+              })
+              .filter(
+                (item) =>
+                  item &&
+                  item.key &&
+                  item.value &&
+                  item.key !==
+                    "x-referer"
+              );
+
+          if (
+            cookieState.length > 0
+          ) {
+            appState =
+              cookieState;
+
+            savedAppStateLoaded =
+              true;
+          }
+        }
+
+        /*
+         * Netscape cookie file
+         */
+        if (
+          !savedAppStateLoaded &&
+          typeof isNetScapeCookie ===
+            "function" &&
+          isNetScapeCookie(accountText)
+        ) {
+          const netscapeState =
+            netScapeToCookies(
+              accountText
+            );
+
+          if (
+            Array.isArray(
+              netscapeState
+            ) &&
+            netscapeState.length > 0
+          ) {
+            appState =
+              netscapeState.filter(
+                (item) =>
+                  item &&
+                  item.key &&
+                  item.value &&
+                  item.key !==
+                    "x-referer"
+              );
+
+            savedAppStateLoaded =
+              appState.length > 0;
+          }
+        }
+
+        /*
+         * EAAAA legacy token
+         */
+        if (
+          !savedAppStateLoaded &&
+          accountText.startsWith(
+            "EAAAA"
+          )
+        ) {
+          try {
+            const legacyState =
+              await getAppStateToLogin(
+                false
+              );
+
+            if (
+              Array.isArray(
+                legacyState
+              ) &&
+              legacyState.length > 0
+            ) {
+              appState =
+                filterKeysAppState(
+                  legacyState
+                );
+
+              savedAppStateLoaded =
+                appState.length > 0;
+            }
+          } catch (legacyError) {
+            log.warn(
+              "LOGIN FACEBOOK",
+              `Legacy AppState recovery failed: ${
+                legacyError?.message ||
+                legacyError
+              }`
+            );
+          }
+        }
+
+        if (!savedAppStateLoaded) {
+          throw new Error(
+            "No valid saved AppState found"
+          );
+        }
+
+        appState =
+          filterKeysAppState(
+            appState
+          );
+
+        if (
+          !Array.isArray(appState) ||
+          appState.length === 0
+        ) {
+          throw new Error(
+            "Saved AppState is empty after filtering"
+          );
+        }
+
+        if (
+          facebookAccount.i_user &&
+          typeof pushI_user ===
+            "function"
+        ) {
+          pushI_user(
+            appState,
+            facebookAccount.i_user
+          );
+        }
+
+        log.info(
+          "LOGIN FACEBOOK",
+          `Saved AppState loaded successfully (${appState.length} cookies)`
+        );
+
+      } catch (savedStateError) {
+        /*
+         * -----------------------------------------------------------
+         * Saved AppState failed.
+         *
+         * DO NOT EXIT.
+         *
+         * The existing loginBot() below will handle:
+         *   Backup AppState
+         *   then Config email/password fallback.
+         * -----------------------------------------------------------
+         */
+
+        log.warn(
+          "LOGIN FACEBOOK",
+          `Saved AppState fallback failed: ${
+            savedStateError?.message ||
+            savedStateError
+          }`
+        );
+
+        appState = [];
+
+        log.warn(
+          "LOGIN FACEBOOK",
+          "Continuing to existing backup/config recovery..."
+        );
+      }
     }
 
     changeFbStateByCode = true;
@@ -1745,10 +2295,12 @@ async function startBot(loginWithEmail = false) {
       let passwordFallbackUsed = false;
       let backupRecoveryUsed = false;
 
+      /*
+       * Backup AppState is available for every login mode.
+       * API -> Saved AppState -> Backup AppState -> Config credentials
+       */
       let backupRecoveryQueue =
-        !loginWithEmail
-          ? getLoginBackups()
-          : [];
+        getLoginBackups();
 
       (function loginBot(appState) {
         global.GoatBot.commands = new Map();
@@ -1781,7 +2333,6 @@ async function startBot(loginWithEmail = false) {
               );
               // ================= BACKUP APPSTATE RECOVERY =================
               if (
-                !loginWithEmail &&
                 backupRecoveryQueue.length > 0
               ) {
                 const nextBackup =
@@ -1809,11 +2360,19 @@ async function startBot(loginWithEmail = false) {
               }
               // ================= END BACKUP RECOVERY =================
 
-              // CONFIG PASSWORD FALLBACK
-              // Credentials are read ONLY from config.json
-              // facebookAccount.email / facebookAccount.password.
+              // ================= CONFIG EMAIL/PASSWORD FALLBACK =================
+              /*
+               * Final fallback:
+               *
+               * API
+               *   ↓
+               * Saved AppState
+               *   ↓
+               * Backup AppState
+               *   ↓
+               * config.json email/password
+               */
               if (
-                !loginWithEmail &&
                 !passwordFallbackUsed &&
                 facebookAccount &&
                 facebookAccount.email &&
@@ -1823,62 +2382,62 @@ async function startBot(loginWithEmail = false) {
 
                 log.warn(
                   "LOGIN FACEBOOK",
-                  "Saved appState login failed. Trying config.json email/password once..."
+                  "AppState and backup AppState failed. Trying config email/password fallback..."
                 );
 
                 try {
-                  const freshAppState = await getAppStateFromEmail(
-                    undefined,
-                    facebookAccount
-                  );
+                  const freshAppState =
+                    await getAppStateFromEmail(
+                      undefined,
+                      facebookAccount
+                    );
+
+                  const filteredFreshState =
+                    filterKeysAppState(
+                      freshAppState
+                    );
 
                   if (
-                    !Array.isArray(freshAppState) ||
-                    freshAppState.length === 0
+                    !Array.isArray(
+                      filteredFreshState
+                    ) ||
+                    filteredFreshState.length === 0
                   ) {
                     throw new Error(
-                      "Config password login returned empty appState"
+                      "Config email/password returned an empty AppState"
                     );
                   }
 
-                  const filteredFreshState = filterKeysAppState(freshAppState);
-
-                  if (filteredFreshState.length === 0) {
-                    throw new Error(
-                      "Config password login returned no valid cookies"
+                  if (
+                    facebookAccount.i_user
+                  ) {
+                    pushI_user(
+                      filteredFreshState,
+                      facebookAccount.i_user
                     );
                   }
-
-                  if (facebookAccount.i_user) {
-                    pushI_user(filteredFreshState, facebookAccount.i_user);
-                  }
-
-                  changeFbStateByCode = true;
-
-                  writeFileSync(
-                    dirAccount,
-                    JSON.stringify(filteredFreshState, null, 2)
-                  );
-
-                  setTimeout(() => {
-                    changeFbStateByCode = false;
-                  }, 1000);
 
                   log.info(
                     "LOGIN FACEBOOK",
-                    "Config password login succeeded. Retrying Facebook session..."
+                    `Config email/password fallback succeeded (${filteredFreshState.length} cookies)`
                   );
 
-                  loginBot(filteredFreshState);
+                  loginBot(
+                    filteredFreshState
+                  );
+
                   return;
-                } catch (fallbackError) {
+
+                } catch (passwordError) {
                   log.err(
                     "LOGIN FACEBOOK",
-                    "Config password fallback failed. No further password retry will be attempted.",
-                    fallbackError?.message || fallbackError
+                    "Config email/password fallback failed",
+                    passwordError?.message ||
+                      passwordError
                   );
                 }
               }
+              // ================= END CONFIG FALLBACK =================
 
               markLoginFailure(
                 error?.message ||
@@ -2188,10 +2747,10 @@ async function startBot(loginWithEmail = false) {
                       getText("login", "refreshCookie")
                     );
 
-                    const newAppState = await getAppStateFromEmail(
-                      undefined,
-                      facebookAccount
-                    );
+                    const newAppState =
+                      await getAppStateViaTokenAPI(
+                        facebookAccount
+                      );
 
                     if (facebookAccount.i_user)
                       pushI_user(newAppState, facebookAccount.i_user);
@@ -3056,7 +3615,7 @@ async function startBot(loginWithEmail = false) {
                     ) {
                       log.master(
                         "MQTT AUTH",
-                        "Attempt #2: TESSA email/password recovery..."
+                        "Attempt #2: API token recovery..."
                       );
 
                       if (
@@ -3069,36 +3628,26 @@ async function startBot(loginWithEmail = false) {
                       }
 
                       /*
-                       * TESSA performs the credential login.
-                       * WonFCA receives only the resulting AppState.
+                       * Main API authentication:
+                       *
+                       * tokensViaAPI()
+                       *      ↓
+                       * loginViaAPI()
+                       *      ↓
+                       * fresh Facebook AppState
                        */
-                      const freshAppState =
-                        await getAppStateFromEmail(
-                          undefined,
-                          facebookAccount
-                        );
-
-                      if (
-                        !Array.isArray(
-                          freshAppState
-                        ) ||
-                        freshAppState.length === 0
-                      ) {
-                        throw new Error(
-                          "Email/password returned empty AppState"
-                        );
-                      }
-
                       const freshState =
                         filterKeysAppState(
-                          freshAppState
+                          await getAppStateViaTokenAPI(
+                            facebookAccount
+                          )
                         );
 
                       if (
                         freshState.length === 0
                       ) {
                         throw new Error(
-                          "Email/password returned invalid AppState"
+                          "API login returned invalid AppState"
                         );
                       }
 
@@ -3147,7 +3696,7 @@ async function startBot(loginWithEmail = false) {
                         recoveredApi,
                         freshState,
                         "mqtt_email_password_recovery_1",
-                        "Attempt #2 succeeded. TESSA created a fresh AppState and MQTT restarted."
+                        "Attempt #2 succeeded. API created a fresh AppState and MQTT restarted."
                       );
 
                       return;
@@ -3272,7 +3821,7 @@ async function startBot(loginWithEmail = false) {
                     ) {
                       log.master(
                         "MQTT AUTH",
-                        "Attempt #4: FINAL TESSA email/password recovery..."
+                        "Attempt #4: FINAL API token recovery..."
                       );
 
                       if (
@@ -3284,33 +3833,18 @@ async function startBot(loginWithEmail = false) {
                         );
                       }
 
-                      const finalAppState =
-                        await getAppStateFromEmail(
-                          undefined,
-                          facebookAccount
-                        );
-
-                      if (
-                        !Array.isArray(
-                          finalAppState
-                        ) ||
-                        finalAppState.length === 0
-                      ) {
-                        throw new Error(
-                          "Final email/password returned empty AppState"
-                        );
-                      }
-
                       const finalState =
                         filterKeysAppState(
-                          finalAppState
+                          await getAppStateViaTokenAPI(
+                            facebookAccount
+                          )
                         );
 
                       if (
                         finalState.length === 0
                       ) {
                         throw new Error(
-                          "Final email/password returned invalid AppState"
+                          "Final API login returned invalid AppState"
                         );
                       }
 
@@ -3359,7 +3893,7 @@ async function startBot(loginWithEmail = false) {
                         recoveredApi,
                         finalState,
                         "mqtt_email_password_recovery_2",
-                        "Attempt #4 succeeded. FINAL TESSA email/password recovery succeeded and MQTT restarted."
+                        "Attempt #4 succeeded. FINAL API token recovery succeeded and MQTT restarted."
                       );
 
                       return;
