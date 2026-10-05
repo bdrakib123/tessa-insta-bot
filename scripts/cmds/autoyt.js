@@ -11,46 +11,23 @@ const CONFIG_URL =
 let apiCache = null;
 let apiCacheTime = 0;
 
-/* =========================================================
- * ACTIVE DOWNLOADS
- * ========================================================= */
-
-const activeDownloads = new Set();
-
-/* =========================================================
- * API CONFIG
- * ========================================================= */
-
 async function getApiUrls() {
   const now = Date.now();
 
-  if (
-    apiCache &&
-    now - apiCacheTime < 5 * 60 * 1000
-  ) {
+  if (apiCache && now - apiCacheTime < 5 * 60 * 1000) {
     return apiCache;
   }
 
-  const res = await axios.get(
-    CONFIG_URL,
-    {
-      timeout: 15000
-    }
-  );
+  const res = await axios.get(CONFIG_URL, {
+    timeout: 15000
+  });
 
-  if (
-    !res.data ||
-    typeof res.data !== "object"
-  ) {
-    throw new Error(
-      "Invalid API configuration."
-    );
+  if (!res.data || typeof res.data !== "object") {
+    throw new Error("Invalid API configuration.");
   }
 
   if (!res.data.yt) {
-    throw new Error(
-      "YT API not found in apiUrl.json."
-    );
+    throw new Error("yt API is missing from apiUrl.json.");
   }
 
   apiCache = res.data;
@@ -59,469 +36,292 @@ async function getApiUrls() {
   return apiCache;
 }
 
-/* =========================================================
- * YOUTUBE URL DETECTOR
- * ========================================================= */
-
 function extractYouTubeUrl(text) {
-  if (!text) {
-    return null;
-  }
+  if (!text) return null;
 
   const regex =
-    /https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)[^\s<>"']+/i;
+    /https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=[\w-]+|shorts\/[\w-]+|live\/[\w-]+)|youtu\.be\/[\w-]+)/i;
 
-  const match =
-    text.match(regex);
+  const match = text.match(regex);
 
-  if (!match) {
-    return null;
-  }
-
-  return match[0]
-    .replace(
-      /[)\]}>.,!?]+$/,
-      ""
-    )
-    .trim();
+  return match ? match[0] : null;
 }
-
-/* =========================================================
- * NORMALIZE URL
- * ========================================================= */
 
 function normalizeYouTubeUrl(url) {
   try {
-    const parsed =
-      new URL(url);
+    const parsed = new URL(url);
 
-    parsed.hash = "";
+    if (parsed.hostname.includes("youtu.be")) {
+      const id = parsed.pathname.slice(1).split("/")[0];
 
-    return parsed.toString();
+      if (id) {
+        return `https://www.youtube.com/watch?v=${id}`;
+      }
+    }
+
+    if (parsed.hostname.includes("youtube.com")) {
+      const id = parsed.searchParams.get("v");
+
+      if (id) {
+        return `https://www.youtube.com/watch?v=${id}`;
+      }
+
+      const shorts = parsed.pathname.match(/^\/shorts\/([^/]+)/);
+
+      if (shorts) {
+        return `https://www.youtube.com/watch?v=${shorts[1]}`;
+      }
+
+      const live = parsed.pathname.match(/^\/live\/([^/]+)/);
+
+      if (live) {
+        return `https://www.youtube.com/watch?v=${live[1]}`;
+      }
+    }
+
+    return url;
   } catch {
     return url;
   }
 }
 
-/* =========================================================
- * ERROR MESSAGE
- * ========================================================= */
-
-async function getErrorMessage(error) {
-  try {
-    if (error?.response?.data) {
-      const data =
-        error.response.data;
-
-      if (typeof data === "string") {
-        return data.slice(0, 500);
-      }
-
-      if (
-        data &&
-        typeof data === "object" &&
-        typeof data.on === "function"
-      ) {
-        const chunks = [];
-
-        for await (
-          const chunk of data
-        ) {
-          chunks.push(chunk);
-        }
-
-        const text =
-          Buffer
-            .concat(chunks)
-            .toString("utf8");
-
-        if (text) {
-          try {
-            const json =
-              JSON.parse(text);
-
-            return (
-              json.detail ||
-              json.error ||
-              json.message ||
-              text.slice(0, 500)
-            );
-          } catch {
-            return text.slice(0, 500);
-          }
-        }
-      }
-
-      if (
-        typeof data === "object"
-      ) {
-        return (
-          data.detail ||
-          data.error ||
-          data.message ||
-          JSON.stringify(data).slice(0, 500)
-        );
-      }
-    }
-
-    return (
-      error?.message ||
-      "Unknown error"
-    );
-
-  } catch {
-    return (
-      error?.message ||
-      "Unknown error"
-    );
-  }
+function safeFileName(name) {
+  return String(name || "youtube-video")
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100) || "youtube-video";
 }
 
-/* =========================================================
- * DOWNLOAD VIDEO
- * ========================================================= */
+async function getErrorMessage(error) {
+  if (error?.response?.data) {
+    if (typeof error.response.data === "string") {
+      return error.response.data.slice(0, 500);
+    }
 
-async function downloadVideo(
-  url,
-  quality,
-  filePath
-) {
-  const api =
-    await getApiUrls();
+    if (error.response.data.detail) {
+      return String(error.response.data.detail).slice(0, 500);
+    }
 
-  const downloadUrl =
-    `${api.yt}/download`;
+    if (error.response.data.error) {
+      return String(error.response.data.error).slice(0, 500);
+    }
 
-  console.log(
-    `[AUTOYT] Trying ${quality}p`
-  );
-
-  if (fs.existsSync(filePath)) {
     try {
-      fs.unlinkSync(filePath);
+      return JSON.stringify(error.response.data).slice(0, 500);
     } catch {}
   }
 
-  const response =
-    await axios.post(
-      downloadUrl,
-      {
-        url,
-        quality: String(quality),
-        audio_only: false
-      },
-      {
-        responseType: "stream",
-
-        timeout:
-          10 * 60 * 1000,
-
-        maxContentLength:
-          Infinity,
-
-        maxBodyLength:
-          Infinity,
-
-        headers: {
-          "Content-Type":
-            "application/json",
-          Accept:
-            "video/mp4,application/json"
-        },
-
-        validateStatus:
-          status =>
-            status >= 200 &&
-            status < 300
-      }
-    );
-
-  const contentType =
-    String(
-      response.headers[
-        "content-type"
-      ] || ""
-    ).toLowerCase();
-
-  if (
-    !contentType.includes(
-      "video/mp4"
-    ) &&
-    !contentType.includes(
-      "application/octet-stream"
-    )
-  ) {
-    throw new Error(
-      `API returned invalid content-type: ${
-        contentType || "unknown"
-      }`
-    );
-  }
-
-  await pipeline(
-    response.data,
-    fs.createWriteStream(
-      filePath
-    )
-  );
-
-  if (
-    !fs.existsSync(filePath)
-  ) {
-    throw new Error(
-      "Video file was not created."
-    );
-  }
-
-  const stat =
-    fs.statSync(filePath);
-
-  if (!stat.size) {
-    throw new Error(
-      "Downloaded video is empty."
-    );
-  }
-
-  console.log(
-    `[AUTOYT] ${quality}p success: ${
-      (stat.size / 1024 / 1024).toFixed(2)
-    } MB`
-  );
-
-  return stat;
+  return error?.message || "Unknown error";
 }
 
-/* =========================================================
- * MODULE
- * ========================================================= */
+const activeDownloads = new Set();
 
 module.exports = {
   config: {
     name: "autoyt",
     version: "2.0",
     author: "Rakib",
-    countDown: 0,
     role: 0,
-    shortDescription:
-      "Auto download YouTube videos",
-    longDescription:
-      "Automatically downloads YouTube videos when a YouTube link is sent.",
+    countDown: 5,
+    shortDescription: "Auto download YouTube videos",
+    longDescription: "Automatically downloads YouTube videos when a link is sent.",
     category: "media"
   },
 
-  /* =======================================================
-   * COMMAND
-   * ======================================================= */
+  onStart: async function () {},
 
-  onStart: async function () {
-    // No command needed.
-  },
-
-  /* =======================================================
-   * AUTO CHAT
-   * ======================================================= */
-
-  onChat: async function ({
-    event,
-    message
-  }) {
-    let tempFile = null;
+  onChat: async function ({ event, message }) {
+    let tempDir = null;
+    let loading = null;
 
     try {
-      const body =
-        event.body || "";
+      const text = String(event.body || "");
+      const foundUrl = extractYouTubeUrl(text);
 
-      const youtubeUrl =
-        extractYouTubeUrl(body);
+      if (!foundUrl) return;
 
-      if (!youtubeUrl) {
+      const videoUrl = normalizeYouTubeUrl(foundUrl);
+
+      // Prevent duplicate download for the same URL
+      const downloadKey = `${event.threadID}:${videoUrl}`;
+
+      if (activeDownloads.has(downloadKey)) {
         return;
       }
 
-      const normalizedUrl =
-        normalizeYouTubeUrl(
-          youtubeUrl
-        );
-
-      /* =====================================================
-       * DUPLICATE PROTECTION
-       * ===================================================== */
-
-      if (
-        activeDownloads.has(
-          normalizedUrl
-        )
-      ) {
-        console.log(
-          "[AUTOYT] Already downloading:",
-          normalizedUrl
-        );
-
-        return;
-      }
-
-      activeDownloads.add(
-        normalizedUrl
-      );
-
-      /* =====================================================
-       * TEMP FILE
-       * ===================================================== */
-
-      tempFile =
-        path.join(
-          os.tmpdir(),
-          `autoyt_${crypto
-            .randomBytes(8)
-            .toString("hex")}.mp4`
-        );
-
-      let selectedQuality = 360;
-      let stat;
+      activeDownloads.add(downloadKey);
 
       try {
-        /* ===================================================
-         * 360P
-         * =================================================== */
+        loading = await message.reply(
+          "⏳ | YouTube ভিডিও ডাউনলোড হচ্ছে..."
+        );
 
-        try {
-          stat =
-            await downloadVideo(
-              normalizedUrl,
-              "360",
-              tempFile
-            );
+        const api = await getApiUrls();
 
-          selectedQuality = 360;
-
-        } catch (error360) {
-          console.error(
-            "[AUTOYT] 360p failed:",
-            await getErrorMessage(
-              error360
-            )
-          );
-
-          /* ================================================
-           * 720P FALLBACK
-           * ================================================ */
-
-          if (
-            fs.existsSync(
-              tempFile
-            )
-          ) {
-            try {
-              fs.unlinkSync(
-                tempFile
-              );
-            } catch {}
-          }
-
-          stat =
-            await downloadVideo(
-              normalizedUrl,
-              "720",
-              tempFile
-            );
-
-          selectedQuality = 720;
+        if (!api.yt) {
+          throw new Error("YouTube download API পাওয়া যায়নি।");
         }
 
-        /* ===================================================
-         * FINAL CHECK
-         * =================================================== */
+        const downloadUrl = `${api.yt}/download`;
+
+        tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), "rakib-autoyt-")
+        );
+
+        const randomId = crypto.randomBytes(4).toString("hex");
+
+        const tempFile = path.join(
+          tempDir,
+          `youtube-${randomId}.mp4`
+        );
+
+        console.log(`[AUTOYT] Downloading: ${videoUrl}`);
+
+        let response;
+
+        // First try 360p
+        try {
+          response = await axios.post(
+            downloadUrl,
+            {
+              url: videoUrl,
+              quality: "360",
+              audio_only: false
+            },
+            {
+              responseType: "stream",
+              timeout: 10 * 60 * 1000,
+              maxContentLength: Infinity,
+              maxBodyLength: Infinity,
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "video/mp4,application/octet-stream,application/json"
+              },
+              validateStatus: status =>
+                status >= 200 && status < 300
+            }
+          );
+        } catch (err360) {
+          console.log("[AUTOYT] 360p failed, trying 720p...");
+
+          response = await axios.post(
+            downloadUrl,
+            {
+              url: videoUrl,
+              quality: "720",
+              audio_only: false
+            },
+            {
+              responseType: "stream",
+              timeout: 10 * 60 * 1000,
+              maxContentLength: Infinity,
+              maxBodyLength: Infinity,
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "video/mp4,application/octet-stream,application/json"
+              },
+              validateStatus: status =>
+                status >= 200 && status < 300
+            }
+          );
+        }
+
+        const contentType = String(
+          response.headers["content-type"] || ""
+        ).toLowerCase();
+
+        console.log(`[AUTOYT] Content-Type: ${contentType}`);
 
         if (
-          !stat ||
-          !fs.existsSync(tempFile)
+          !contentType.includes("video") &&
+          !contentType.includes("octet-stream")
         ) {
           throw new Error(
-            "Downloaded video is unavailable."
+            `API returned invalid video content-type: ${
+              contentType || "unknown"
+            }`
           );
         }
 
-        const finalStat =
-          fs.statSync(
-            tempFile
-          );
+        await pipeline(
+          response.data,
+          fs.createWriteStream(tempFile)
+        );
 
-        if (!finalStat.size) {
-          throw new Error(
-            "Downloaded video is empty."
-          );
+        if (!fs.existsSync(tempFile)) {
+          throw new Error("Video file was not created.");
         }
 
-        /* ===================================================
-         * SEND
-         * =================================================== */
+        const stat = fs.statSync(tempFile);
+
+        if (!stat.size) {
+          throw new Error("Downloaded video is empty.");
+        }
+
+        console.log(
+          `[AUTOYT] READY: ${(stat.size / 1024 / 1024).toFixed(2)} MB`
+        );
+
+        if (loading) {
+          try {
+            await message.unsend(
+              loading.messageID,
+              event.threadID
+            );
+          } catch {}
+        }
 
         await message.reply({
           body:
             `🎬 YouTube Video\n` +
-            `🎞 Quality: ${selectedQuality}p\n` +
-            `📦 Size: ${(finalStat.size / 1024 / 1024).toFixed(2)} MB`,
-
-          attachment:
-            fs.createReadStream(
-              tempFile
-            )
+            `📦 ${(stat.size / 1024 / 1024).toFixed(2)} MB`,
+          attachment: fs.createReadStream(tempFile)
         });
 
-      } catch (error) {
-        console.error(
-          "[AUTOYT DOWNLOAD ERROR]",
-          await getErrorMessage(
-            error
-          )
-        );
-
-      } finally {
-        /* ===================================================
-         * CLEANUP
-         * =================================================== */
-
+        // Give Messenger time to finish reading the stream
         setTimeout(() => {
           try {
-            if (
-              tempFile &&
-              fs.existsSync(
-                tempFile
-              )
-            ) {
-              fs.unlinkSync(
-                tempFile
-              );
+            if (tempDir) {
+              fs.rmSync(tempDir, {
+                recursive: true,
+                force: true
+              });
             }
-          } catch (error) {
-            console.error(
-              "[AUTOYT CLEANUP ERROR]",
-              error.message
-            );
-          }
+          } catch {}
         }, 30000);
+
+        tempDir = null;
+
+      } finally {
+        activeDownloads.delete(downloadKey);
       }
 
     } catch (error) {
-      console.error(
-        "[AUTOYT ERROR]",
-        error.message
-      );
+      console.error("[AUTOYT ERROR]", error);
 
-    } finally {
-      const body =
-        event?.body || "";
-
-      const youtubeUrl =
-        extractYouTubeUrl(body);
-
-      if (youtubeUrl) {
-        activeDownloads.delete(
-          normalizeYouTubeUrl(
-            youtubeUrl
-          )
-        );
+      if (loading) {
+        try {
+          await message.unsend(
+            loading.messageID,
+            event.threadID
+          );
+        } catch {}
       }
+
+      if (tempDir) {
+        try {
+          fs.rmSync(tempDir, {
+            recursive: true,
+            force: true
+          });
+        } catch {}
+      }
+
+      return message.reply(
+        "❌ | YouTube ভিডিও ডাউনলোড করা যায়নি.\n\n" +
+        (await getErrorMessage(error))
+      );
     }
   }
 };
