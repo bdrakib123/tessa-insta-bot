@@ -17,19 +17,22 @@ async function getApiUrl(key) {
   return String(data[key]).replace(/\/+$/, "");
 }
 
+function detectLanguage(text) {
+  return /[\u0980-\u09FF]/.test(text) ? "bn" : "en";
+}
+
 module.exports = {
   config: {
     name: "tts",
     aliases: ["speak", "voice"],
-    version: "2.0",
+    version: "2.1",
     author: "Rakib",
     countDown: 5,
     role: 3,
     shortDescription: "Text to speech",
     longDescription:
-      "Convert text into natural funny voice. 1 = Female, 2 = Male.",
+      "Convert text into natural funny voice. Language is detected automatically. 1 = Female, 2 = Male.",
     category: "utility",
-
     guide: {
       en:
         "{pn} <text>\n" +
@@ -47,26 +50,15 @@ module.exports = {
 
     let filePath = null;
     let text = "";
-    let lang = "en";
+    let lang = null;
     let gender = "1";
 
     try {
-      /*
-       * --------------------------------
-       * 1. Get input
-       * --------------------------------
-       */
-
       let input = args.join(" ").trim();
 
       /*
-       * Reply support
-       *
-       * Example:
-       * Reply to "Hello Rakib"
-       * tts
+       * If replying without text, use replied message
        */
-
       if (!input && event.messageReply) {
         input = String(
           event.messageReply.body ||
@@ -76,17 +68,9 @@ module.exports = {
       }
 
       /*
-       * --------------------------------
-       * 2. Parse options
-       *
-       * Supported:
-       * - bn
-       * - en
-       * - 1 = Female
-       * - 2 = Male
-       * --------------------------------
+       * Split options:
+       * text - bn - 2
        */
-
       const parts = input
         .split(/\s+-\s+/)
         .map(x => x.trim())
@@ -94,36 +78,30 @@ module.exports = {
 
       text = parts[0] || "";
 
+      /*
+       * Parse options
+       */
       for (let i = 1; i < parts.length; i++) {
         const option = parts[i].toLowerCase();
 
-        // Language
         if (
           option === "bn" ||
           option === "bangla" ||
           option === "bengali"
         ) {
           lang = "bn";
-        }
-
-        else if (
+        } else if (
           option === "en" ||
           option === "english"
         ) {
           lang = "en";
-        }
-
-        // Female
-        else if (
+        } else if (
           option === "1" ||
           option === "female" ||
           option === "f"
         ) {
           gender = "1";
-        }
-
-        // Male
-        else if (
+        } else if (
           option === "2" ||
           option === "male" ||
           option === "m"
@@ -133,85 +111,56 @@ module.exports = {
       }
 
       /*
-       * --------------------------------
-       * 3. Reply syntax
+       * Reply mode
        *
-       * Reply + tts
-       * → Default English + Female
+       * .tts
+       * -> speaks replied message
        *
-       * Reply + tts bn
-       * → Bangla + Female
-       *
-       * Reply + tts bn - 2
-       * → Bangla + Male
-       * --------------------------------
+       * .tts - bn
+       * .tts - 2
+       * .tts - bn - 2
+       * -> speaks replied message with options
        */
+      if (event.messageReply) {
+        const replyText = String(
+          event.messageReply.body ||
+          event.messageReply.text ||
+          ""
+        ).trim();
 
-      if (event.messageReply && args.length > 0) {
-        const replyOptions = args.join(" ").trim();
+        if (replyText) {
+          /*
+           * If the command contains only options,
+           * use replied message as text.
+           */
+          let onlyOptions = true;
 
-        const replyParts = replyOptions
-          .split(/\s+-\s+/)
-          .map(x => x.trim())
-          .filter(Boolean);
+          for (const part of parts) {
+            const option = part.toLowerCase();
 
-        let onlyOptions = true;
-
-        for (const optionRaw of replyParts) {
-          const option = optionRaw.toLowerCase();
-
-          if (
-            option === "bn" ||
-            option === "bangla" ||
-            option === "bengali"
-          ) {
-            lang = "bn";
+            if (
+              option !== "bn" &&
+              option !== "bangla" &&
+              option !== "bengali" &&
+              option !== "en" &&
+              option !== "english" &&
+              option !== "1" &&
+              option !== "female" &&
+              option !== "f" &&
+              option !== "2" &&
+              option !== "male" &&
+              option !== "m"
+            ) {
+              onlyOptions = false;
+              break;
+            }
           }
 
-          else if (
-            option === "en" ||
-            option === "english"
-          ) {
-            lang = "en";
+          if (onlyOptions) {
+            text = replyText;
           }
-
-          else if (
-            option === "1" ||
-            option === "female" ||
-            option === "f"
-          ) {
-            gender = "1";
-          }
-
-          else if (
-            option === "2" ||
-            option === "male" ||
-            option === "m"
-          ) {
-            gender = "2";
-          }
-
-          else {
-            onlyOptions = false;
-          }
-        }
-
-        // Reply করলে args যদি শুধু options হয়,
-        // তাহলে reply-এর text ব্যবহার হবে
-        if (onlyOptions) {
-          text = String(
-            event.messageReply.body ||
-            event.messageReply.text ||
-            ""
-          ).trim();
         }
       }
-
-      /*
-       * --------------------------------
-       * 4. Validation
-       * --------------------------------
-       */
 
       if (!text) {
         return message.reply(
@@ -220,7 +169,10 @@ module.exports = {
           "tts Hello Rakib\n" +
           "tts Hello Rakib - en\n" +
           "tts Hello Rakib - en - 2\n" +
-          "tts হ্যালো রাকিব - bn - 2"
+          "tts হ্যালো রাকিব\n" +
+          "tts হ্যালো রাকিব - bn - 2\n\n" +
+          "Reply mode:\n" +
+          "Reply to a message and type: tts"
         );
       }
 
@@ -232,11 +184,31 @@ module.exports = {
       }
 
       /*
-       * --------------------------------
-       * 5. Cache directory
-       * --------------------------------
+       * Auto language detection
+       *
+       * Explicit -bn / -en always wins.
        */
+      if (!lang) {
+        lang = detectLanguage(text);
+      }
 
+      /*
+       * Validate language
+       */
+      if (lang !== "bn" && lang !== "en") {
+        lang = detectLanguage(text);
+      }
+
+      /*
+       * Validate gender
+       */
+      if (gender !== "1" && gender !== "2") {
+        gender = "1";
+      }
+
+      /*
+       * Create cache directory
+       */
       if (!fs.existsSync(cacheDir)) {
         fs.mkdirSync(cacheDir, {
           recursive: true
@@ -244,25 +216,17 @@ module.exports = {
       }
 
       /*
-       * --------------------------------
-       * 6. Get API URL
-       *
-       * apiUrl.json
-       *      ↓
-       * "tts"
-       *      ↓
-       * TTS API
-       * --------------------------------
+       * Get TTS API from central config
        */
-
       const BASE_URL = await getApiUrl("tts");
 
-      /*
-       * --------------------------------
-       * 7. Request TTS
-       * --------------------------------
-       */
+      console.log(
+        `[TTS] lang=${lang} gender=${gender} text="${text}"`
+      );
 
+      /*
+       * Request audio
+       */
       const response = await axios.get(
         `${BASE_URL}/api/tts`,
         {
@@ -271,11 +235,8 @@ module.exports = {
             lang,
             gender
           },
-
           responseType: "arraybuffer",
-
           timeout: 120000,
-
           maxContentLength: Infinity,
           maxBodyLength: Infinity
         }
@@ -291,11 +252,8 @@ module.exports = {
       }
 
       /*
-       * --------------------------------
-       * 8. Save MP3
-       * --------------------------------
+       * Save MP3
        */
-
       filePath = path.join(
         cacheDir,
         `tts_${Date.now()}_${event.senderID}.mp3`
@@ -307,21 +265,15 @@ module.exports = {
       );
 
       /*
-       * --------------------------------
-       * 9. Send audio
-       * --------------------------------
+       * Send audio
        */
-
       await message.reply({
         attachment: fs.createReadStream(filePath)
       });
 
       /*
-       * --------------------------------
-       * 10. Delete cache
-       * --------------------------------
+       * Delete cache after 10 seconds
        */
-
       setTimeout(() => {
         try {
           if (
