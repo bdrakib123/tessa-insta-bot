@@ -1,12 +1,12 @@
 module.exports = {
   config: {
     name: "dbclean",
-    version: "2.0",
+    version: "3.0",
     author: "Rakib",
     countDown: 10,
     role: 4,
     description: {
-      en: "Clean users who are no longer in the current group"
+      en: "Sync group members without deleting message-count history"
     },
     category: "system",
     guide: {
@@ -31,59 +31,110 @@ module.exports = {
         );
       }
 
-      await message.reply("🔄 | Cleaning database...");
+      await message.reply(
+        "🔄 | Syncing member status...\n\n" +
+        "⚠️ Message-count history will NOT be deleted."
+      );
 
       // Get real members from Facebook
       const threadInfo = await api.getThreadInfo(threadID);
-      const participantIDs = threadInfo.participantIDs.map(String);
 
-      const oldMembers = threadData.members;
+      const participantIDs = (threadInfo.participantIDs || [])
+        .map(String);
 
-      // Keep only users currently in group
-      const activeMembers = oldMembers.filter(user =>
-        participantIDs.includes(String(user.userID))
-      );
+      const members = threadData.members;
 
-      const removedMembers = oldMembers.filter(user =>
-        !participantIDs.includes(String(user.userID))
-      );
+      let activeCount = 0;
+      let leftCount = 0;
 
-      // Save cleaned data
-      await threadsData.set(
-        threadID,
-        activeMembers,
-        "members"
-      );
+      /*
+       * IMPORTANT:
+       * Do NOT remove old members.
+       *
+       * We only update their inGroup status.
+       *
+       * This keeps old message counts available for:
+       * - .count
+       * - .count all
+       * - Group Total Message
+       * - historical ranking
+       */
 
-      let preview = "";
+      for (const member of members) {
+        if (!member || !member.userID) {
+          continue;
+        }
 
-      if (removedMembers.length > 0) {
-        const show = removedMembers.slice(0, 20);
+        const uid = String(member.userID);
 
-        preview =
-          "\n\n🗑 Removed Users:\n" +
-          show.map((u, i) =>
-            `${i + 1}. ${u.name || "Unknown"}`
-          ).join("\n");
-
-        if (removedMembers.length > 20) {
-          preview += `\n...and ${removedMembers.length - 20} more`;
+        if (participantIDs.includes(uid)) {
+          member.inGroup = true;
+          activeCount++;
+        } else {
+          member.inGroup = false;
+          leftCount++;
         }
       }
 
+      // Save WITHOUT deleting historical members
+      await threadsData.set(
+        threadID,
+        members,
+        "members"
+      );
+
+      /*
+       * Calculate statistics
+       */
+
+      const totalDatabaseMembers = members.length;
+
+      const totalMessages = members.reduce(
+        (sum, member) =>
+          sum + (Number(member.count) || 0),
+        0
+      );
+
+      const activeMessages = members
+        .filter(member => member.inGroup === true)
+        .reduce(
+          (sum, member) =>
+            sum + (Number(member.count) || 0),
+          0
+        );
+
+      const leftMessages = members
+        .filter(member => member.inGroup === false)
+        .reduce(
+          (sum, member) =>
+            sum + (Number(member.count) || 0),
+          0
+        );
+
       return message.reply(
-        `🧹 DATABASE CLEAN COMPLETE\n\n` +
-        `👥 Database Members: ${oldMembers.length}\n` +
+        `🧹 DATABASE SYNC COMPLETE\n\n` +
+
         `👥 Current Group Members: ${participantIDs.length}\n` +
-        `✅ Kept: ${activeMembers.length}\n` +
-        `🗑 Removed: ${removedMembers.length}` +
-        preview
+        `💾 History Members: ${totalDatabaseMembers}\n\n` +
+
+        `🟢 Active Records: ${activeCount}\n` +
+        `🚪 Left Records: ${leftCount}\n\n` +
+
+        `💬 Group Total Messages: ${totalMessages}\n` +
+        `🟢 Active Member Messages: ${activeMessages}\n` +
+        `🚪 Left Member Messages: ${leftMessages}\n\n` +
+
+        `✅ Message-count history preserved.`
       );
 
     } catch (err) {
-      console.error(err);
+      console.error(
+        "[DBCLEAN ERROR]",
+        err
+      );
+
       return message.reply(
-        "❌ | Database clean failed\n\n" +
+        "❌ | Database sync failed\n\n" +
         err.message
       );
     }
