@@ -8,6 +8,12 @@ const API_CONFIG_URL =
 
 let API_BASE_URL = null;
 
+/*
+ * =====================================================
+ * API URL
+ * =====================================================
+ */
+
 async function getPhoneApiUrl() {
   if (API_BASE_URL) return API_BASE_URL;
 
@@ -18,7 +24,7 @@ async function getPhoneApiUrl() {
   const phoneApi = response.data?.phone;
 
   if (!phoneApi) {
-    throw new Error('Phone API URL not found in apiUrl.json');
+    throw new Error("Phone API URL not found in apiUrl.json");
   }
 
   API_BASE_URL = phoneApi.replace(/\/+$/, "");
@@ -26,19 +32,227 @@ async function getPhoneApiUrl() {
   return API_BASE_URL;
 }
 
+/*
+ * =====================================================
+ * HELPERS
+ * =====================================================
+ */
+
+function formatPrice(price) {
+  if (
+    price === null ||
+    price === undefined ||
+    price === "" ||
+    Number(price) === 0
+  ) {
+    return null;
+  }
+
+  const num = Number(price);
+
+  if (Number.isNaN(num)) {
+    return String(price);
+  }
+
+  return `৳${num.toLocaleString("en-US")}`;
+}
+
+function addLine(obj, key, label, lines) {
+  if (
+    obj?.[key] !== null &&
+    obj?.[key] !== undefined &&
+    obj?.[key] !== ""
+  ) {
+    lines.push(`• ${label}: ${obj[key]}`);
+  }
+}
+
+/*
+ * Normalize model name for exact matching
+ *
+ * Example:
+ * Xiaomi Redmi 10C -> redmi 10c
+ * Redmi 10C        -> redmi 10c
+ * iPhone 18 Pro Max -> iphone 18 pro max
+ */
+
+function normalizeModelName(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[™®©]/g, "")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^\w\s.+-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/*
+ * Remove manufacturer prefix only for matching.
+ *
+ * Xiaomi Redmi 10C -> Redmi 10C
+ * Samsung Galaxy S26 Ultra -> Galaxy S26 Ultra
+ * Apple iPhone 18 Pro Max -> iPhone 18 Pro Max
+ */
+
+function removeBrandPrefix(name) {
+  return normalizeModelName(name)
+    .replace(/^xiaomi\s+/i, "")
+    .replace(/^samsung\s+/i, "")
+    .replace(/^apple\s+/i, "")
+    .replace(/^huawei\s+/i, "")
+    .replace(/^honor\s+/i, "")
+    .replace(/^oneplus\s+/i, "")
+    .replace(/^oppo\s+/i, "")
+    .replace(/^vivo\s+/i, "")
+    .replace(/^realme\s+/i, "")
+    .replace(/^motorola\s+/i, "")
+    .replace(/^nokia\s+/i, "")
+    .replace(/^google\s+/i, "")
+    .replace(/^tecno\s+/i, "")
+    .replace(/^infinix\s+/i, "")
+    .replace(/^itel\s+/i, "")
+    .trim();
+}
+
+/*
+ * Check whether API returned the exact requested model.
+ *
+ * redmi 10c
+ * Xiaomi Redmi 10C
+ *
+ * => true
+ *
+ * iphone 18 pro max
+ * iPhone 16 Pro Max
+ *
+ * => false
+ */
+
+function isExactModel(query, apiName) {
+  const q = removeBrandPrefix(query);
+  const name = removeBrandPrefix(apiName);
+
+  return q === name;
+}
+
+/*
+ * Get search result display name
+ */
+
+function getResultName(phone) {
+  return (
+    phone?.name ||
+    phone?.model ||
+    phone?.title ||
+    phone?.phone ||
+    phone?.device ||
+    phone?.slug ||
+    "Unknown Phone"
+  );
+}
+
+/*
+ * Get price from API search result.
+ *
+ * Supports:
+ * price
+ * price_bd
+ * official
+ * price_bd.official
+ * variants
+ */
+
+function getSearchPrice(phone) {
+  /*
+   * Direct price
+   */
+  if (
+    phone?.price !== undefined &&
+    phone?.price !== null &&
+    phone?.price !== ""
+  ) {
+    return phone.price;
+  }
+
+  /*
+   * price_bd object
+   */
+  if (phone?.price_bd) {
+    if (typeof phone.price_bd === "object") {
+      if (phone.price_bd.official) {
+        return phone.price_bd.official;
+      }
+
+      if (phone.price_bd.unofficial) {
+        return phone.price_bd.unofficial;
+      }
+
+      if (Array.isArray(phone.price_bd.variants)) {
+        const variant = phone.price_bd.variants.find(
+          item => item?.price
+        );
+
+        if (variant?.price) {
+          return variant.price;
+        }
+      }
+    }
+
+    if (typeof phone.price_bd !== "object") {
+      return phone.price_bd;
+    }
+  }
+
+  /*
+   * official
+   */
+  if (phone?.official) {
+    return phone.official;
+  }
+
+  /*
+   * variants
+   */
+  if (Array.isArray(phone?.variants)) {
+    const variant = phone.variants.find(
+      item => item?.price
+    );
+
+    if (variant?.price) {
+      return variant.price;
+    }
+  }
+
+  return null;
+}
+
+/*
+ * =====================================================
+ * COMMAND
+ * =====================================================
+ */
+
 module.exports = {
   config: {
     name: "phone",
     aliases: ["mobile", "device", "specs"],
-    version: "2.0",
+    version: "4.0",
     author: "Rakib",
     countDown: 5,
     role: 0,
-    shortDescription: "Get phone specifications and price",
+
+    shortDescription: "Phone search & specifications",
+
     longDescription:
-      "Search phone specifications, Bangladesh price, variants and images.",
+      "Search phones by brand/model and get complete specifications, Bangladesh price, variants and images.",
+
     category: "utility",
-    guide: "{pn} Redmi 10C"
+
+    guide:
+      "{pn} redmi\n" +
+      "{pn} redmi 10c\n" +
+      "{pn} samsung galaxy s26 ultra\n" +
+      "{pn} iphone 18 pro max"
   },
 
   onStart: async function ({ api, event, args }) {
@@ -46,368 +260,1026 @@ module.exports = {
 
     if (!query) {
       return api.sendMessage(
-        "📱 | Please provide a phone model.\n\n" +
-        "Example:\n" +
-        "!phone Redmi 10C\n" +
-        "!phone Samsung Galaxy S23 Ultra\n" +
-        "!phone iPhone 15 Pro Max",
+        "📱 | Please enter a phone name/model.\n\n" +
+          "Examples:\n" +
+          "• !phone redmi\n" +
+          "• !phone redmi 10c\n" +
+          "• !phone samsung\n" +
+          "• !phone samsung galaxy s26 ultra\n" +
+          "• !phone iphone 18 pro max",
         event.threadID,
         event.messageID
       );
     }
 
-    let loadingMsg;
-    let tempDir;
-
     try {
-      loadingMsg = await api.sendMessage(
-        `🔎 Searching for "${query}"...`,
+      const API_BASE = await getPhoneApiUrl();
+
+      /*
+       * =================================================
+       * STEP 1
+       * Try direct phone details first.
+       *
+       * This allows:
+       *
+       * redmi 10c
+       * iphone 18 pro max
+       * samsung galaxy s26 ultra
+       *
+       * to directly open details.
+       * =================================================
+       */
+
+      let directResult = null;
+
+      try {
+        const directResponse = await axios.get(
+          `${API_BASE}/api/phone`,
+          {
+            params: {
+              model: query
+            },
+            timeout: 45000
+          }
+        );
+
+        if (
+          directResponse.data?.success &&
+          directResponse.data?.data
+        ) {
+          const phoneName =
+            directResponse.data.data.name || "";
+
+          /*
+           * Only accept it when it is actually
+           * the requested model.
+           */
+          if (isExactModel(query, phoneName)) {
+            directResult = directResponse.data.data;
+          }
+        }
+      } catch (error) {
+        /*
+         * Direct lookup failed.
+         * That's okay.
+         *
+         * We will use search below.
+         */
+      }
+
+      /*
+       * =================================================
+       * DIRECT DETAILS
+       * =================================================
+       */
+
+      if (directResult) {
+        return await sendPhoneDetails({
+          api,
+          event,
+          API_BASE,
+          phone: directResult,
+          model: query
+        });
+      }
+
+      /*
+       * =================================================
+       * STEP 2
+       * GENERAL SEARCH
+       * =================================================
+       */
+
+      const loading = await api.sendMessage(
+        `🔎 Searching phones for "${query}"...`,
         event.threadID
       );
 
-      // Get API URL from apiUrl.json
-      const API_BASE = await getPhoneApiUrl();
+      let response;
 
-      const url =
-        `${API_BASE}/api/phone?model=${encodeURIComponent(query)}`;
+      try {
+        response = await axios.get(
+          `${API_BASE}/api/search`,
+          {
+            params: {
+              q: query
+            },
+            timeout: 60000
+          }
+        );
+      } catch (error) {
+        if (loading?.messageID) {
+          try {
+            await api.unsendMessage(
+              loading.messageID
+            );
+          } catch {}
+        }
 
-      const response = await axios.get(url, {
-        timeout: 60000
+        throw error;
+      }
+
+      if (loading?.messageID) {
+        try {
+          await api.unsendMessage(
+            loading.messageID
+          );
+        } catch {}
+      }
+
+      const data = response.data;
+
+      /*
+       * Supported API formats
+       */
+
+      let results =
+        data?.results ||
+        data?.data ||
+        data?.phones ||
+        [];
+
+      if (!Array.isArray(results)) {
+        results = [];
+      }
+
+      if (!results.length) {
+        return api.sendMessage(
+          `❌ | "${query}" এর কোনো phone পাওয়া যায়নি.\n\n` +
+            `অন্য model/brand দিয়ে try করুন।`,
+          event.threadID,
+          event.messageID
+        );
+      }
+
+      /*
+       * =================================================
+       * REMOVE DUPLICATES
+       * =================================================
+       *
+       * API normally already removes duplicates,
+       * but we also protect the bot side.
+       */
+
+      const unique = new Map();
+
+      for (const phone of results) {
+        const name = getResultName(phone);
+
+        const key = normalizeModelName(name);
+
+        if (!key) continue;
+
+        if (!unique.has(key)) {
+          unique.set(key, phone);
+        }
+      }
+
+      results = Array.from(unique.values());
+
+      /*
+       * =================================================
+       * SEARCH MESSAGE
+       * =================================================
+       */
+
+      let message = "";
+
+      message += `📱 PHONE SEARCH\n`;
+      message += `━━━━━━━━━━━━━━━━━━\n`;
+      message += `🔎 Result for: ${query}\n`;
+      message += `📊 Found: ${results.length}\n\n`;
+
+      results.forEach((phone, index) => {
+        const name = getResultName(phone);
+
+        const rawPrice = getSearchPrice(phone);
+
+        const price = formatPrice(rawPrice);
+
+        if (price) {
+          message += `${index + 1}. ${name} — ${price}\n`;
+        } else {
+          message += `${index + 1}. ${name} — Price unavailable\n`;
+        }
       });
 
-      const result = response.data;
-
-      if (!result?.success || !result?.data) {
-        return api.sendMessage(
-          `❌ Phone not found.\n\n🔎 Query: ${query}`,
-          event.threadID,
-          event.messageID
-        );
-      }
-
-      const phone = result.data;
-
-      // Remove loading message
-      if (loadingMsg?.messageID) {
-        try {
-          await api.unsendMessage(loadingMsg.messageID);
-        } catch {}
-      }
-
-      const general = phone.specs?.general || {};
-      const network = phone.specs?.network || {};
-      const display = phone.specs?.display || {};
-      const platform = phone.specs?.platform || {};
-      const camera = phone.specs?.camera || {};
-      const memory = phone.specs?.memory || {};
-      const battery = phone.specs?.battery || {};
-      const sensors = phone.specs?.sensors || {};
-      const multimedia = phone.specs?.multimedia || {};
-      const body = phone.specs?.body || {};
-      const price = phone.price_bd || {};
-
-      let message = `📱 ${phone.name || query}\n`;
-      message += `━━━━━━━━━━━━━━━━━━\n`;
-
-      // PRICE
-      message += `💰 BANGLADESH PRICE\n`;
-
-      if (price.official) {
-        message += `• Official: ৳${Number(price.official).toLocaleString()}\n`;
-      }
-
-      if (price.unofficial) {
-        message += `• Unofficial: ৳${Number(price.unofficial).toLocaleString()}\n`;
-      }
-
-      if (Array.isArray(price.variants)) {
-        for (const variant of price.variants) {
-          if (variant.ram && variant.storage && variant.price) {
-            message +=
-              `• ${variant.ram} + ${variant.storage}: ৳${Number(
-                variant.price
-              ).toLocaleString()}\n`;
-          }
-        }
-      }
-
-      // GENERAL
-      message += `\n📋 GENERAL\n`;
-
-      if (general.brand)
-        message += `• Brand: ${general.brand}\n`;
-
-      if (general.model)
-        message += `• Model: ${general.model}\n`;
-
-      if (general.release_date)
-        message += `• Release: ${general.release_date}\n`;
-
-      if (general.status)
-        message += `• Status: ${general.status}\n`;
-
-      if (general.made_by)
-        message += `• Made in: ${general.made_by}\n`;
-
-      // DISPLAY
-      message += `\n🖥️ DISPLAY\n`;
-
-      if (display.type)
-        message += `• Type: ${display.type}\n`;
-
-      if (display.size)
-        message += `• Size: ${display.size}\n`;
-
-      if (display.resolution)
-        message += `• Resolution: ${display.resolution}\n`;
-
-      if (display.pixel_density)
-        message += `• Density: ${display.pixel_density}\n`;
-
-      if (display.refresh_rate)
-        message += `• Refresh Rate: ${display.refresh_rate}\n`;
-
-      if (display.protection)
-        message += `• Protection: ${display.protection}\n`;
-
-      // PERFORMANCE
-      message += `\n⚙️ PERFORMANCE\n`;
-
-      if (platform.os)
-        message += `• OS: ${platform.os}${platform.os_version ? ` ${platform.os_version}` : ""}\n`;
-
-      if (platform.ui)
-        message += `• UI: ${platform.ui}\n`;
-
-      if (platform.chipset)
-        message += `• Chipset: ${platform.chipset}\n`;
-
-      if (platform.cpu)
-        message += `• CPU: ${platform.cpu}\n`;
-
-      if (platform.gpu)
-        message += `• GPU: ${platform.gpu}\n`;
-
-      if (platform.architecture)
-        message += `• Architecture: ${platform.architecture}\n`;
-
-      if (platform.fabrication)
-        message += `• Fabrication: ${platform.fabrication}\n`;
-
-      // MEMORY
-      message += `\n💾 MEMORY\n`;
-
-      if (memory.ram)
-        message += `• RAM: ${memory.ram}\n`;
-
-      if (memory.ram_type)
-        message += `• RAM Type: ${memory.ram_type}\n`;
-
-      if (memory.storage)
-        message += `• Storage: ${memory.storage}\n`;
-
-      if (memory.storage_type)
-        message += `• Storage Type: ${memory.storage_type}\n`;
-
-      if (memory.expandable)
-        message += `• Expandable: ${memory.expandable}\n`;
-
-      // CAMERA
-      message += `\n📸 CAMERA\n`;
-
-      if (camera.main_setup)
-        message += `• Main: ${camera.main_setup}\n`;
-
-      if (camera.main_resolution)
-        message += `• Resolution: ${camera.main_resolution}\n`;
-
-      if (camera.aperture)
-        message += `• Aperture: ${camera.aperture}\n`;
-
-      if (camera.autofocus)
-        message += `• Autofocus: ${camera.autofocus}\n`;
-
-      if (camera.flash)
-        message += `• Flash: ${camera.flash}\n`;
-
-      if (camera.video)
-        message += `• Video: ${camera.video}\n`;
-
-      if (camera.video_fps)
-        message += `• FPS: ${camera.video_fps}\n`;
-
-      if (camera.selfie)
-        message += `• Selfie: ${camera.selfie}\n`;
-
-      // BATTERY
-      message += `\n🔋 BATTERY\n`;
-
-      if (battery.capacity)
-        message += `• Capacity: ${battery.capacity}\n`;
-
-      if (battery.charging)
-        message += `• Charging: ${battery.charging}\n`;
-
-      if (battery.usb)
-        message += `• USB: ${battery.usb}\n`;
-
-      // BODY
-      if (body.dimensions || body.weight || body.colors) {
-        message += `\n📐 BODY\n`;
-
-        if (body.dimensions)
-          message += `• Dimensions: ${body.dimensions}\n`;
-
-        if (body.weight)
-          message += `• Weight: ${body.weight}\n`;
-
-        if (body.colors)
-          message += `• Colors: ${body.colors}\n`;
-      }
-
-      // NETWORK
-      message += `\n📶 NETWORK\n`;
-
-      if (network.technology)
-        message += `• Technology: ${network.technology}\n`;
-
-      if (network.sim)
-        message += `• SIM: ${network.sim}\n`;
-
-      if (network.speed)
-        message += `• Speed: ${network.speed}\n`;
-
-      if (network.wifi)
-        message += `• Wi-Fi: ${network.wifi}\n`;
-
-      if (network.bluetooth)
-        message += `• Bluetooth: ${network.bluetooth}\n`;
-
-      if (network.gps)
-        message += `• GPS: ${network.gps}\n`;
-
-      if (network.nfc)
-        message += `• NFC: ${network.nfc}\n`;
-
-      // SECURITY
-      if (
-        sensors.fingerprint ||
-        sensors.face_unlock ||
-        sensors.fingerprint_position
-      ) {
-        message += `\n🔐 SECURITY\n`;
-
-        if (sensors.fingerprint)
-          message += `• Fingerprint: ${sensors.fingerprint}\n`;
-
-        if (sensors.fingerprint_position)
-          message += `• Position: ${sensors.fingerprint_position}\n`;
-
-        if (sensors.face_unlock)
-          message += `• Face Unlock: ${sensors.face_unlock}\n`;
-      }
-
-      // MULTIMEDIA
-      if (
-        multimedia.speaker ||
-        multimedia.audio_jack ||
-        multimedia.fm
-      ) {
-        message += `\n🎵 MULTIMEDIA\n`;
-
-        if (multimedia.speaker)
-          message += `• Speaker: ${multimedia.speaker}\n`;
-
-        if (multimedia.audio_jack)
-          message += `• Audio Jack: ${multimedia.audio_jack}\n`;
-
-        if (multimedia.fm)
-          message += `• FM Radio: ${multimedia.fm}\n`;
-      }
-
       message += `\n━━━━━━━━━━━━━━━━━━\n`;
-      message += `📱 Phone Information`;
+      message += `💡 নির্দিষ্ট ফোনের details দেখতে:\n`;
+      message += `.phone Redmi 10C`;
 
-      // DOWNLOAD IMAGES
-      const attachments = [];
-
-      tempDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), "phone-")
-      );
-
-      const images = Array.isArray(phone.images)
-        ? phone.images.slice(0, 3)
-        : [];
-
-      for (let i = 0; i < images.length; i++) {
-        try {
-          const imageResponse = await axios.get(images[i], {
-            responseType: "arraybuffer",
-            timeout: 30000
-          });
-
-          const filePath = path.join(
-            tempDir,
-            `phone-${i + 1}.jpg`
-          );
-
-          fs.writeFileSync(filePath, imageResponse.data);
-
-          attachments.push(
-            fs.createReadStream(filePath)
-          );
-        } catch (err) {
-          console.log(
-            `Phone image ${i + 1} failed:`,
-            err.message
-          );
-        }
-      }
-
-      if (attachments.length) {
-        await api.sendMessage(
-          {
-            body: message,
-            attachment: attachments
-          },
-          event.threadID,
-          event.messageID
-        );
-      } else {
-        await api.sendMessage(
-          message,
-          event.threadID,
-          event.messageID
-        );
-      }
-
-      setTimeout(() => {
-        try {
-          if (tempDir) {
-            fs.rmSync(tempDir, {
-              recursive: true,
-              force: true
-            });
-          }
-        } catch {}
-      }, 10000);
-
-    } catch (error) {
-      console.error("PHONE COMMAND ERROR:", error);
-
-      if (loadingMsg?.messageID) {
-        try {
-          await api.unsendMessage(loadingMsg.messageID);
-        } catch {}
-      }
+      /*
+       * =================================================
+       * SEND SEARCH RESULT
+       * =================================================
+       */
 
       return api.sendMessage(
-        `❌ Failed to get phone information.\n\n` +
-        `📱 Model: ${query}\n` +
-        `⚠️ ${error.message}`,
+        message,
+        event.threadID,
+        event.messageID
+      );
+
+    } catch (error) {
+      console.error(
+        "PHONE COMMAND ERROR:",
+        error
+      );
+
+      return api.sendMessage(
+        `❌ | Phone API error.\n\n` +
+          `📱 Query: ${query}\n` +
+          `⚠️ ${error.message}`,
         event.threadID,
         event.messageID
       );
     }
   }
 };
+
+
+/*
+ * =====================================================
+ * PHONE DETAILS
+ * =====================================================
+ */
+
+async function sendPhoneDetails({
+  api,
+  event,
+  API_BASE,
+  phone,
+  model
+}) {
+  if (!phone) {
+    return api.sendMessage(
+      "❌ | Phone model পাওয়া যায়নি।",
+      event.threadID,
+      event.messageID
+    );
+  }
+
+  let loading;
+
+  try {
+    /*
+     * If full phone data was not supplied,
+     * fetch it using model.
+     */
+
+    if (!phone.specs) {
+      loading = await api.sendMessage(
+        `🔎 Loading "${model}"...`,
+        event.threadID
+      );
+
+      const response = await axios.get(
+        `${API_BASE}/api/phone`,
+        {
+          params: {
+            model
+          },
+          timeout: 60000
+        }
+      );
+
+      if (
+        !response.data?.success ||
+        !response.data?.data
+      ) {
+        if (loading?.messageID) {
+          try {
+            await api.unsendMessage(
+              loading.messageID
+            );
+          } catch {}
+        }
+
+        return api.sendMessage(
+          `❌ | "${model}" এর details পাওয়া যায়নি।`,
+          event.threadID,
+          event.messageID
+        );
+      }
+
+      phone = response.data.data;
+    }
+
+    /*
+     * Remove loading message
+     */
+
+    if (loading?.messageID) {
+      try {
+        await api.unsendMessage(
+          loading.messageID
+        );
+      } catch {}
+    }
+
+    /*
+     * =================================================
+     * SPECS
+     * =================================================
+     */
+
+    const general =
+      phone.specs?.general || {};
+
+    const network =
+      phone.specs?.network || {};
+
+    const display =
+      phone.specs?.display || {};
+
+    const platform =
+      phone.specs?.platform || {};
+
+    const camera =
+      phone.specs?.camera || {};
+
+    const memory =
+      phone.specs?.memory || {};
+
+    const battery =
+      phone.specs?.battery || {};
+
+    const sensors =
+      phone.specs?.sensors || {};
+
+    const multimedia =
+      phone.specs?.multimedia || {};
+
+    const body =
+      phone.specs?.body || {};
+
+    const price =
+      phone.price_bd || {};
+
+    const lines = [];
+
+    /*
+     * =================================================
+     * HEADER
+     * =================================================
+     */
+
+    lines.push(
+      `📱 ${phone.name || model}`
+    );
+
+    lines.push(
+      `━━━━━━━━━━━━━━━━━━`
+    );
+
+    /*
+     * =================================================
+     * PRICE
+     * =================================================
+     */
+
+    lines.push(
+      `💰 BANGLADESH PRICE`
+    );
+
+    if (price.official) {
+      lines.push(
+        `• Official: ${formatPrice(
+          price.official
+        )}`
+      );
+    }
+
+    if (price.unofficial) {
+      lines.push(
+        `• Unofficial: ${formatPrice(
+          price.unofficial
+        )}`
+      );
+    }
+
+    if (
+      Array.isArray(price.variants) &&
+      price.variants.length
+    ) {
+      for (const variant of price.variants) {
+        if (
+          variant.ram &&
+          variant.storage &&
+          variant.price
+        ) {
+          lines.push(
+            `• ${variant.ram} + ${variant.storage}: ${formatPrice(
+              variant.price
+            )}`
+          );
+        }
+      }
+    }
+
+    /*
+     * =================================================
+     * GENERAL
+     * =================================================
+     */
+
+    lines.push(`\n📋 GENERAL`);
+
+    addLine(
+      general,
+      "brand",
+      "Brand",
+      lines
+    );
+
+    addLine(
+      general,
+      "model",
+      "Model",
+      lines
+    );
+
+    addLine(
+      general,
+      "release_date",
+      "Release",
+      lines
+    );
+
+    addLine(
+      general,
+      "status",
+      "Status",
+      lines
+    );
+
+    addLine(
+      general,
+      "made_by",
+      "Made in",
+      lines
+    );
+
+    /*
+     * =================================================
+     * DISPLAY
+     * =================================================
+     */
+
+    lines.push(`\n🖥️ DISPLAY`);
+
+    addLine(
+      display,
+      "type",
+      "Type",
+      lines
+    );
+
+    addLine(
+      display,
+      "size",
+      "Size",
+      lines
+    );
+
+    addLine(
+      display,
+      "resolution",
+      "Resolution",
+      lines
+    );
+
+    addLine(
+      display,
+      "pixel_density",
+      "Density",
+      lines
+    );
+
+    addLine(
+      display,
+      "refresh_rate",
+      "Refresh Rate",
+      lines
+    );
+
+    addLine(
+      display,
+      "protection",
+      "Protection",
+      lines
+    );
+
+    addLine(
+      display,
+      "brightness",
+      "Brightness",
+      lines
+    );
+
+    /*
+     * =================================================
+     * PERFORMANCE
+     * =================================================
+     */
+
+    lines.push(`\n⚙️ PERFORMANCE`);
+
+    if (platform.os) {
+      lines.push(
+        `• OS: ${platform.os}${
+          platform.os_version
+            ? ` ${platform.os_version}`
+            : ""
+        }`
+      );
+    }
+
+    addLine(
+      platform,
+      "ui",
+      "UI",
+      lines
+    );
+
+    addLine(
+      platform,
+      "chipset",
+      "Chipset",
+      lines
+    );
+
+    addLine(
+      platform,
+      "cpu",
+      "CPU",
+      lines
+    );
+
+    addLine(
+      platform,
+      "gpu",
+      "GPU",
+      lines
+    );
+
+    addLine(
+      platform,
+      "architecture",
+      "Architecture",
+      lines
+    );
+
+    addLine(
+      platform,
+      "fabrication",
+      "Fabrication",
+      lines
+    );
+
+    /*
+     * =================================================
+     * MEMORY
+     * =================================================
+     */
+
+    lines.push(`\n💾 MEMORY`);
+
+    addLine(
+      memory,
+      "ram",
+      "RAM",
+      lines
+    );
+
+    addLine(
+      memory,
+      "ram_type",
+      "RAM Type",
+      lines
+    );
+
+    addLine(
+      memory,
+      "storage",
+      "Storage",
+      lines
+    );
+
+    addLine(
+      memory,
+      "storage_type",
+      "Storage Type",
+      lines
+    );
+
+    addLine(
+      memory,
+      "expandable",
+      "Expandable",
+      lines
+    );
+
+    addLine(
+      memory,
+      "otg",
+      "OTG",
+      lines
+    );
+
+    /*
+     * =================================================
+     * CAMERA
+     * =================================================
+     */
+
+    lines.push(`\n📸 CAMERA`);
+
+    addLine(
+      camera,
+      "main_setup",
+      "Main",
+      lines
+    );
+
+    addLine(
+      camera,
+      "main_resolution",
+      "Resolution",
+      lines
+    );
+
+    addLine(
+      camera,
+      "aperture",
+      "Aperture",
+      lines
+    );
+
+    addLine(
+      camera,
+      "autofocus",
+      "Autofocus",
+      lines
+    );
+
+    addLine(
+      camera,
+      "flash",
+      "Flash",
+      lines
+    );
+
+    addLine(
+      camera,
+      "video",
+      "Video",
+      lines
+    );
+
+    addLine(
+      camera,
+      "video_fps",
+      "FPS",
+      lines
+    );
+
+    addLine(
+      camera,
+      "selfie",
+      "Selfie",
+      lines
+    );
+
+    /*
+     * =================================================
+     * BATTERY
+     * =================================================
+     */
+
+    lines.push(`\n🔋 BATTERY`);
+
+    addLine(
+      battery,
+      "capacity",
+      "Capacity",
+      lines
+    );
+
+    addLine(
+      battery,
+      "charging",
+      "Charging",
+      lines
+    );
+
+    addLine(
+      battery,
+      "usb",
+      "USB",
+      lines
+    );
+
+    /*
+     * =================================================
+     * BODY
+     * =================================================
+     */
+
+    if (
+      body.dimensions ||
+      body.weight ||
+      body.colors
+    ) {
+      lines.push(`\n📐 BODY`);
+
+      addLine(
+        body,
+        "dimensions",
+        "Dimensions",
+        lines
+      );
+
+      addLine(
+        body,
+        "weight",
+        "Weight",
+        lines
+      );
+
+      addLine(
+        body,
+        "colors",
+        "Colors",
+        lines
+      );
+    }
+
+    /*
+     * =================================================
+     * NETWORK
+     * =================================================
+     */
+
+    lines.push(`\n📶 NETWORK`);
+
+    addLine(
+      network,
+      "technology",
+      "Technology",
+      lines
+    );
+
+    addLine(
+      network,
+      "sim",
+      "SIM",
+      lines
+    );
+
+    addLine(
+      network,
+      "speed",
+      "Speed",
+      lines
+    );
+
+    addLine(
+      network,
+      "wifi",
+      "Wi-Fi",
+      lines
+    );
+
+    addLine(
+      network,
+      "bluetooth",
+      "Bluetooth",
+      lines
+    );
+
+    addLine(
+      network,
+      "gps",
+      "GPS",
+      lines
+    );
+
+    addLine(
+      network,
+      "nfc",
+      "NFC",
+      lines
+    );
+
+    /*
+     * =================================================
+     * SECURITY
+     * =================================================
+     */
+
+    if (
+      sensors.fingerprint ||
+      sensors.fingerprint_position ||
+      sensors.face_unlock
+    ) {
+      lines.push(`\n🔐 SECURITY`);
+
+      addLine(
+        sensors,
+        "fingerprint",
+        "Fingerprint",
+        lines
+      );
+
+      addLine(
+        sensors,
+        "fingerprint_position",
+        "Position",
+        lines
+      );
+
+      addLine(
+        sensors,
+        "face_unlock",
+        "Face Unlock",
+        lines
+      );
+    }
+
+    /*
+     * =================================================
+     * MULTIMEDIA
+     * =================================================
+     */
+
+    if (
+      multimedia.speaker ||
+      multimedia.audio_jack ||
+      multimedia.fm
+    ) {
+      lines.push(`\n🎵 MULTIMEDIA`);
+
+      addLine(
+        multimedia,
+        "speaker",
+        "Speaker",
+        lines
+      );
+
+      addLine(
+        multimedia,
+        "audio_jack",
+        "Audio Jack",
+        lines
+      );
+
+      addLine(
+        multimedia,
+        "fm",
+        "FM Radio",
+        lines
+      );
+    }
+
+    /*
+     * =================================================
+     * FOOTER
+     * =================================================
+     */
+
+    lines.push(
+      `\n━━━━━━━━━━━━━━━━━━`
+    );
+
+    lines.push(
+      `📱 Phone Information`
+    );
+
+    const message = lines.join("\n");
+
+    /*
+     * =================================================
+     * IMAGES
+     * =================================================
+     */
+
+    const attachments = [];
+
+    const tempDir = fs.mkdtempSync(
+      path.join(
+        os.tmpdir(),
+        "phone-"
+      )
+    );
+
+    const images = Array.isArray(
+      phone.images
+    )
+      ? phone.images.slice(0, 3)
+      : [];
+
+    for (
+      let i = 0;
+      i < images.length;
+      i++
+    ) {
+      try {
+        const imageResponse =
+          await axios.get(
+            images[i],
+            {
+              responseType:
+                "arraybuffer",
+              timeout: 30000
+            }
+          );
+
+        const filePath =
+          path.join(
+            tempDir,
+            `phone-${i + 1}.jpg`
+          );
+
+        fs.writeFileSync(
+          filePath,
+          imageResponse.data
+        );
+
+        attachments.push(
+          fs.createReadStream(
+            filePath
+          )
+        );
+      } catch (error) {
+        console.log(
+          `Phone image ${i + 1} failed:`,
+          error.message
+        );
+      }
+    }
+
+    /*
+     * =================================================
+     * SEND
+     * =================================================
+     */
+
+    if (attachments.length) {
+      await api.sendMessage(
+        {
+          body: message,
+          attachment: attachments
+        },
+        event.threadID,
+        event.messageID
+      );
+    } else {
+      await api.sendMessage(
+        message,
+        event.threadID,
+        event.messageID
+      );
+    }
+
+    /*
+     * =================================================
+     * CLEANUP
+     * =================================================
+     */
+
+    setTimeout(() => {
+      try {
+        fs.rmSync(
+          tempDir,
+          {
+            recursive: true,
+            force: true
+          }
+        );
+      } catch {}
+    }, 10000);
+
+  } catch (error) {
+    console.error(
+      "PHONE DETAILS ERROR:",
+      error
+    );
+
+    if (loading?.messageID) {
+      try {
+        await api.unsendMessage(
+          loading.messageID
+        );
+      } catch {}
+    }
+
+    return api.sendMessage(
+      `❌ | Failed to get phone information.\n\n` +
+        `📱 Model: ${model || phone?.name || "Unknown"}\n` +
+        `⚠️ ${error.message}`,
+      event.threadID,
+      event.messageID
+    );
+  }
+}
