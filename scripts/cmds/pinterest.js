@@ -7,7 +7,7 @@ module.exports = {
     name: "pinterest",
     aliases: ["pin"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Search random images from Pinterest",

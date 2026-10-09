@@ -5,14 +5,14 @@ const { createCanvas, loadImage } = require("canvas");
 const moment = require("moment-timezone");
 const { getStreamFromURL } = global.utils;
 
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "upbot",
     aliases: ["sts", "upsts"],
     version: "2.0.0",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 5,
     role: 4,
     category: "system",
@@ -163,7 +163,7 @@ module.exports = {
       ctx.textAlign = "left";
       ctx.font = "bold 30px Arial";
       ctx.fillStyle = "#33ccff";
-      ctx.fillText("[RAKIB-BOT]", 199, 128);
+      ctx.fillText("[HOON-BOT]", 199, 128);
 
       // Footer
       ctx.textAlign = "center";

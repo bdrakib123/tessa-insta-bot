@@ -5,7 +5,7 @@ module.exports = {
     name: "uptime",
     aliases: ["upt"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "system",
     shortDescription: {

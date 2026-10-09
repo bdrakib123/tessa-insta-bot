@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -9,7 +9,7 @@ module.exports = {
     name: "kiss",
     aliases: ["ks"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Kiss someone",

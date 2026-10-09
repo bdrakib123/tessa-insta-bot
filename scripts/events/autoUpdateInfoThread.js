@@ -144,7 +144,7 @@ module.exports = {
   config: {
     name: "autoUpdateThreadInfo",
     version: "2.1",
-    author: "NTKhang & Rakib",
+    author: "Hoon",
     category: "events"
   },
 

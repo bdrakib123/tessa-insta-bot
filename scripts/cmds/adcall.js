@@ -1,10 +1,10 @@
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 module.exports = {
   config: {
     name: "adcall",
     version: "5.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "Send message to admin groups",
     category: "utility",

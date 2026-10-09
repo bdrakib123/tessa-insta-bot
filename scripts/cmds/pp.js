@@ -1,13 +1,13 @@
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "pp",
     aliases: ["dp", "profilepic", "avatar"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     category: "utility",
     guide: "{prefix}pp [reply / mention / UID / Facebook link]"
   },

@@ -5,7 +5,7 @@ module.exports = {
     name: "moment",
     aliases: ["mt"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     category: "love",
     guide: "{prefix}moment @mention বা কাউকে reply দিন"
   },

@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "join",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 2,
     shortDescription: "Join/add bot to a group",
@@ -150,7 +150,7 @@ module.exports = {
 
       let msg =
 `╭────『 GROUP LIST 』────╮
- 🤖 TESSA BOT
+ 🤖 HOON TESSA BOT
  📦 Active Groups: ${uniqueGroups.length}
 
 

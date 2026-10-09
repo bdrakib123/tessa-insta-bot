@@ -267,7 +267,7 @@ module.exports = {
     name: "mine",
     aliases: ["mining"],
     version: "5.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Mine for valuable resources",

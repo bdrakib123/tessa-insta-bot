@@ -16,7 +16,7 @@ module.exports = {
   config: {
     name: "ffinfo",
     version: "2.1",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Free Fire Pro Info",
@@ -40,7 +40,7 @@ module.exports = {
     }
 
     const api =
-      `https://rakib-ff-info-api.vercel.app/accinfo?uid=${uid}&region=bd`;
+      `https://hoon-ff-info-api.vercel.app/accinfo?uid=${uid}&region=bd`;
 
     try {
       const res = await axios.get(api, {

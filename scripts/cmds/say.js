@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "say",
     version: "1.7",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 4,
     category: "tts",

@@ -7,7 +7,7 @@ module.exports = {
   config: {
     name: "autoig",
     version: "1.0.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Auto download Instagram videos",
@@ -59,7 +59,7 @@ module.exports = {
         
         // Messenger-এর জন্য উপযোগী টেক্সট স্টাইল
         await message.reply({
-          body: `🚀 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 𝗔𝘂𝘁ο-𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗿\n\n✅ ভিডিও সফলভাবে ডাউনলোড হয়েছে!\n\n━━━━━━━━━━━━━━━━━━\n💙 Powered By TESSA BOT`,
+          body: `🚀 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 𝗔𝘂𝘁ο-𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗿\n\n✅ ভিডিও সফলভাবে ডাউনলোড হয়েছে!\n\n━━━━━━━━━━━━━━━━━━\n💙 Powered By HOON TESSA BOT`,
           attachment: fs.createReadStream(tempPath)
         });
 

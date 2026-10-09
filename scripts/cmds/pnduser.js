@@ -6,7 +6,7 @@ module.exports = {
         name: "pnduser",
         aliases: ["ap"],
         version: "5.0",
-        author: "Rakib",
+        author: "Hoon",
         countDown: 5,
         role: 1,
 

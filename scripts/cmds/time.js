@@ -2,7 +2,7 @@ module.exports = {
 config: {
 name: "time",
 version: "2.0",
-author: "Rakib",
+author: "Hoon",
 countDown: 2,
 role: 0,
 category: "utility",

@@ -22,7 +22,7 @@ module.exports = {
     name: "sing",
     aliases: [],
     version: "1.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Play SoundCloud music",

@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "supportgc",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "Join support group",
     longDescription: "Add user to support group",

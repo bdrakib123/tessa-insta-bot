@@ -1,12 +1,12 @@
-const { loadOwner } = require("../../rakib/customId/ownerUid");
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadOwner } = require("../../hoon/customId/ownerUid");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 module.exports = {
   config: {
     name: "jorip",
     aliases: ["survey"],
     version: "13.1",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     category: "system"

@@ -3,7 +3,7 @@ module.exports = {
     name: "info",
     aliases: ["botinfo", "about"],
     version: "1.2",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "system",
     guide: {
@@ -64,7 +64,7 @@ module.exports = {
 ➤ github.com/bdrakib6t9
 
 🌍 𝐖𝐞𝐛𝐬𝐢𝐭𝐞
-➤ https://cexyrakib.site.je/`;
+➤ https://cexyhoon.site.je/`;
 
     api.sendMessage(
 `╭━━━━━━━━━━━━━━━╮

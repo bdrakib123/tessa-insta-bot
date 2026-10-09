@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "fflike",
 		version: "1.0",
-		author: "Rakib Hasan",
+		author: "Hoon",
 		countDown: 10,
 		role: 0,
 		shortDescription: {
@@ -47,7 +47,7 @@ module.exports = {
 
 		try {
 			const apiURL =
-				"https://rakib-fflike-api.vercel.app/like" +
+				"https://hoon-fflike-api.vercel.app/like" +
 				`?uid=${encodeURIComponent(uid)}` +
 				`&server=${encodeURIComponent(region)}`;
 
@@ -89,7 +89,7 @@ module.exports = {
 				`❤️ After: ${after}\n\n` +
 				`${statusText}\n\n` +
 				"━━━━━━━━━━━━━━━━\n" +
-				"⚡ Powered by Rakib Hasan"
+				"⚡ Powered by Hoon"
 			);
 
 		} catch (error) {

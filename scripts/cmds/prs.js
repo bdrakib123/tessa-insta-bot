@@ -2,12 +2,12 @@ const fs = require("fs-extra");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
 const { getStreamFromURL } = global.utils;
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "prs",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: {

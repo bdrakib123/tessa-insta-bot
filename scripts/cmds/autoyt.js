@@ -121,7 +121,7 @@ module.exports = {
   config: {
     name: "autoyt",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 5,
     shortDescription: "Auto download YouTube videos",
@@ -166,7 +166,7 @@ module.exports = {
         const downloadUrl = `${api.yt}/download`;
 
         tempDir = fs.mkdtempSync(
-          path.join(os.tmpdir(), "rakib-autoyt-")
+          path.join(os.tmpdir(), "hoon-autoyt-")
         );
 
         const randomId = crypto.randomBytes(4).toString("hex");

@@ -4,13 +4,13 @@ const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const GIFEncoder = require("gifencoder");
 
-const getAvatarUrl = require("../../rakib/customApi/getAvatarUrl");
+const getAvatarUrl = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "eid",
     version: "10.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "fun"
   },

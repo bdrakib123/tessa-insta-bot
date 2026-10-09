@@ -3,7 +3,7 @@ module.exports = {
 		name: "mymsg",
 		aliases: ["msgcount"],
 		version: "1.2",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 0,
 		category: "group"

@@ -6,7 +6,7 @@ module.exports = {
     name: "race",
     aliases: ["horse", "horserace"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

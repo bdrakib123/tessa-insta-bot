@@ -1,7 +1,7 @@
 module.exports.config = {
   name: "spamkick",
   version: "5.0.0",
-  author: "Rakib",
+  author: "Hoon",
   usePrefix: true,
 
   description: {

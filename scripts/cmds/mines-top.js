@@ -5,7 +5,7 @@ module.exports = {
     name: "mines-top",
     aliases: ["minestop"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy",
     description: {

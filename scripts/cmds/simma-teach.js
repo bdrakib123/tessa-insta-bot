@@ -1,7 +1,7 @@
 const axios = require("axios");
 
-const TEACH_API = "https://rakib-api.vercel.app/api/simma-teach";
-const API_KEY = "rakib69";
+const TEACH_API = "https://hoon-api.vercel.app/api/simma-teach";
+const API_KEY = "hoon69";
 
 module.exports.config = {
   name: "simma-teach",
@@ -10,7 +10,7 @@ module.exports.config = {
     "bby teach"
   ],
   version: "1.0",
-  author: "Rakib",
+  author: "Hoon",
   role: 2,
   category: "chat",
   guide: {

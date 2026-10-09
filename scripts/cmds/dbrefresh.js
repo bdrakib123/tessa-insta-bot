@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "dbrefresh",
 		version: "3.4",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 10,
 		role: 4,
 

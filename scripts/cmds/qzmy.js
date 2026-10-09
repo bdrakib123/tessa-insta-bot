@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "qzmy",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "game"
   },

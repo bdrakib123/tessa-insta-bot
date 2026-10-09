@@ -1,12 +1,12 @@
 const fs = require("fs");
 const utils = require("../../utils.js");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "spy",
     version: "3.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Deep profile inspection",

@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "rct",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 3,
 		role: 0,
 		shortDescription: {

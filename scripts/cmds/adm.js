@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "adm",
     version: "1.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 1,
 

@@ -2,7 +2,7 @@ const fs = require("fs-extra");
 const path = require("path");
 const fetch = require("node-fetch");
 const { createCanvas, loadImage } = require("canvas");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 
 function wrapText(ctx, text, maxWidth) {
@@ -63,7 +63,7 @@ module.exports = {
     name: "fakechat",
     aliases: ["fchat"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 5,
     shortDescription: { en: "Multi-line Multi-bubble FakeChat" },

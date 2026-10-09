@@ -124,7 +124,7 @@ module.exports = {
     name: "song",
     aliases: ["music", "audio", "mp3"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Search and download songs",
@@ -145,7 +145,7 @@ module.exports = {
       const api = await getApiUrls();
 
       const searchUrl =
-        `${api.ytv}/api/search?q=${encodeURIComponent(query)}&apikey=rakib69`;
+        `${api.ytv}/api/search?q=${encodeURIComponent(query)}&apikey=hoon69`;
 
       const res = await axios.get(searchUrl, {
         timeout: 30000
@@ -318,7 +318,7 @@ module.exports = {
         fs.mkdtempSync(
           path.join(
             os.tmpdir(),
-            "rakib-song-"
+            "hoon-song-"
           )
         );
 

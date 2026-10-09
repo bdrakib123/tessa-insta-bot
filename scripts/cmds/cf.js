@@ -3,7 +3,7 @@ module.exports = {
     name: "cf",
     aliases: ["confess", "confusion"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 15,
     role: 0,
     description: "Confess your love to someone",

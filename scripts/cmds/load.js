@@ -8,7 +8,7 @@ module.exports = {
     name: "load",
     aliases: ["loadcmd"],
     version: "6.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 4,
     shortDescription: "Install or update command",
     longDescription: "Install command from reply code, GitHub, raw URL or direct code.",

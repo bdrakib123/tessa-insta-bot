@@ -1,17 +1,17 @@
-const { loadOwner } = require("../../rakib/customId/ownerUid");
+const { loadOwner } = require("../../hoon/customId/ownerUid");
 
 module.exports = {
   config: {
     name: "loadfile",
     aliases: ["glc"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "load file anywhere",
     longDescription: "load JS file from Google Docs to root or custom path (owner only)",
     category: "Bot account",
     guide: {
-      en: "Reply docs link & type:\nloadfile uid.js\nor\nloadfile rakib/customId/ownBox.js"
+      en: "Reply docs link & type:\nloadfile uid.js\nor\nloadfile hoon/customId/ownBox.js"
     }
   },
 
@@ -36,7 +36,7 @@ module.exports = {
     // ❌ Input check
     if (!messageReply || !args[0]) {
       return api.sendMessage(
-        "❌ Usage:\nloadfile uid.js\nor\nloadfile rakib/customId/ownBox.js",
+        "❌ Usage:\nloadfile uid.js\nor\nloadfile hoon/customId/ownBox.js",
         threadID,
         messageID
       );

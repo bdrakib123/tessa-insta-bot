@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "antiout",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Enable or disable antiout",

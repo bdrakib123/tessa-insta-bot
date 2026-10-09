@@ -3,7 +3,7 @@ module.exports = {
     name: "gchat",
     aliases: ["gcchat"],
     version: "18.1",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     category: "system"

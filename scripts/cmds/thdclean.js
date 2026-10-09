@@ -3,7 +3,7 @@ module.exports = {
     name: "thdclean",
     aliases: ["thread-clean"],
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     category: "owner",
 

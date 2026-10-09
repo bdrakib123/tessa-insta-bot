@@ -1,10 +1,10 @@
-# 🤖 TESSA PRIME BOT
+# 🤖 HOON TESSA BOT
 
 <p align="center">
-  <img src="https://i.imgur.com/6k0nXzq.png" alt="Tessa Prime Bot" width="500">
+  <img src="https://i.imgur.com/6k0nXzq.png" alt="Hoon Tessa Bot" width="500">
 </p>
 
-<h1 align="center">💗 TESSA PRIME</h1>
+<h1 align="center">💗 HOON TESSA</h1>
 
 <p align="center">
   <b>A powerful, customizable and feature-rich Facebook Messenger Bot.</b>
@@ -18,7 +18,7 @@
 
 ## ✨ About
 
-**Tessa Prime Bot** is a feature-rich Facebook Messenger bot built with **Node.js**.
+**Hoon Tessa Bot** is a feature-rich Facebook Messenger bot built with **Node.js**.
 
 It provides entertainment, games, group management, moderation, utility, media and automation features through a modular command system.
 
@@ -84,7 +84,7 @@ It provides entertainment, games, group management, moderation, utility, media a
 
 ## 📁 Project Structure
 
-Tessa Prime uses a modular architecture where commands, handlers, languages and configuration are separated for easier development and maintenance.
+Hoon Tessa uses a modular architecture where commands, handlers, languages and configuration are separated for easier development and maintenance.
 
 ---
 
@@ -108,11 +108,11 @@ Check installed versions:
 
 Clone the repository:
 
-    git clone https://github.com/bdrakib123/tessa-prime-bot.git
+    git clone https://github.com/bdrakib123/hoon-tessa-bot.git
 
 Enter the project:
 
-    cd tessa-prime-bot
+    cd hoon-tessa-bot
 
 Install dependencies:
 
@@ -176,7 +176,7 @@ For development:
 
 ## 🧩 Command System
 
-Tessa Prime uses a modular command architecture.
+Hoon Tessa uses a modular command architecture.
 
 Commands can contain configuration, execution logic, events, replies and startup handlers.
 
@@ -230,7 +230,7 @@ Groups can use approval systems to control access to selected bot features.
 
 ## 🌐 API Integration
 
-Tessa Prime can integrate with external APIs.
+Hoon Tessa can integrate with external APIs.
 
 Examples:
 
@@ -253,7 +253,7 @@ Example:
 
 ## ☁️ Deployment
 
-Tessa Prime can be deployed on:
+Hoon Tessa can be deployed on:
 
 - Render
 - Replit
@@ -292,8 +292,8 @@ Install required packages:
 
 Clone the project:
 
-    git clone https://github.com/bdrakib123/tessa-prime-bot.git
-    cd tessa-prime-bot
+    git clone https://github.com/bdrakib123/hoon-tessa-bot.git
+    cd hoon-tessa-bot
 
 Install dependencies:
 
@@ -307,7 +307,7 @@ Start:
 
 ## 📝 Language System
 
-Tessa Prime uses language files for localized responses.
+Hoon Tessa uses language files for localized responses.
 
 Example:
 
@@ -382,7 +382,7 @@ Then:
 </p>
 
 <p align="center">
-  TESSA BOT OWNER : HOON
+  HOON TESSA BOT OWNER : HOON
 </p>
 
 ---
@@ -402,7 +402,7 @@ Then:
 
 ## ⚠️ Disclaimer
 
-Tessa Prime is an independent community project.
+Hoon Tessa is an independent community project.
 
 Use the bot responsibly and follow the terms and policies of the platforms and services you connect it to.
 
@@ -414,7 +414,7 @@ The developer is not responsible for misuse of the software or third-party servi
 
 ## ⭐ Support
 
-If you find Tessa Prime useful:
+If you find Hoon Tessa useful:
 
  Star the repository  
 
@@ -437,7 +437,7 @@ If you find Tessa Prime useful:
 
 <p align="center">
 
-# 💗 TESSA PRIME
+# 💗 HOON TESSA
 
 ### Powerful • Modular • Customizable
 

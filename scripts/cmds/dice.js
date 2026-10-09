@@ -8,7 +8,7 @@ module.exports = {
     name: "dice",
     aliases: ["roll"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

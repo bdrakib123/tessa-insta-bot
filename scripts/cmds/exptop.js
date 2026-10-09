@@ -3,7 +3,7 @@ module.exports = {
     name: "exptop",
     aliases: ["xptop", "expleaderboard"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     description: {

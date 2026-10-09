@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "gban",
 		version: "2.0",
-		author: "Rakib",
+		author: "Hoon",
 		role: 4,
 		shortDescription: "Owner remote ban system",
 		category: "owner"

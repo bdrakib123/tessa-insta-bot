@@ -16,7 +16,7 @@ module.exports = {
 		name: "bet",
 		aliases: ["gamble"],
 		version: "3.2",
-		author: "Rakib",
+		author: "Hoon",
 		role: 0,
 		category: "economy",
 		description: {

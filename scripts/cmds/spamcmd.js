@@ -3,7 +3,7 @@ module.exports = {
     name: "spamcmd",
     aliases: ["cmdtop", "cmdspam"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     shortDescription: "Show top used commands",
     category: "system",

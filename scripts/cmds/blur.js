@@ -7,7 +7,7 @@ module.exports = {
 config: {
 name: "blur",
 version: "2.0",
-author: "Rakib",
+author: "Hoon",
 countDown: 5,
 role: 0,
 category: "image",

@@ -5,7 +5,7 @@ module.exports = {
     name: "coverpic",
     aliases: ["cvpic"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     category: "utility",
     guide: "{prefix}coverpic (reply / mention / empty = own cover)"
   },

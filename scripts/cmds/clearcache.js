@@ -3,7 +3,7 @@ module.exports = {
 		name: "clearcache",
 		aliases: ["cc", "cacheclear"],
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 120,
 		role: 0,
 		shortDescription: {

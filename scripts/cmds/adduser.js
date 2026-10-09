@@ -359,7 +359,7 @@ module.exports = {
         config: {
                 name: "adduser",
                 version: "5.0",
-                author: "Rakib",
+                author: "Hoon",
                 countDown: 5,
                 role: 1,
 

@@ -1,6 +1,6 @@
 const fs = require("fs");
 const { getStreamFromURL } = global.utils;
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const Jimp = require("jimp");
 const { Readable } = require("stream");
 
@@ -8,7 +8,7 @@ module.exports = {
   config: {
     name: "toilet",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     category: "fun",
     guide: "{prefix}toilet @mention | reply"
   },

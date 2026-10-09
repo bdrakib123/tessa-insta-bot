@@ -724,7 +724,7 @@ module.exports = {
   config: {
     name: "catbox",
     version: "7.0.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 3,
 

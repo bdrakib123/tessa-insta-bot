@@ -3,7 +3,7 @@ module.exports = {
 		name: "show-gc",
 		aliases: ["sgc", "showgc"],
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 0,
 		shortDescription: {

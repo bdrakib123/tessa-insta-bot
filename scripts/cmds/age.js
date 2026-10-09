@@ -2,7 +2,7 @@ module.exports = {
 config: {
 name: "age",
 version: "2.0",
-author: "Rakib",
+author: "Hoon",
 category: "utility",
 guide: {
 en: "Usage: age <YYYY-MM-DD>"

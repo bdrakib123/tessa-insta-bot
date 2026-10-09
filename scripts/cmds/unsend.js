@@ -3,7 +3,7 @@ module.exports = {
         name: "unsend",
         aliases: ["uns", "u", "r"],
         version: "1.2",
-        author: "NTKhang / Rakib",
+        author: "Hoon",
         countDown: 5,
         role: 0,
         description: {

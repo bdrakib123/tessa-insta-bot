@@ -2,13 +2,13 @@ const { getStreamFromURL } = global.utils;
 const Jimp = require("jimp");
 const { Readable } = require("stream");
 const fs = require("fs");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "bro",
     version: "1.2",
-    author: "Rakib + hoon",
+    author: "Hoon",
     category: "fun",
     guide: "{prefix}bro [@mention/reply]"
   },
@@ -79,7 +79,7 @@ module.exports = {
 
       /* ================= BACKGROUND ================= */
       const bgUrls = [
-        "https://raw.githubusercontent.com/bdrakib12/baby-goat-bot/main/scripts/cmds/cache/sis.png",
+        "https://raw.githubusercontent.com/bdhoon12/baby-goat-bot/main/scripts/cmds/cache/sis.png",
         "https://i.postimg.cc/G3KCt4ZQ/sis.jpg"
       ];
 

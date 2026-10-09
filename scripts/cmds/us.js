@@ -1,14 +1,14 @@
 const jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "us",
     aliases: ["uss"],
     version: "2.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "we together",

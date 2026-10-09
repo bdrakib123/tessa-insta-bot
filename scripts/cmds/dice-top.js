@@ -5,7 +5,7 @@ module.exports = {
     name: "dice-top",
     aliases: ["dicetop"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

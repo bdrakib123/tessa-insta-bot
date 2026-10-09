@@ -2,14 +2,14 @@ const jimp = require("jimp");
 const fs = require("fs-extra");
 const path = require("path");
 
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "condom",
     aliases: ["cdm"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: {

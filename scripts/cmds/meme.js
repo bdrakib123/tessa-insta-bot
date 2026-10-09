@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "meme",
 		version: "1.0",
-		author: "Rakib Hasan",
+		author: "Hoon",
 		countDown: 5,
 		role: 0,
 		shortDescription: {

@@ -5,7 +5,7 @@ module.exports = {
     name: "slot-top",
     aliases: ["slottop"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

@@ -5,7 +5,7 @@ module.exports = {
     name: "combined-top",
     aliases: ["allbal", "richtop", "totaltop"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     description: {

@@ -6,7 +6,7 @@ module.exports = {
   config: {
     name: "aniedit",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 5,
 

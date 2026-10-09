@@ -94,7 +94,7 @@ module.exports = {
     name: "war",
     aliases: ["duel"],
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
     shortDescription: { en: "⚔️ Fight, bet & rise through the ranks!" },

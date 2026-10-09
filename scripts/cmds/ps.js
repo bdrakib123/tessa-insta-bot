@@ -3,13 +3,13 @@ const Jimp = require("jimp");
 const { Readable } = require("stream");
 const fs = require("fs");
 const axios = require("axios");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "ps",
     version: "1.4",
-    author: "Rakib + hoon",
+    author: "Hoon",
     category: "love",
     guide: "{prefix}ps [@mention/reply]"
   },
@@ -545,7 +545,7 @@ and a story worthy of a royal legend. ✨`;
 
       const bgUrls = [
         "https://i.postimg.cc/qvymkXx4/pr.jpg",
-        "https://raw.githubusercontent.com/bdrakib12/baby-goat-bot/main/scripts/cmds/cache/pr.png"
+        "https://raw.githubusercontent.com/bdhoon12/baby-goat-bot/main/scripts/cmds/cache/pr.png"
       ];
 
       async function streamToBuffer(stream) {

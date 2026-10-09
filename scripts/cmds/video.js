@@ -143,7 +143,7 @@ module.exports = {
     name: "video",
     aliases: ["ytvideo", "vdl"],
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Search and download YouTube videos",
@@ -175,7 +175,7 @@ module.exports = {
       const searchUrl =
         `${api.ytv}/api/search?q=` +
         `${encodeURIComponent(query)}` +
-        `&apikey=rakib69`;
+        `&apikey=hoon69`;
 
       const res = await axios.get(searchUrl, {
         timeout: 30000
@@ -402,7 +402,7 @@ module.exports = {
         fs.mkdtempSync(
           path.join(
             os.tmpdir(),
-            "rakib-video-"
+            "hoon-video-"
           )
         );
 

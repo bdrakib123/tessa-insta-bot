@@ -3,7 +3,7 @@ module.exports = {
     name: "magic",
     aliases: ["mgc", "mg"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 0,
     role: 0,
     shortDescription: "Magic Image Generator",

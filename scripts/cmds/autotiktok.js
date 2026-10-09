@@ -383,7 +383,7 @@ module.exports = {
 
     version: "3.0",
 
-    author: "Rakib Hasan",
+    author: "Hoon",
 
     role: 0,
 
@@ -393,7 +393,7 @@ module.exports = {
       "Auto TikTok Downloader",
 
     longDescription:
-      "Automatically download TikTok videos using Rakib TikTok API",
+      "Automatically download TikTok videos using Hoon TikTok API",
 
     guide:
       "{pn} <tiktok link>",

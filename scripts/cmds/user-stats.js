@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const moment = require("moment");
 const utils = require("../../utils.js");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 /* ================= HELPERS ================= */
 function formatNumber(num) {
@@ -25,7 +25,7 @@ module.exports = {
     name: "userstats",
     aliases: ["uses"],
     version: "1.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     shortDescription: { en: "Show user info card" },
     longDescription: { en: "Stats card with real username + rank" },
@@ -119,7 +119,7 @@ module.exports = {
         bg = await loadImage("https://i.imgur.com/Vc6j5ts.jpeg");
       } catch {
         bg = await loadImage(
-          "https://raw.githubusercontent.com/bdrakib123/rakib-goat-bot/main/scripts/cmds/cache/MuchaTseBle.jpeg"
+          "https://raw.githubusercontent.com/bdrakib123/hoon-goat-bot/main/scripts/cmds/cache/MuchaTseBle.jpeg"
         );
       }
 

@@ -100,7 +100,7 @@ module.exports = {
                 name: "filteruser",
                 version: "2.1",
                 aliases: ["filter", "flt"],
-                author: "NTKhang & Rakib",
+                author: "Hoon",
                 countDown: 5,
                 role: 1,
                 description: {

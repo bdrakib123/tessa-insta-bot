@@ -5,7 +5,7 @@ module.exports = {
     name: "crash-top",
     aliases: ["crashtop", "rocket-top"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy",
     description: {

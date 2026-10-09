@@ -6,7 +6,7 @@ module.exports = {
     name: "crash",
     aliases: ["rocket"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

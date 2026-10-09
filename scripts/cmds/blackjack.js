@@ -35,7 +35,7 @@ module.exports = {
     name: "blackjack",
     aliases: ["bj"],
     version: "2.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

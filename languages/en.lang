@@ -58,7 +58,7 @@ login.refreshCookieAfter=╭─「 🍪 COOKIE REFRESH 」\n│ 🔄 Next refres
 login.listenMqttClose=╭─「 🔌 MQTT 」\n│ ListenMQTT connection closed.\n╰───────────────
 login.listenMqttCloseByUser=╭─「 ⏹️ MQTT 」\n│ ListenMQTT was stopped by the user.\n╰───────────────
 login.retryCheckLiveCookie=╭─「 🔍 COOKIE CHECK 」\n│ Checking Facebook cookie again...\n│ 🔄 Attempt: %1\n╰───────────────
-login.startBotSuccess=╭─「 🟢 TESSA BOT ONLINE 」\n│ Bot started successfully.\n│ 📡 Status: ONLINE\n│ 💬 Ready to receive messages.\n╰───────────────
+login.startBotSuccess=╭─「 🟢 HOON TESSA BOT ONLINE 」\n│ Bot started successfully.\n│ 📡 Status: ONLINE\n│ 💬 Ready to receive messages.\n╰───────────────
 # version
 version.tooOldVersion=╭─「 ⚠️ VERSION OUTDATED 」\n│ Your Goat-Bot version is too old.\n│ 🔄 Please update to the latest version.\n│ 💻 Command: %1\n╰───────────────
 # bot/custom.js

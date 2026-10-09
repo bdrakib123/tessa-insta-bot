@@ -10,7 +10,7 @@ module.exports = {
 	config: {
 		name: "lyrics",
 		version: "1.1",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 3,
 		shortDescription: {

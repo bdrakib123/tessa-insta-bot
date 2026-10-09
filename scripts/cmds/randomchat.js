@@ -17,7 +17,7 @@ module.exports = {
     name: "randomchat",
     aliases: ["rchat"],
     version: "5.0.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 2,
 
     role: {

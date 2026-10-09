@@ -8,7 +8,7 @@ module.exports = {
     name: "up",
     aliases: [],
     version: "7.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "system",
     shortDescription: {
@@ -315,7 +315,7 @@ module.exports = {
         shadow(COLOR_CYAN, 30);
         ctx.font = "bold 68px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("⚡TESSA BOT UPTIME", 280, 100);
+        ctx.fillText("⚡HOON TESSA BOT UPTIME", 280, 100);
         clearShadow();
         
         ctx.font = "bold 24px sans-serif";
@@ -417,7 +417,7 @@ module.exports = {
         shadow(COLOR_CYAN, 25);
         ctx.fillStyle = COLOR_CYAN;
         ctx.font = "bold 30px sans-serif";
-        ctx.fillText("THANKS FOR USEING TESSA BOT", 700, 1890);
+        ctx.fillText("THANKS FOR USEING HOON TESSA BOT", 700, 1890);
         clearShadow();
         ctx.textAlign = "left";
 

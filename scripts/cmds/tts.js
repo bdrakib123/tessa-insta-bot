@@ -65,7 +65,7 @@ module.exports = {
     name: "tts",
     aliases: ["speak", "voice"],
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 3,
     shortDescription: "Text to speech",
@@ -213,9 +213,9 @@ module.exports = {
         return message.reply(
           "🔊 | Please enter some text.\n\n" +
           "Examples:\n" +
-          "tts Hello Rakib\n" +
-          "tts Hello Rakib -en\n" +
-          "tts Hello Rakib -2\n" +
+          "tts Hello Hoon\n" +
+          "tts Hello Hoon -en\n" +
+          "tts Hello Hoon -2\n" +
           "tts হ্যালো রাকিব\n" +
           "tts হ্যালো রাকিব -bn -2\n\n" +
           "Reply mode:\n" +

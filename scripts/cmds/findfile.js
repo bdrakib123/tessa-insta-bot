@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "findfile",
     version: "6.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 2,
     category: "owner",
@@ -15,7 +15,7 @@ module.exports = {
   onStart: async function ({ message, event, args }) {
     if (!args[0]) {
       return message.reply(
-        "❌ | Please enter text to search.\n\nExample:\nfindfile rakibApi"
+        "❌ | Please enter text to search.\n\nExample:\nfindfile hoonApi"
       );
     }
 

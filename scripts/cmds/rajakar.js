@@ -3,13 +3,13 @@ const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
 const { getStreamFromURL } = global.utils;
 
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "rajakar",
     version: "1.0.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 1,
     role: 0,
     category: "fun",

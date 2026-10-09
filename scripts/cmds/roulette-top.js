@@ -5,7 +5,7 @@ module.exports = {
     name: "roulette-top",
     aliases: ["roltop", "roulettetop"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy",
     description: {

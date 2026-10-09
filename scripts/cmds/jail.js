@@ -1,14 +1,14 @@
 const fs = require("fs");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
   config: {
     name: "jail",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     category: "fun",

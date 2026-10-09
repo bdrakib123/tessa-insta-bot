@@ -6,7 +6,7 @@ module.exports = {
     name: "logsbot",
     isBot: true,
     version: "1.5",
-    author: "NTKhang (fixed by Rakib)",
+    author: "NTKhang (fixed by Hoon)",
     category: "events"
   },
 

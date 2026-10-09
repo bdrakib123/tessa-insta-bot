@@ -6,7 +6,7 @@ module.exports = {
   config: {
     name: "hey",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     shortDescription: "Hey command with voice",
     longDescription: "Replies with a hey message and voice",
     category: "fun",

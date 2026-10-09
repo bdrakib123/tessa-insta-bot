@@ -1,10 +1,10 @@
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 module.exports = {
   config: {
     name: "pending",
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 2,
     category: "owner",
@@ -61,7 +61,7 @@ module.exports = {
           `✅ 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 has been successfully approved and activated in this group.\n\n` +
           `━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `🤖 𝗕𝗢𝗧 𝗜𝗡𝗙𝗢\n\n` +
-          `🔹 𝗕𝗼𝘁 𝗡𝗮𝗺𝗲 : TESSA BOT\n` +
+          `🔹 𝗕𝗼𝘁 𝗡𝗮𝗺𝗲 : HOON TESSA BOT\n` +
           `🔹 𝗩𝗲𝗿𝘀𝗶𝗼𝗻 : 𝗩𝟯.𝟬\n` +
           `🔹 𝗦𝘁𝗮𝘁𝘂𝘀 : 🟢 Online\n` +
           `🔹 𝗧𝘆𝗽𝗲 : Multi Functional Assistant\n` +
@@ -71,7 +71,7 @@ module.exports = {
           `👑 𝗢𝗪𝗡𝗘𝗥 𝗜𝗡𝗙𝗢\n\n` +
           `👤 𝗡𝗮𝗺𝗲 : 𝐇𝐎𝐎𝐍\n` +
           `🛠️ 𝗥𝗼𝗹𝗲 : Supporter & Owner\n` +
-          `🌐 𝗣𝗿𝗼𝗷𝗲𝗰𝘁 : TESSA BOT\n` +
+          `🌐 𝗣𝗿𝗼𝗷𝗲𝗰𝘁 : HOON TESSA BOT\n` +
           `📩 𝗦𝘂𝗽𝗽𝗼𝗿𝘁 : https://www.facebook.com/profile.php?id=61578362017875\n\n` +
           `━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `📚 𝗤𝗨𝗜𝗖𝗞 𝗦𝗧𝗔𝗥𝗧\n\n` +

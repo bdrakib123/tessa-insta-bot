@@ -2,14 +2,14 @@ const Canvas = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
 const Jimp = require("jimp");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "trash",
     aliases: ["dustbin", "trush"],
     version: "1.0.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "কাউকে ডাস্টবিনে ফেলা",

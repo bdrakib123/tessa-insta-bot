@@ -23,7 +23,7 @@ module.exports = {
     name: "4k",
     aliases: ["upscale", "enhance"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
     shortDescription: "AI দিয়ে ছবি enhance করুন",

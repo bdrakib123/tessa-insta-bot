@@ -4,7 +4,7 @@ module.exports = {
     config: {
         name: "ask",
         version: "1.0",
-        author: "Rakib",
+        author: "Hoon",
         countDown: 5,
         role: 0,
         shortDescription: "Ask AI",
@@ -24,7 +24,7 @@ module.exports = {
 
         try {
             const res = await axios.get(
-                "https://rakib-api.vercel.app/api/grok",
+                "https://hoon-api.vercel.app/api/grok",
                 {
                     params: {
                         text: query

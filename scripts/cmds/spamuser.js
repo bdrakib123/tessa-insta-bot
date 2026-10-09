@@ -3,7 +3,7 @@ module.exports = {
     name: "spamuser",
     aliases: ["spmuser", "spamusers"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     shortDescription: "Show top spam users",
     category: "system",

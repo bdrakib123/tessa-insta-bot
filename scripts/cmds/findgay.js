@@ -3,7 +3,7 @@ module.exports = {
     name: "findgay",
     aliases: ["whoisgay", "gayfinder"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
     description: "Find the gayest male in the group (just for fun!)",

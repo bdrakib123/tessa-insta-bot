@@ -5,7 +5,7 @@ module.exports = {
     name: "thdinactive",
     aliases: ["thread-inactive", "thdun"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     category: "owner",
 

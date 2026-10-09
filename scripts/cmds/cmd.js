@@ -28,7 +28,7 @@ module.exports = {
 	config: {
 		name: "cmd",
 		version: "1.20",
-		author: "NTKhang & Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 2,
 		description: {

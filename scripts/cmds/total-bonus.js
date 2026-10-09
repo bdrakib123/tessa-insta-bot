@@ -1,12 +1,12 @@
 const utils = require("../../utils.js");
-const { loadOwner } = require("../../rakib/customId/ownerUid");
+const { loadOwner } = require("../../hoon/customId/ownerUid");
 
 module.exports = {
   config: {
     name: "total-bonus",
     aliases: ["tb"],
     version: "5.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "owner",
     description: {

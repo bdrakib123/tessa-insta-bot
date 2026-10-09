@@ -3,7 +3,7 @@ module.exports = {
     name: "spamgc",
     aliases: ["spamgroup", "gctop"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     shortDescription: "Show top spam groups",
     category: "system",

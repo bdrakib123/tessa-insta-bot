@@ -1,7 +1,7 @@
 module.exports = {
 	config: {
 		name: "leaveall",
-		author: "Rakib",
+		author: "Hoon",
 		version: "2.0",
 		countDown: 10,
 		role: 5,

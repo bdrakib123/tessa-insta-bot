@@ -8,7 +8,7 @@ module.exports = {
     name: "edc",
     aliases: ["edc"],
     version: "7.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 4,
     shortDescription: "Install or update event",
     longDescription: "Install event from reply code, URL, or validate existing event.",

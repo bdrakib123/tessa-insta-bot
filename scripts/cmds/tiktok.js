@@ -7,14 +7,14 @@ module.exports = {
     name: "tiktok",
     aliases: ["tik"],
     version: "2.0",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 5,
     role: 0,
 
     shortDescription: "TikTok Search",
 
     longDescription:
-      "Search TikTok videos using Rakib TikTok API and download selected videos by reply.",
+      "Search TikTok videos using Hoon TikTok API and download selected videos by reply.",
 
     category: "media",
 
@@ -202,7 +202,7 @@ module.exports = {
         `📦 Results: ${results.length}\n`;
 
       msg +=
-        `⚡ API: Rakib TikTok API\n`;
+        `⚡ API: Hoon TikTok API\n`;
 
       msg +=
         `╰────────────────────╯\n\n`;

@@ -5,7 +5,7 @@ module.exports = {
     name: "balrank",
     aliases: ["rankbal", "wealthrank"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
 

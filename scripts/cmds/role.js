@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "role",
     version: "1.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Role অনুযায়ী command দেখুন",

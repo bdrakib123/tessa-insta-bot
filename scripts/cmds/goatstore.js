@@ -9,7 +9,7 @@ module.exports = {
     aliases: ["gts", "gmarket"],
     version: "0.0.1",
     role: 2,
-    author: "Rakib",
+    author: "Hoon",
     shortDescription: {
       en: "📌 Goatstore - Your Command Marketplace"
     },

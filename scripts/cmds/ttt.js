@@ -221,7 +221,7 @@ module.exports = {
   config: {
     name: "ttt",
     version: "5.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "TicTacToe Pro",
     category: "game"

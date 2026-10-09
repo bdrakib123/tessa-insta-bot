@@ -3,7 +3,7 @@ module.exports = {
     name: "findlesbu",
     aliases: ["whoislesbian", "lesbufinder"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
     description: "Find the most lesbian female in the group (just for fun!)",

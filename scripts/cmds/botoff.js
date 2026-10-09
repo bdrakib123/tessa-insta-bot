@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "botoff",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		role: 4,
 		countDown: 5,
 		shortDescription: "নির্দিষ্ট সময়ের জন্য বট অফ করে রাখা",

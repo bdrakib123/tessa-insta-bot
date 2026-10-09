@@ -5,7 +5,7 @@ module.exports = {
     name: "transfer",
     aliases: ["pay", "send"],
     version: "2.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     description: "Transfer money to tagged or replied user (k/m/b supported)",

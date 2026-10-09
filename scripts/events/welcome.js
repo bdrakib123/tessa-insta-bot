@@ -1,13 +1,13 @@
 const fs = require("fs");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
 	config: {
 		name: "welcome",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		category: "events"
 	},
 

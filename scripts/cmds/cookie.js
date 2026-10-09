@@ -3,14 +3,14 @@ const path = require("path");
 
 let getData, setData;
 try {
-  ({ getData, setData } = require("../../rakib/customApi/mongodb"));
+  ({ getData, setData } = require("../../hoon/customApi/mongodb"));
 } catch (e) {}
 
 module.exports = {
   config: {
     name: "cookie",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     category: "utility",

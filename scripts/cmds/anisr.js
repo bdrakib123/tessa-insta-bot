@@ -6,7 +6,7 @@ module.exports = {
   config: {
     name: "anisr",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 5,
 

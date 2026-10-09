@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "inventory",
 		aliases: ["inv"],
-		author: "Rakib",
+		author: "Hoon",
 		role: 0,
 		category: "economy",
 		countDown: 5

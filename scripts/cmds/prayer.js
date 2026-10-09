@@ -32,7 +32,7 @@ module.exports = {
     name: "prayer",
     aliases: ["namaz"],
     version: "2.0",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 5,
     role: 0,
 
@@ -64,7 +64,7 @@ module.exports = {
 
       // ✅ correct endpoint
       const apiUrl =
-        `${apiUrls.prayer}/api/ramadan?location=${encodeURIComponent(location)}&apikey=rakib69`;
+        `${apiUrls.prayer}/api/ramadan?location=${encodeURIComponent(location)}&apikey=hoon69`;
 
       const res = await axios.get(apiUrl);
 

@@ -1,13 +1,13 @@
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "bonk",
     aliases: ["bonki"],
-    author: "Rakib",
+    author: "Hoon",
     shortDescription: "Bonk someone",
     longDescription: "Make a BONK meme using two avatars",
     category: "fun",

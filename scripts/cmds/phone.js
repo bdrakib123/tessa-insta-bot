@@ -237,7 +237,7 @@ module.exports = {
     name: "phone",
     aliases: ["mobile", "device", "specs"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
 

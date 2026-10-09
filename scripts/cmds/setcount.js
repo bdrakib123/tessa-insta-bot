@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "setcount",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 5,
 

@@ -5,7 +5,7 @@ module.exports = {
 	config: {
 		name: "roleset",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 5,
 		shortDescription: {

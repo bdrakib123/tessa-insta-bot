@@ -2,13 +2,13 @@ const { getStreamFromURL } = global.utils;
 const Jimp = require("jimp");
 const { Readable } = require("stream");
 const fs = require("fs");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "pairme",
     version: "1.1",
-    author: "Rakib + hoon",
+    author: "Hoon",
     category: "love",
     guide: "{prefix}pairme [@mention/reply]"
   },
@@ -149,7 +149,7 @@ passion, and timeless romance. ✨`;
 
       /* ================= BACKGROUND ================= */
       const bgUrls = [
-        "https://raw.githubusercontent.com/bdrakib12/baby-goat-bot/main/scripts/cmds/cache/pair.png",
+        "https://raw.githubusercontent.com/bdhoon12/baby-goat-bot/main/scripts/cmds/cache/pair.png",
         "https://i.postimg.cc/cJNqywkj/pair.png"
       ];
 

@@ -1,7 +1,7 @@
 module.exports = {
   config: {
     name: "block",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     shortDescription: "Block / Unblock user",
     category: "admin",

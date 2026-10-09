@@ -1,7 +1,7 @@
 const Jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -9,7 +9,7 @@ module.exports = {
     name: "married",
     aliases: ["mrd"],
     version: "2.2",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "get married",

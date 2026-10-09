@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "clear",
     aliases: [],
-    author: "Rakib",
+    author: "Hoon",
     version: "5.0",
     cooldowns: 5,
     role: 4,

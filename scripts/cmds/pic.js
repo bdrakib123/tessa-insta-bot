@@ -1,14 +1,14 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
-const { API_KEY, CX } = require("../../rakib/customKey/google");
+const { API_KEY, CX } = require("../../hoon/customKey/google");
 
 module.exports = {
   config: {
     name: "pic",
     aliases: ["gif"],
     version: "6.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 15,
     category: "media",

@@ -1,7 +1,7 @@
 /**
- * TESSA BOT
+ * HOON TESSA BOT
  * @author NTKhang
- * Modified & optimized by Rakib
+ * Modified Modified Modified & optimized by Hoon optimized by Hoon optimized by Hoon
  */
 
 "use strict";
@@ -94,13 +94,13 @@ console.warn = (...args) => {
 app.disable("x-powered-by");
 
 app.get("/", (req, res) => {
-    res.status(200).send("TESSA BOT Running 🚀");
+    res.status(200).send("HOON TESSA BOT Running 🚀");
 });
 
 app.get("/ping", (req, res) => {
     res.status(200).json({
         status: "online",
-        bot: "TESSA BOT",
+        bot: "HOON TESSA BOT",
         uptime: Math.floor(process.uptime()),
         pid: process.pid,
         restartCount,
@@ -113,7 +113,7 @@ app.get("/health", (req, res) => {
 
     res.status(online ? 200 : 503).json({
         status: online ? "online" : "offline",
-        bot: "TESSA BOT",
+        bot: "HOON TESSA BOT",
         pid: child?.pid || null,
         uptime: Math.floor(process.uptime()),
         restartCount,
@@ -124,7 +124,7 @@ app.get("/health", (req, res) => {
 const server = app.listen(PORT, "0.0.0.0", () => {
     log.info(
         "WEB SERVER",
-        `TESSA BOT web server running on port ${PORT}`
+        `HOON TESSA BOT web server running on port ${PORT}`
     );
 });
 
@@ -190,7 +190,7 @@ function startTessa() {
 
     log.info(
         "TESSA",
-        `Starting TESSA BOT... attempt ${restartCount + 1}`
+        `Starting HOON TESSA BOT... attempt ${restartCount + 1}`
     );
 
     child = spawn(
@@ -221,7 +221,7 @@ function startTessa() {
 
     child.on("message", message => {
         if (message === "heartbeat") {
-            log.info("HEARTBEAT", "TESSA BOT alive");
+            log.info("HEARTBEAT", "HOON TESSA BOT alive");
         }
     });
 
@@ -301,7 +301,7 @@ function shutdown(signal) {
 
     log.warn(
         "SYSTEM",
-        `${signal} received. Shutting down TESSA BOT...`
+        `${signal} received. Shutting down HOON TESSA BOT...`
     );
 
     clearTimeout(restartTimer);

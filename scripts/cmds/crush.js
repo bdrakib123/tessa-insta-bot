@@ -2,13 +2,13 @@ const { getStreamFromURL } = global.utils;
 const Jimp = require("jimp");
 const { Readable } = require("stream");
 const fs = require("fs");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "crush",
     version: "1.2",
-    author: "Rakib + hoon",
+    author: "Hoon",
     category: "love",
     guide: "{prefix}crush [@mention/reply]"
   },

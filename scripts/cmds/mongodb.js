@@ -3,7 +3,7 @@ module.exports = {
     name: "mongodb",
     aliases: ["mdb"],
     version: "DEBUG-GLOBAL",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "system"
   },

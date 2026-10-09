@@ -1,4 +1,4 @@
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 const nicknameCount = {};
 const replyMentionCount = {};
@@ -13,7 +13,7 @@ module.exports = {
 config: {
 name: "multibot",
 version: "1.0",
-author: "Rakib",
+author: "Hoon",
 role: 4,
 category: "system",
 shortDescription: "Multiple bot detector with OwnBox log and Auto-Kick"

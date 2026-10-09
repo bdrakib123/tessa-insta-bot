@@ -9,11 +9,11 @@ module.exports = {
   config: {
     name: "fbcover",
     version: "2.0",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Create Facebook cover",
-    longDescription: "Generate custom Facebook cover using Rakib GFX API",
+    longDescription: "Generate custom Facebook cover using Hoon GFX API",
     category: "image",
     guide:
       "{pn} name | subname | email | phone | team | uid | template"

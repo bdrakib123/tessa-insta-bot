@@ -3,7 +3,7 @@ module.exports = {
     name: "approvedinbox",
     aliases: ["approveinbox", "approvedib","approveib"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 2,
     shortDescription: "Manage pending requests",

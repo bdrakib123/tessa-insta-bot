@@ -3,7 +3,7 @@ module.exports = {
     name: "order",
     aliases: [],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 15,
     role: 4,
     shortDescription: "Repeat text",

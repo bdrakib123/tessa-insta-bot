@@ -1,5 +1,5 @@
 const adultOutgoing = require("./adultOutgoing.js");
-// HandlerEvent customized version by Rakib.
+// HandlerEvent customized version by Hoon.
 const fs = require("fs-extra");
 const isAdultText = require("./adultfilter");
 const { logAdminCommand } = require("./adminCommandLogger");

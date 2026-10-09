@@ -4,7 +4,7 @@ module.exports = {
         aliases: ["rep"],
         version: "1.0",
         role: 4,
-        author: "Rakib",
+        author: "Hoon",
         shortDescription: "নির্দিষ্ট মেসেজে কাস্টม রিপ্লাই দেওয়া।",
         longDescription: "যেকোনো মেসেজে রিপ্লাই করে এই কমান্ডটি লিখলে বট ঠিক ওই মেসেজটিতেই আপনার দেওয়া টেক্সট লিখে রিপ্লাই করবে।",
         category: "utility",

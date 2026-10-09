@@ -4,7 +4,7 @@ const path = require('path');
 
 exports.config = {
     name: "maze",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     countDown: 40,
     description: "Play maze with adjustable difficulty.",

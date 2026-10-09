@@ -1,13 +1,13 @@
 const fs = require("fs");
 const path = require("path");
 const axios = require("axios");
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 module.exports = {
   config: {
     name: "autofile",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "Auto load js file when sent",
     longDescription: "Automatically download & load command when .js file is sent",

@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "dbclean",
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 4,
     description: {

@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "tag",
     version: "4.1",
-    author: "Rakib Hasan",
+    author: "Hoon",
     countDown: 3,
     role: 0,
     shortDescription: {

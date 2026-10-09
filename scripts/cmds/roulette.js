@@ -11,7 +11,7 @@ module.exports = {
     name: "roulette",
     aliases: ["rol"],
     version: "2.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy",
     description: {

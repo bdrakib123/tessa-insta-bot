@@ -5,7 +5,7 @@ module.exports = {
     name: "bank-top",
     aliases: ["banktop", "topbank"],
     version: "1.1",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     description: {

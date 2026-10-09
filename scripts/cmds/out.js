@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "out",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 3,
     role: 2, // only bot admin / owner
     description: {

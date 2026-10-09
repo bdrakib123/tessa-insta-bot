@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "findpair",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     category: "utility",
@@ -13,7 +13,7 @@ module.exports = {
 
   onStart: async function ({ api, event }) {
 
-    const searchLine = 'const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl")';
+    const searchLine = 'const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl")';
 
     const files = fs.readdirSync(__dirname);
     let matchedFiles = [];

@@ -5,7 +5,7 @@ module.exports = {
     name: "thdlist",
     aliases: ["threadlist"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     category: "owner",
 
@@ -165,7 +165,7 @@ module.exports = {
       // ------------------------------------------------------
       let msg =
 `╭────『 THREAD LIST 』────╮
- 🤖 TESSA BOT
+ 🤖 HOON TESSA BOT
  📦 Active Groups: ${uniqueThreads.length}
 
 

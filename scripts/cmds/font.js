@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "font",
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 3,
     category: "utility",
@@ -12,7 +12,7 @@ font <number> <text>
 
 Example:
 font 1 hello
-font 2 Rakib`
+font 2 Hoon`
     }
   },
 
@@ -26,7 +26,7 @@ font list
 font <number> <text>
 
 Example:
-font 2 Rakib Hasan`
+font 2 Hoon Hasan`
         );
       }
 
@@ -40,7 +40,7 @@ font 2 Rakib Hasan`
           msg += `${index + 1}. ${font.preview}\n`;
         });
 
-        msg += `\n📌 Example:\nfont 2 Rakib`;
+        msg += `\n📌 Example:\nfont 2 Hoon`;
 
         return message.reply(msg);
       }

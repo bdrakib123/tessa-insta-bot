@@ -1,13 +1,13 @@
 const axios = require("axios");
 const fs = require("fs-extra");
 const { loadImage, createCanvas } = require("canvas");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "wish",
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     shortDescription: "Premium birthday wish",
     longDescription: "Generate birthday card with drive bg + custom avatar",

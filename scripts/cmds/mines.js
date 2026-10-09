@@ -13,7 +13,7 @@ module.exports = {
     name: "mines",
     aliases: ["mine"],
     version: "5.1",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy",
 

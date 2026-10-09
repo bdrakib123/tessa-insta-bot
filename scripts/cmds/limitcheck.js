@@ -3,7 +3,7 @@ module.exports = {
 		name: "limitcheck",
     aliases: ["lmtck"],
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		role: 0,
 		countDown: 3,
 		shortDescription: "গ্রুপের বর্তমান লিমিট এবং বটের স্ট্যাটাস চেক করুন",

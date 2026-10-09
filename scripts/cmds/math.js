@@ -3,7 +3,7 @@ module.exports = {
     name: "math",
     aliases: ["maths"],
     version: "5.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 3,
     role: 0,
     description: {

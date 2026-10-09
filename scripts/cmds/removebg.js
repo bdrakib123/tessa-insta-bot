@@ -6,7 +6,7 @@ config: {
 name: "removebg",
 aliases: ["rmbg", "rbg"],
 version: "3.0",
-author: "Rakib",
+author: "Hoon",
 countDown: 10,
 role: 0,
 category: "media",

@@ -5,11 +5,11 @@ module.exports = {
   config: {
     name: "fileshow",
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 4,
     category: "admin",
-    guide: "{pn} <path>\nExample:\nfile uid\nfile rakib/customApi/ownerUid"
+    guide: "{pn} <path>\nExample:\nfile uid\nfile hoon/customApi/ownerUid"
   },
 
   onStart: async function ({ args, api, event }) {
@@ -17,7 +17,7 @@ module.exports = {
 
     if (!input) {
       return api.sendMessage(
-        "❌ | Provide file path.\nExample:\nfile index\nfile rakib/customApi/getAvatarUrl",
+        "❌ | Provide file path.\nExample:\nfile index\nfile hoon/customApi/getAvatarUrl",
         event.threadID,
         event.messageID
       );

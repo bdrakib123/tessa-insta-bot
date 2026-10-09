@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "botname",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		role: 2,
 		description: "Auto set bot nickname & protect it",
 		category: "system"

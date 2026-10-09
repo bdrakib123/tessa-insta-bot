@@ -1,7 +1,7 @@
 /**
- * TESSA BOT
+ * HOON TESSA BOT
  * @author NTKhang
- * Modified & optimized by Rakib
+ * Modified Modified Modified & optimized by Hoon optimized by Hoon optimized by Hoon
  *
  * Main bot bootstrap / initializer
  */
@@ -399,7 +399,7 @@ if (
     setTimeout(() => {
         log.warn(
             "AUTO RESTART",
-            "TESSA BOT restarting..."
+            "HOON TESSA BOT restarting..."
         );
 
         process.exit(2);
@@ -524,7 +524,7 @@ async function initializeTessa() {
                 const parentId =
                     await global.utils.drive
                         .checkAndCreateParentFolder(
-                            "TESSA BOT"
+                            "HOON TESSA BOT"
                         );
 
                 global.utils.drive.parentID =

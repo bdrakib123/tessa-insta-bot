@@ -3,7 +3,7 @@ module.exports = {
     name: "sell",
     aliases: ["sellall"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Sell your mined resources",

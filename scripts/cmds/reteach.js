@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "reteach",
     version: "3.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 4,
     category: "ai",
 
@@ -125,12 +125,12 @@ module.exports = {
 
     try {
       const response = await axios.get(
-        "https://rakib-api.vercel.app/api/simma-remove",
+        "https://hoon-api.vercel.app/api/simma-remove",
         {
           params: {
             question,
             newReply,
-            apikey: "rakib69",
+            apikey: "hoon69",
           },
 
           timeout: 15000,

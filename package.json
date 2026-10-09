@@ -1,7 +1,7 @@
 {
-  "name": "tessa-prime-bot",
+  "name": "hoon-tessa-bot",
   "version": "2.0.0",
-  "description": "A simple fb chat bot made by ntkhang & updated by rakib",
+  "description": "A simple fb chat bot made by ntkhang & updated by Hoon",
   "main": "index.js",
   "engines": {
     "node": "20.x",

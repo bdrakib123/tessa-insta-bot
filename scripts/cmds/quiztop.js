@@ -3,7 +3,7 @@ module.exports = {
     name: "quiztop",
     aliases: ["qztop"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "game",
     guide: {

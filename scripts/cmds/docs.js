@@ -3,7 +3,7 @@ module.exports = {
     name: "docs",
     aliases: ["gdc"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 4,
     shortDescription: "load command from google docs",
     longDescription: "deploy js code from google docs link (owner only)",

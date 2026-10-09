@@ -32,7 +32,7 @@ module.exports = {
     name: "rps",
     aliases: ["rockpaperscissors"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "economy"
   },

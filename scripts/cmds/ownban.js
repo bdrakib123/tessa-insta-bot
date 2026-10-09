@@ -5,7 +5,7 @@ module.exports = {
 	config: {
 		name: "ownban",
 		version: "3.0",
-		author: "NTKhang + Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 4,
 		description: "Ban user from box chat",

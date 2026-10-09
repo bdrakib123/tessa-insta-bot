@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "setname",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 0,
 		shortDescription: {
@@ -44,7 +44,7 @@ module.exports = {
 
 			if (!nickname)
 				return message.reply(
-					"⚠️ একটি nickname দিন।\nউদাহরণ:\nsetname Rakib\nsetname @user Boss"
+					"⚠️ একটি nickname দিন।\nউদাহরণ:\nsetname Hoon\nsetname @user Boss"
 				);
 
 			await api.changeNickname(nickname, event.threadID, uid);

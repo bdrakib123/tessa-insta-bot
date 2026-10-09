@@ -3,7 +3,7 @@ module.exports = {
     name: "mens",
     aliases: ["ments"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 3,
     role: 3,
     shortDescription: "Mention the replied user",

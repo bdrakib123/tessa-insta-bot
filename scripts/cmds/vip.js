@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "vip",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		role: 2,
 		category: "config",
 		shortDescription: "Temporary VIP manager",

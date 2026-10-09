@@ -2,7 +2,7 @@ const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
 const utils = require("../../utils");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 /* ========= BACKGROUND ========= */
 function giftBG(ctx, w, h) {
@@ -23,7 +23,7 @@ module.exports = {
     name: "ebal",
     aliases: ["sbal"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     category: "economy"
   },
 

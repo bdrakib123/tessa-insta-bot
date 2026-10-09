@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "eco",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 5,
     category: "owner",
     shortDescription: {

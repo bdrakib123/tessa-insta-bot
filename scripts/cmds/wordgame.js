@@ -14,7 +14,7 @@ module.exports = {
     name: "wordgame",
     aliases: ["wordguss", "word"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     reward: 100,
     category: "game",

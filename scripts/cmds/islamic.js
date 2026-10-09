@@ -8,7 +8,7 @@ module.exports = {
     name: "islamic",
     aliases: ["iqz", "islamicquiz"],
     version: "FINAL-EDIT",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "game",
     guide: {
@@ -29,7 +29,7 @@ module.exports = {
       const token = user.data?.islamicToken || "";
 
       const res = await axios.get(
-        `https://rakib-api.vercel.app/api/quiz?category=Islamic&apikey=rakib69&token=${token}`
+        `https://hoon-api.vercel.app/api/quiz?category=Islamic&apikey=hoon69&token=${token}`
       );
 
       const q = res.data;

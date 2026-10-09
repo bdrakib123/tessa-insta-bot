@@ -3,7 +3,7 @@ config: {
 name: "birthday",
 aliases: ["wish"],
 version: "2.0",
-author: "Rakib",
+author: "Hoon",
 role: 0,
 countDown: 5,
 category: "love",

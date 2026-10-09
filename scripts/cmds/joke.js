@@ -5,7 +5,7 @@ module.exports = {
     name: "joke",
     aliases: ["funny", "jokes"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: {

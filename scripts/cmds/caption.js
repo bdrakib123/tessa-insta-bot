@@ -1,11 +1,11 @@
-const { getCaption } = require("../../rakib/customApi/captionApi");
+const { getCaption } = require("../../hoon/customApi/captionApi");
 
 module.exports = {
   config: {
     name: "caption",
     aliases: ["cp"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 0,
     category: "fun",
     guide: "{pn} [en/funny/sad/romantic]"

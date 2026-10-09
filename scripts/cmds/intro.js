@@ -2,7 +2,7 @@ module.exports = {
 	config: {
 		name: "intro",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 3,
 		role: 0,
 		shortDescription: {

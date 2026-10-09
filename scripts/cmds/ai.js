@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "ai",
 		version: "1.0",
-		author: "Rakib",
+		author: "Hoon",
 		countDown: 5,
 		role: 0,
 		shortDescription: "Generate AI Image",

@@ -7,7 +7,7 @@ module.exports = {
 	config: {
 		name: "update",
 		version: "1.5",
-		author: "NTKhang+Rakib",
+		author: "Hoon",
 		role: 2,
 		description: {
 			en: "Check for and install updates for the chatbot.",

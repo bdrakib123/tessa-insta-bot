@@ -2,13 +2,13 @@ const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
     name: "pair",
     aliases: ["pr"],
-    author: "Rakib",
+    author: "Hoon",
     category: "love",
   },
 

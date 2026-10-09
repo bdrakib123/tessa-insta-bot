@@ -1,6 +1,6 @@
 // set bash title
 process.stdout.write(
-  "\x1b]2;Goat Bot V2 - Made by NTKhang Fixed by Rakib \x1b\x5c"
+  "\x1b]2;Goat Bot V2 - Made by NTKhang Fixed by Hoon \x1b\x5c"
 );
 const defaultRequire = require;
 
@@ -942,7 +942,7 @@ const infoBox = [
   boxLine("  ● PLATFORM    : FACEBOOK"),
   boxLine(),
   boxLine("  OWNER         : HOON"),
-  boxLine("  DEVELOPER     : RAKIB"),
+  boxLine("  DEVELOPER     : HOON"),
   boxLine(),
   boxBottom
 ];
@@ -977,7 +977,7 @@ console.log(
 console.log();
 
 const subTitle =
-  `TESSA BOT@${currentVersion} - Advanced Messenger Bot`;
+  `HOON TESSA BOT@${currentVersion} - Advanced Messenger Bot`;
 
 console.log(
   center(
@@ -991,7 +991,7 @@ console.log(
 console.log();
 
 const release =
-  "◆  TESSA BOT  •  PREMIUM EDITION  ◆";
+  "◆  HOON TESSA BOT  •  PREMIUM EDITION  ◆";
 
 console.log(
   center(
@@ -2538,7 +2538,7 @@ async function startBot(loginWithEmail = false) {
               api &&
               typeof api.getThreadInfo === "function" &&
               typeof api.getThreadList === "function" &&
-              !api.__rakibThreadInfoFallback
+              !api.__hoonThreadInfoFallback
             ) {
               const originalGetThreadInfo = api.getThreadInfo.bind(api);
 
@@ -2711,7 +2711,7 @@ async function startBot(loginWithEmail = false) {
                 }
               };
 
-              api.__rakibThreadInfoFallback = true;
+              api.__hoonThreadInfoFallback = true;
             }
             // ================= END THREAD INFO FALLBACK =================
 

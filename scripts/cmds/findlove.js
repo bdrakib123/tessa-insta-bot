@@ -3,7 +3,7 @@ module.exports = {
     name: "findlove",
     aliases: ["matchmaker"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
     description: "Find love matches in the group",

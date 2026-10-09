@@ -3,7 +3,7 @@ module.exports = {
     name: "finduser",
     aliases: ["searchuser"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 2,
     category: "owner",

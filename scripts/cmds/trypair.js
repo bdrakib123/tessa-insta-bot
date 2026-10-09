@@ -6,7 +6,7 @@ module.exports = {
     name: "trypair",
     aliases: ["tp"],
     version: "2.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Randomly use pair/fun commands",

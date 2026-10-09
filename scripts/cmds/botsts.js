@@ -1,11 +1,11 @@
-const { loadBox } = require("../../rakib/customId/ownBox");
+const { loadBox } = require("../../hoon/customId/ownBox");
 
 module.exports = {
 config: {
 name: "botsts",
 aliases: [],
 version: "4.1",
-author: "Rakib",
+author: "Hoon",
 countDown: 5,
 role: 0,
 shortDescription: "Bot add/remove log",

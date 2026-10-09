@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "autoreact",
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 0,
     role: 0,
     shortDescription: "Auto React",

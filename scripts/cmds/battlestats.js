@@ -4,7 +4,7 @@ const fs    = require("fs");
 const path  = require("path");
 
 const BG_URL = "https://drive.google.com/uc?export=download&id=1agM67cer6p7YSGopRiWMQylSdlqTjBsN";
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 const W = 720, H = 1280;
 
@@ -131,7 +131,7 @@ module.exports = {
     name: "battlestats",
     aliases: ["bstats", "fstats", "fighterstats", "battleprofile"],
     version: "4.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 8,
     role: 0,
     shortDescription: { en: "🃏 View your fighter profile card" },

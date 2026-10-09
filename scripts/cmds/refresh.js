@@ -5,7 +5,7 @@ module.exports = {
   config: {
     name: "refresh",
     version: "2.0",
-    author: "NTKhang / Rakib",
+    author: "Hoon",
     countDown: 10,
     role: 0,
 
@@ -110,7 +110,7 @@ module.exports = {
          * getAvatarUrl() will download the latest picture on next use.
          */
         const avatarCacheDir =
-            path.join(__dirname, "../../rakib/cache");
+            path.join(__dirname, "../../hoon/cache");
 
         for (const member of members) {
             const userID = String(member.userID);

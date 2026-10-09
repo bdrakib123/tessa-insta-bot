@@ -70,8 +70,8 @@ config.json
 spamData.json
 
 # Generated cache
-rakib/cache/
+hoon/cache/
 scripts/cmds/cache/
 
 # Avatar cache
-rakib/cache/avatar_*.jpg
+hoon/cache/avatar_*.jpg

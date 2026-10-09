@@ -1,5 +1,5 @@
 const axios = require("axios");
-const { loadOwner } = require("../../rakib/customId/ownerUid");
+const { loadOwner } = require("../../hoon/customId/ownerUid");
 
 async function isOwner(uid) {
   const owner = await loadOwner();
@@ -16,7 +16,7 @@ module.exports = {
     name: "deploy",
     aliases: ["renderdeploy", "redeploy"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     role: 2,
     shortDescription: {
       en: "Deploy latest commit on Render"

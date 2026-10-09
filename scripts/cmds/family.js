@@ -1,7 +1,7 @@
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
-const { getAvatarUrl } = require("../../rakib/customApi/getAvatarUrl");
+const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -9,7 +9,7 @@ module.exports = {
     name: "family",
     aliases: ["fmly"],
     version: "1.0",
-    author: "Rakib",
+    author: "Hoon",
     countDown: 5,
     role: 0,
     shortDescription: "Family moment",
