@@ -64,7 +64,7 @@ module.exports = {
 
       // ✅ correct endpoint
       const apiUrl =
-        `${apiUrls.prayer}/api/ramadan?location=${encodeURIComponent(location)}&apikey=hoon69`;
+        `${apiUrls.prayer}/api/ramadan?location=${encodeURIComponent(location)}&apikey=rakib69`;
 
       const res = await axios.get(apiUrl);
 

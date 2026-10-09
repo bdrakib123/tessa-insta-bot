@@ -175,7 +175,7 @@ module.exports = {
       const searchUrl =
         `${api.ytv}/api/search?q=` +
         `${encodeURIComponent(query)}` +
-        `&apikey=hoon69`;
+        `&apikey=rakib69`;
 
       const res = await axios.get(searchUrl, {
         timeout: 30000

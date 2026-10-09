@@ -1,7 +1,7 @@
 const axios = require("axios");
 
 const TEACH_API = "https://rakib-api.vercel.app/api/simma-teach";
-const API_KEY = "hoon69";
+const API_KEY = "rakib69";
 
 module.exports.config = {
   name: "simma-teach",

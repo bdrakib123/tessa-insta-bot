@@ -1,6 +1,6 @@
 const axios = require("axios");
 
-const API_KEY = "hoon69";
+const API_KEY = "rakib69";
 
 const CHAT_API   = "https://rakib-api.vercel.app/api/simma-chat";
 const AI_API     = "https://rakib-api.vercel.app/api/simma-ct";
