@@ -6,85 +6,206 @@ module.exports = {
   config: {
     name: "tiktok",
     aliases: ["tik"],
-    version: "1.1",
+    version: "2.0",
     author: "Rakib Hasan",
     countDown: 5,
     role: 0,
+
     shortDescription: "TikTok Search",
-    longDescription: "Search TikTok videos with thumbnails and download by reply",
+
+    longDescription:
+      "Search TikTok videos using Rakib TikTok API and download selected videos by reply.",
+
     category: "media",
+
     guide: "{pn} <query>"
   },
 
-  onStart: async function ({ message, args, event, api, commandName }) {
+  onStart: async function ({
+    message,
+    args,
+    event,
+    commandName
+  }) {
+    let wait;
+
     try {
       const query = args.join(" ").trim();
 
       if (!query) {
-        return message.reply("⚠️ | Please enter a search query.");
+        return message.reply(
+          "⚠️ | Please enter a TikTok search query."
+        );
       }
 
-      // RAW JSON API URL
+      /*
+       * ==========================================
+       * RAW GITHUB API CONFIG
+       * ==========================================
+       */
+
       const rawApi =
         "https://raw.githubusercontent.com/bdrakib6t9/HOON/main/apiUrl.json";
 
-      // Fetch API URLs
-      const apiData = await axios.get(rawApi, {
+      const apiConfig = await axios.get(rawApi, {
         timeout: 30000
       });
 
-      const baseUrl = apiData.data?.tik;
+      const baseUrl = String(apiConfig.data?.tik || "")
+        .trim()
+        .replace(/\/+$/, "");
 
       if (!baseUrl) {
-        return message.reply("❌ | TikTok API URL not found.");
+        return message.reply(
+          "❌ | TikTok API URL not found in apiUrl.json."
+        );
       }
 
-      const wait = await message.reply(
+      /*
+       * ==========================================
+       * SEARCH
+       * POST /search
+       * ==========================================
+       */
+
+      wait = await message.reply(
 `🔍 Searching TikTok...
+
 📝 Query: ${query}
 ⏳ Please wait...`
       );
 
-      const apiUrl =
-        `${baseUrl}/api/tiktok/search?q=${encodeURIComponent(query)}&apikey=rakib69`;
+      const searchResponse = await axios.post(
+        `${baseUrl}/search`,
+        {
+          type: "keyword",
+          query,
+          limit: 10,
+          cursor: 0,
+          fan_out: 1
+        },
+        {
+          timeout: 120000,
+          headers: {
+            "Content-Type": "application/json"
+          }
+        }
+      );
 
-      const res = await axios.get(apiUrl, {
-        timeout: 60000
-      });
+      const data = searchResponse.data;
 
       if (
-        !res.data ||
-        !res.data.status ||
-        !Array.isArray(res.data.data) ||
-        res.data.data.length === 0
+        !data ||
+        !Array.isArray(data.results) ||
+        data.results.length === 0
       ) {
         try {
-          await message.unsend(wait.messageID, event.threadID);
+          await message.unsend(
+            wait.messageID,
+            event.threadID
+          );
         } catch {}
 
-        return message.reply("❌ | No results found.");
+        return message.reply(
+          "❌ | No TikTok results found."
+        );
       }
 
-      const results = res.data.data
-        .filter(item => item && item.no_watermark)
-        .slice(0, 10);
+      /*
+       * ==========================================
+       * NORMALIZE RESULTS
+       * ==========================================
+       */
+
+      const results = data.results
+        .filter(item => item && item.id)
+        .slice(0, 10)
+        .map(item => ({
+          id: item.id,
+
+          title:
+            item.description ||
+            "TikTok Video",
+
+          author:
+            item.author_username ||
+            item.author_unique_id ||
+            "Unknown",
+
+          authorName:
+            item.author_username ||
+            item.author_unique_id ||
+            "Unknown",
+
+          thumbnail:
+            item.cover ||
+            item.cover_url ||
+            item.thumbnail ||
+            null,
+
+          region:
+            item.region_code ||
+            "Unknown",
+
+          views:
+            Number(item.view_count || 0),
+
+          likes:
+            Number(item.like_count || 0),
+
+          comments:
+            Number(item.comment_count || 0),
+
+          shares:
+            Number(item.share_count || 0)
+        }));
 
       if (results.length === 0) {
         try {
-          await message.unsend(wait.messageID, event.threadID);
+          await message.unsend(
+            wait.messageID,
+            event.threadID
+          );
         } catch {}
 
-        return message.reply("❌ | No downloadable results found.");
+        return message.reply(
+          "❌ | No usable TikTok results found."
+        );
       }
 
-      const cacheFolder = path.join(__dirname, "cache");
+      /*
+       * ==========================================
+       * CACHE
+       * ==========================================
+       */
+
+      const cacheFolder = path.join(
+        __dirname,
+        "cache"
+      );
 
       await fs.ensureDir(cacheFolder);
 
-      let msg = `╭──『 TIKTOK SEARCH 』──╮\n`;
-      msg += `🔎 Query: ${query}\n`;
-      msg += `📦 Results: ${results.length}\n`;
-      msg += `╰────────────────────╯\n\n`;
+      /*
+       * ==========================================
+       * BUILD RESULT MESSAGE
+       * ==========================================
+       */
+
+      let msg =
+        `╭──『 TIKTOK SEARCH 』──╮\n`;
+
+      msg +=
+        `🔎 Query: ${query}\n`;
+
+      msg +=
+        `📦 Results: ${results.length}\n`;
+
+      msg +=
+        `⚡ API: Rakib TikTok API\n`;
+
+      msg +=
+        `╰────────────────────╯\n\n`;
 
       const attachments = [];
       const thumbnailPaths = [];
@@ -92,19 +213,24 @@ module.exports = {
       for (let i = 0; i < results.length; i++) {
         const item = results[i];
 
-        const author =
-          item.author ||
-          item.authorName ||
-          item.username ||
-          "Unknown";
+        const title = String(
+          item.title || "TikTok Video"
+        );
 
-        const title =
-          item.title ||
-          item.desc ||
-          "No title";
+        msg +=
+          `〔 ${i + 1} 〕 ${item.author}\n`;
 
-        msg += `〔 ${i + 1} 〕 ${author}\n`;
-        msg += `🎬 ${title.slice(0, 80)}${title.length > 80 ? "..." : ""}\n\n`;
+        msg +=
+          `🎬 ${title.slice(0, 80)}${
+            title.length > 80 ? "..." : ""
+          }\n`;
+
+        msg +=
+          `👁 ${formatNumber(item.views)}  ❤️ ${formatNumber(item.likes)}\n\n`;
+
+        /*
+         * Download thumbnail
+         */
 
         if (item.thumbnail) {
           try {
@@ -113,87 +239,168 @@ module.exports = {
               `thumb_${Date.now()}_${i}.jpg`
             );
 
-            const thumbRes = await axios({
-              url: item.thumbnail,
-              method: "GET",
-              responseType: "arraybuffer",
-              headers: {
-                "User-Agent": "Mozilla/5.0"
-              },
-              timeout: 30000
-            });
+            const thumbResponse = await axios.get(
+              item.thumbnail,
+              {
+                responseType: "arraybuffer",
+                headers: {
+                  "User-Agent":
+                    "Mozilla/5.0"
+                },
+                timeout: 30000
+              }
+            );
 
             await fs.writeFile(
               thumbPath,
-              Buffer.from(thumbRes.data)
+              Buffer.from(
+                thumbResponse.data
+              )
             );
 
-            attachments.push(fs.createReadStream(thumbPath));
-            thumbnailPaths.push(thumbPath);
+            attachments.push(
+              fs.createReadStream(thumbPath)
+            );
+
+            thumbnailPaths.push(
+              thumbPath
+            );
 
           } catch (error) {
-            console.log(`Thumbnail ${i + 1} failed: ${error.message}`);
+            console.log(
+              `Thumbnail ${i + 1} failed:`,
+              error.message
+            );
           }
         }
       }
 
-      msg += `💬 Reply with a number (1-${results.length}) to download video.`;
+      msg +=
+        `💬 Reply with a number (1-${results.length}) to download.`;
 
-      // Remove searching message
+      /*
+       * Remove searching message
+       */
+
       try {
-        await message.unsend(wait.messageID, event.threadID);
-      } catch (error) {
-        console.log(
-          "Failed to unsend search message:",
-          error.message
+        await message.unsend(
+          wait.messageID,
+          event.threadID
         );
-      }
+      } catch {}
+
+      /*
+       * Send results
+       */
 
       const sent = await message.reply({
         body: msg,
-        attachment: attachments
+        attachment:
+          attachments.length > 0
+            ? attachments
+            : undefined
       });
 
-      // Remove thumbnail files after sending
+      /*
+       * Delete thumbnails later
+       */
+
       setTimeout(async () => {
         for (const file of thumbnailPaths) {
           try {
-            if (await fs.pathExists(file)) {
+            if (
+              await fs.pathExists(file)
+            ) {
               await fs.remove(file);
             }
           } catch {}
         }
       }, 30000);
 
-      // Save reply information
-      global.GoatBot.onReply.set(sent.messageID, {
-        commandName,
-        author: event.senderID,
-        results,
-        messageID: sent.messageID,
-        threadID: event.threadID,
-        rawApi
-      });
+      /*
+       * ==========================================
+       * SAVE REPLY DATA
+       * ==========================================
+       */
 
-    } catch (err) {
-      console.error("TikTok Search Error:", err);
+      global.GoatBot.onReply.set(
+        sent.messageID,
+        {
+          commandName,
+
+          author:
+            event.senderID,
+
+          results,
+
+          messageID:
+            sent.messageID,
+
+          threadID:
+            event.threadID,
+
+          baseUrl
+        }
+      );
+
+    } catch (error) {
+      console.error(
+        "TikTok Search Error:",
+        error
+      );
+
+      if (wait) {
+        try {
+          await message.unsend(
+            wait.messageID,
+            event.threadID
+          );
+        } catch {}
+      }
 
       return message.reply(
-`❌ | Search failed.
+`❌ | TikTok search failed.
 
-${err.message}`
+${error.response?.data?.detail ||
+  error.response?.data?.message ||
+  error.message}`
       );
     }
   },
 
-  onReply: async function ({ message, Reply, event, api }) {
+  /*
+   * ============================================
+   * ON REPLY
+   * ============================================
+   */
+
+  onReply: async function ({
+    message,
+    Reply,
+    event
+  }) {
+    let downloading;
+
     try {
-      // Only original user can select
-      if (String(event.senderID) !== String(Reply.author)) {
+      /*
+       * Only original user
+       */
+
+      if (
+        String(event.senderID) !==
+        String(Reply.author)
+      ) {
         return;
       }
 
-      const num = parseInt(String(event.body).trim(), 10);
+      /*
+       * Parse number
+       */
+
+      const num = parseInt(
+        String(event.body).trim(),
+        10
+      );
 
       if (
         Number.isNaN(num) ||
@@ -205,105 +412,233 @@ ${err.message}`
         );
       }
 
-      const video = Reply.results[num - 1];
+      const video =
+        Reply.results[num - 1];
 
-      if (!video || !video.no_watermark) {
+      if (!video || !video.id) {
         return message.reply(
-          "❌ | Video download link not found."
+          "❌ | TikTok video ID not found."
         );
       }
 
-      // Remove search result message
+      /*
+       * ==========================================
+       * REMOVE SEARCH RESULT
+       * ==========================================
+       */
+
       try {
-        await message.unsend(Reply.messageID, event.threadID);
-      } catch (error) {
-        console.log(
-          "Failed to unsend TikTok result:",
-          error.message
+        await message.unsend(
+          Reply.messageID,
+          event.threadID
         );
-      }
-
-      const downloading = await message.reply(
-`⏳ Downloading video ${num}...
-📥 Please wait...`
-      );
-
-      const cacheFolder = path.join(__dirname, "cache");
-
-      await fs.ensureDir(cacheFolder);
-
-      const filePath = path.join(
-        cacheFolder,
-        `tik_${Date.now()}_${event.senderID}.mp4`
-      );
-
-      try {
-        const response = await axios({
-          method: "GET",
-          url: video.no_watermark,
-          responseType: "stream",
-          headers: {
-            "User-Agent": "Mozilla/5.0",
-            "Referer": "https://www.tiktok.com/"
-          },
-          timeout: 300000,
-          maxContentLength: Infinity,
-          maxBodyLength: Infinity
-        });
-
-        const writer = fs.createWriteStream(filePath);
-
-        response.data.pipe(writer);
-
-        await new Promise((resolve, reject) => {
-          writer.on("finish", resolve);
-          writer.on("error", reject);
-
-          response.data.on("error", reject);
-        });
-
-      } catch (downloadError) {
-        try {
-          if (await fs.pathExists(filePath)) {
-            await fs.remove(filePath);
-          }
-        } catch {}
-
-        try {
-          await message.unsend(downloading.messageID, event.threadID);
-        } catch {}
-
-        return message.reply(
-`❌ | Download failed.
-
-${downloadError.message}`
-        );
-      }
-
-      // Remove downloading message
-      try {
-        await message.unsend(downloading.messageID, event.threadID);
       } catch {}
 
-      // Send video
-      const sentVideo = await message.reply({
-        body:
+      /*
+       * ==========================================
+       * DOWNLOAD MESSAGE
+       * ==========================================
+       */
+
+      downloading =
+        await message.reply(
+`⏳ Downloading video ${num}...
+
+👤 ${video.author}
+📥 Please wait...`
+        );
+
+      const cacheFolder =
+        path.join(
+          __dirname,
+          "cache"
+        );
+
+      await fs.ensureDir(
+        cacheFolder
+      );
+
+      const filePath =
+        path.join(
+          cacheFolder,
+          `tik_${Date.now()}_${event.senderID}.mp4`
+        );
+
+      /*
+       * ==========================================
+       * VIDEO URL
+       * ==========================================
+       *
+       * We don't use TikTok CDN URL directly.
+       *
+       * API:
+       * GET /video?url=VIDEO_URL
+       *
+       * First resolve video ID to
+       * actual TikTok video URL.
+       */
+
+      const tiktokUrl =
+        `https://www.tiktok.com/@${encodeURIComponent(
+          video.author
+        )}/video/${video.id}`;
+
+      const videoResponse =
+        await axios.get(
+          `${Reply.baseUrl}/video`,
+          {
+            params: {
+              url: tiktokUrl
+            },
+
+            timeout: 120000
+          }
+        );
+
+      const videoData =
+        videoResponse.data;
+
+      /*
+       * ==========================================
+       * GET DOWNLOAD URL
+       * ==========================================
+       */
+
+      let downloadUrl =
+        videoData?.data?.download_url ||
+        videoData?.data?.play_url ||
+        null;
+
+      if (!downloadUrl) {
+        throw new Error(
+          "Download URL not found from TikTok API."
+        );
+      }
+
+      /*
+       * ==========================================
+       * DOWNLOAD USING API
+       * ==========================================
+       *
+       * IMPORTANT:
+       * The Render API /download endpoint
+       * uses yt-dlp, so the bot does not
+       * directly hit TikTok CDN.
+       */
+
+      const response =
+        await axios.get(
+          `${Reply.baseUrl}/download`,
+          {
+            params: {
+              url: tiktokUrl
+            },
+
+            responseType:
+              "arraybuffer",
+
+            timeout: 300000,
+
+            maxContentLength:
+              Infinity,
+
+            maxBodyLength:
+              Infinity
+          }
+        );
+
+      /*
+       * Validate response
+       */
+
+      if (
+        !response.data ||
+        !response.data.length
+      ) {
+        throw new Error(
+          "Empty video response."
+        );
+      }
+
+      /*
+       * Save MP4
+       */
+
+      await fs.writeFile(
+        filePath,
+        Buffer.from(
+          response.data
+        )
+      );
+
+      /*
+       * Check file
+       */
+
+      const stat =
+        await fs.stat(
+          filePath
+        );
+
+      if (!stat.size) {
+        throw new Error(
+          "Downloaded video file is empty."
+        );
+      }
+
+      /*
+       * ==========================================
+       * REMOVE DOWNLOAD MESSAGE
+       * ==========================================
+       */
+
+      try {
+        await message.unsend(
+          downloading.messageID,
+          event.threadID
+        );
+      } catch {}
+
+      /*
+       * ==========================================
+       * SEND VIDEO
+       * ==========================================
+       */
+
+      const sentVideo =
+        await message.reply({
+          body:
 `🚀 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 🤖
 🎬 𝗧𝗶𝗸𝗧𝗼𝗸 𝗩𝗶𝗱𝗲𝗼 𝗗𝗲𝗹𝗶𝘃𝗲𝗿𝗲𝗱
 💎 𝗤𝘂𝗮𝗹𝗶𝘁𝘆 𝗖𝗼𝗻𝘁𝗲𝗻𝘁
 ━━━━━━━━━━━━━━
 👤 Author: ${video.author || "Unknown"}
 📝 ${video.title || "TikTok Video"}
+👁 Views: ${formatNumber(video.views)}
+❤️ Likes: ${formatNumber(video.likes)}
 ━━━━━━━━━━━━━━
 modified:hoon`,
-        attachment: fs.createReadStream(filePath)
-      });
 
-      // Delete downloaded file
+          attachment:
+            fs.createReadStream(
+              filePath
+            )
+        });
+
+      /*
+       * Delete downloaded file
+       */
+
       setTimeout(async () => {
         try {
-          if (await fs.pathExists(filePath)) {
-            await fs.remove(filePath);
+          if (
+            await fs.pathExists(
+              filePath
+            )
+          ) {
+            await fs.remove(
+              filePath
+            );
           }
         } catch (error) {
           console.log(
@@ -311,18 +646,72 @@ modified:hoon`,
             error.message
           );
         }
-      }, 10000);
+      }, 15000);
 
       return sentVideo;
 
-    } catch (err) {
-      console.error("TikTok Download Error:", err);
+    } catch (error) {
+      console.error(
+        "TikTok Download Error:",
+        error
+      );
+
+      if (downloading) {
+        try {
+          await message.unsend(
+            downloading.messageID,
+            event.threadID
+          );
+        } catch {}
+      }
 
       return message.reply(
-`❌ | Download failed.
+`❌ | TikTok download failed.
 
-${err.message}`
+${error.response?.data?.detail ||
+  error.response?.data?.message ||
+  error.message}`
       );
     }
   }
 };
+
+
+/*
+ * ============================================
+ * HELPERS
+ * ============================================
+ */
+
+function formatNumber(number) {
+  number = Number(number || 0);
+
+  if (number >= 1000000000) {
+    return (
+      (number / 1000000000)
+        .toFixed(1)
+        .replace(".0", "") +
+      "B"
+    );
+  }
+
+  if (number >= 1000000) {
+    return (
+      (number / 1000000)
+        .toFixed(1)
+        .replace(".0", "") +
+      "M"
+    );
+  }
+
+  if (number >= 1000) {
+    return (
+      (number / 1000)
+        .toFixed(1)
+        .replace(".0", "") +
+      "K"
+    );
+  }
+
+  return String(number);
+}
