@@ -237,13 +237,13 @@ module.exports = {
             ctx.fillStyle = "rgba(8, 14, 28, 0.9)";
             ctx.strokeStyle = "rgba(161, 0, 255, 0.85)";
             ctx.lineWidth = 1.8;
-            ctx.beginPath(); 
-            ctx.roundRect(x, y - 26, pillW, 38, 8); 
-            ctx.fill(); 
+            ctx.beginPath();
+            ctx.roundRect(x, y - 26, pillW, 38, 8);
+            ctx.fill();
             ctx.stroke();
-            
+
             // Label Text
-            ctx.fillStyle = COLOR_CYAN; 
+            ctx.fillStyle = COLOR_CYAN;
             ctx.fillText(label, x + 14, y + 1);
 
             // Value Text (Dynamically offset right after pill)
@@ -257,12 +257,12 @@ module.exports = {
         function progressBar(x, y, w, h, percent, primaryCol = COLOR_CYAN, secCol = COLOR_PURPLE) {
             ctx.fillStyle = "rgba(0,0,0,0.65)";
             ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
-            
+
             const fill = Math.min(w * (percent / 100), w);
             const g = ctx.createLinearGradient(x, 0, x + fill, 0);
             g.addColorStop(0, primaryCol);
             g.addColorStop(1, secCol);
-            
+
             shadow(secCol, 15);
             ctx.fillStyle = g;
             ctx.beginPath(); ctx.roundRect(x, y, fill, h, 14); ctx.fill();
@@ -274,7 +274,7 @@ module.exports = {
             ctx.lineWidth = 16;
             ctx.strokeStyle = "rgba(0,0,0,0.7)";
             ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-            
+
             shadow(color, 25);
             ctx.strokeStyle = color;
             ctx.lineCap = "round";
@@ -282,7 +282,7 @@ module.exports = {
             ctx.arc(x, y, r, -Math.PI / 2, (percent / 100) * Math.PI * 2 - Math.PI / 2);
             ctx.stroke();
             clearShadow();
-            
+
             ctx.font = "bold 38px sans-serif";
             ctx.fillStyle = "#FFFFFF";
             ctx.textAlign = "center";
@@ -315,15 +315,15 @@ module.exports = {
         shadow(COLOR_CYAN, 30);
         ctx.font = "bold 68px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("⚡HOON TESSA BOT UPTIME", 280, 100);
+        ctx.fillText("⚡TESSA BOT UPTIME", 280, 100);
         clearShadow();
-        
+
         ctx.font = "bold 24px sans-serif";
         ctx.fillStyle = COLOR_CYAN;
         ctx.fillText("L I V E   A N A L Y T I C S   &   S Y S T E M   M O N I T O R", 380, 150);
 
         // ==========================================
-        // LAYOUT MAPPING 
+        // LAYOUT MAPPING
         // ==========================================
 
         // 1. SYSTEM RUNTIME MATRIX (FULL WIDTH)
@@ -334,7 +334,7 @@ module.exports = {
         // 2. NETWORK LATENCY (HALF WIDTH LEFT)
         card(60, 480, 620, 290, "Network Latency");
         let pingColor = latency < 150 ? "#00FF88" : latency < 300 ? "#FFC107" : COLOR_PINK;
-        
+
         ctx.font = "bold 80px sans-serif";
         shadow(pingColor, 25);
         ctx.fillStyle = pingColor;
@@ -351,14 +351,14 @@ module.exports = {
         ctx.fillStyle = "#FFFFFF";
         ctx.fillText(host.toUpperCase(), 760, 600);
         clearShadow();
-        
+
         borderedInfoRow("Platform OS", platform.toUpperCase(), 760, 690);
         borderedInfoRow("System Arch", arch, 760, 740);
 
         // 4. PROCESSOR (CPU) (HALF WIDTH LEFT)
         card(60, 800, 620, 290, "Processor CPU");
         circleMeter(180, 950, 80, cpuUsage, COLOR_PURPLE);
-        
+
         borderedInfoRow("Logic Cores", `${cpuCores} Threads`, 310, 915);
         const cpuText = cpuModel.length > 20 ? cpuModel.substring(0, 20) + "..." : cpuModel;
         borderedInfoRow("CPU Model", cpuText, 310, 985);
@@ -371,7 +371,7 @@ module.exports = {
 
         // 6. GLOBAL SYSTEM RAM (FULL WIDTH - FIXED DYNAMIC NO-OVERLAP LAYOUT)
         card(60, 1120, 1280, 270, "Global System RAM");
-        
+
         ctx.font = "bold 52px sans-serif";
         ctx.fillStyle = "#FFFFFF";
         textShadow();
@@ -413,11 +413,11 @@ module.exports = {
         ctx.font = "bold 30px sans-serif";
         ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
         ctx.fillText("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", 700, 1840);
-        
+
         shadow(COLOR_CYAN, 25);
         ctx.fillStyle = COLOR_CYAN;
         ctx.font = "bold 30px sans-serif";
-        ctx.fillText("THANKS FOR USEING HOON TESSA BOT", 700, 1890);
+        ctx.fillText("THANKS FOR USEING TESSA BOT", 700, 1890);
         clearShadow();
         ctx.textAlign = "left";
 
@@ -425,7 +425,7 @@ module.exports = {
         // EXPORT AND SEND
         // ==========================================
         const cachePath = path.join(__dirname, "cache", "uptime_cyberpunk_no_overlap.png");
-        
+
         if (!fs.existsSync(path.join(__dirname, "cache"))) {
             fs.mkdirSync(path.join(__dirname, "cache"));
         }
@@ -433,7 +433,7 @@ module.exports = {
         fs.writeFileSync(cachePath, canvas.toBuffer("image/png"));
 
         api.unsendMessage(messageIDToEdit);
-        
+
         api.sendMessage({
           body: `🚀 Tessa Bot System\n\n⏱️ Uptime: ${uptimeBot}\n⚡ Latency: ${latency}ms\n🖥️ Server: ${host}`,
           attachment: fs.createReadStream(cachePath)
@@ -443,7 +443,7 @@ module.exports = {
           }
         }, event.messageID);
 
-      }, 1000); 
+      }, 1000);
 
     } catch (err) {
       console.error(err);
