@@ -29,7 +29,7 @@ module.exports = {
       const token = user.data?.islamicToken || "";
 
       const res = await axios.get(
-        `https://hoon-api.vercel.app/api/quiz?category=Islamic&apikey=hoon69&token=${token}`
+        `https://rakib-api.vercel.app/api/quiz?category=Islamic&apikey=hoon69&token=${token}`
       );
 
       const q = res.data;

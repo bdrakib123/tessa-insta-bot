@@ -1,6 +1,6 @@
 const axios = require("axios");
 
-const TEACH_API = "https://hoon-api.vercel.app/api/simma-teach";
+const TEACH_API = "https://rakib-api.vercel.app/api/simma-teach";
 const API_KEY = "hoon69";
 
 module.exports.config = {

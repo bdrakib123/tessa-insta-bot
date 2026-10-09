@@ -125,7 +125,7 @@ module.exports = {
 
     try {
       const response = await axios.get(
-        "https://hoon-api.vercel.app/api/simma-remove",
+        "https://rakib-api.vercel.app/api/simma-remove",
         {
           params: {
             question,

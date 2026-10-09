@@ -2,9 +2,9 @@ const axios = require("axios");
 
 const API_KEY = "hoon69";
 
-const CHAT_API   = "https://hoon-api.vercel.app/api/simma-chat";
-const AI_API     = "https://hoon-api.vercel.app/api/simma-ct";
-const LISTEN_API = "https://hoon-api.vercel.app/api/simma-listen";
+const CHAT_API   = "https://rakib-api.vercel.app/api/simma-chat";
+const AI_API     = "https://rakib-api.vercel.app/api/simma-ct";
+const LISTEN_API = "https://rakib-api.vercel.app/api/simma-listen";
 
 const triggers = [
   "bby",

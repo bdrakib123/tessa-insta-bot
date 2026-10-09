@@ -24,7 +24,7 @@ module.exports = {
 
         try {
             const res = await axios.get(
-                "https://hoon-api.vercel.app/api/grok",
+                "https://rakib-api.vercel.app/api/grok",
                 {
                     params: {
                         text: query
