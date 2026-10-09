@@ -1,99 +1,367 @@
-// TESSA_TEMP_HTML_LOG_BLOCKER
-// Prevent huge Facebook HTML responses from flooding the terminal.
-const __tessaOriginalConsole = {
-    log: console.log,
-    error: console.error,
-    warn: console.warn
+/**
+ * TESSA BOT
+ * @author NTKhang
+ * Modified & optimized by Rakib
+ */
+
+"use strict";
+
+process.env.NODE_ENV = process.env.NODE_ENV || "production";
+process.env.EXPRESS_NO_WARNINGS = "true";
+
+const { spawn } = require("child_process");
+const express = require("express");
+const log = require("./logger/log.js");
+
+const app = express();
+
+const PORT = Number(process.env.PORT) || 3000;
+const BOT_FILE = "./tessa.js";
+
+let child = null;
+let shuttingDown = false;
+let restartTimer = null;
+let restartCount = 0;
+
+const MAX_RESTARTS = 10;
+const RESTART_DELAY = 3000;
+
+// ============================================================
+// FACEBOOK HTML LOG BLOCKER
+// ============================================================
+
+const originalConsole = {
+    log: console.log.bind(console),
+    error: console.error.bind(console),
+    warn: console.warn.bind(console)
 };
 
-function __tessaIsHugeFacebookHtml(value) {
+function isHugeFacebookHTML(value) {
     if (typeof value !== "string") return false;
 
+    if (value.length < 5000) return false;
+
     return (
-        value.length > 5000 &&
-        (
-            value.includes("<!DOCTYPE html") ||
-            value.includes("<html") ||
-            value.includes("CurrentCommunityInitialData") ||
-            value.includes("requireLazy(")
-        )
+        value.includes("<!DOCTYPE html") ||
+        value.includes("<html") ||
+        value.includes("CurrentCommunityInitialData") ||
+        value.includes("requireLazy(") ||
+        value.includes("MqttChannel")
     );
 }
 
-function __tessaHasHugeFacebookHtml(args) {
-    return args.some(__tessaIsHugeFacebookHtml);
+function containsHugeFacebookHTML(args) {
+    return args.some(isHugeFacebookHTML);
 }
 
 console.log = (...args) => {
-    if (__tessaHasHugeFacebookHtml(args)) {
-        __tessaOriginalConsole.warn(
+    if (containsHugeFacebookHTML(args)) {
+        originalConsole.warn(
             "[TESSA] Large Facebook HTML log suppressed"
         );
         return;
     }
-    __tessaOriginalConsole.log(...args);
+
+    originalConsole.log(...args);
 };
 
 console.error = (...args) => {
-    if (__tessaHasHugeFacebookHtml(args)) {
-        __tessaOriginalConsole.warn(
+    if (containsHugeFacebookHTML(args)) {
+        originalConsole.warn(
             "[TESSA] Large Facebook HTML error suppressed"
         );
         return;
     }
-    __tessaOriginalConsole.error(...args);
+
+    originalConsole.error(...args);
 };
 
 console.warn = (...args) => {
-    if (__tessaHasHugeFacebookHtml(args)) {
-        __tessaOriginalConsole.warn(
+    if (containsHugeFacebookHTML(args)) {
+        originalConsole.warn(
             "[TESSA] Large Facebook HTML warning suppressed"
         );
         return;
     }
-    __tessaOriginalConsole.warn(...args);
+
+    originalConsole.warn(...args);
 };
-// END TESSA_TEMP_HTML_LOG_BLOCKER
 
-/**
- * @author NTKhang
- * ! The source code is written by NTKhang, please don't change the author's name everywhere. Thank you for using
- * ! Official source code: https://github.com/ntkhang03/Goat-Bot-V2
- * ! If you do not download the source code from the above address, you are using an unknown version and at risk of having your account hacked
- */
-process.env.NODE_ENV = "production";
-process.env.EXPRESS_NO_WARNINGS = "true";
+// ============================================================
+// EXPRESS SERVER
+// ============================================================
 
-process.env.NODE_ENV = "production";
-process.env.EXPRESS_NO_WARNINGS = "true";
-
-const { spawn } = require("child_process");
-const log = require("./logger/log.js");
-const express = require("express");
-const app = express();
+app.disable("x-powered-by");
 
 app.get("/", (req, res) => {
-	res.status(200).send("Rakib Goat Bot Running");
+    res.status(200).send("TESSA BOT Running 🚀");
 });
 
-// Render MUST detect a running web server
-app.listen(process.env.PORT || 3000, () => {
-	console.log("Web service running on port:", process.env.PORT || 3000);
+app.get("/ping", (req, res) => {
+    res.status(200).json({
+        status: "online",
+        bot: "TESSA BOT",
+        uptime: Math.floor(process.uptime()),
+        pid: process.pid,
+        restartCount,
+        time: new Date().toISOString()
+    });
 });
 
-function startProject() {
-	const child = spawn("node", ["Goat.js"], {
-		cwd: __dirname,
-		stdio: ["inherit", "inherit", "inherit", "ipc"],
-		shell: false // FIXED (better)
-	});
+app.get("/health", (req, res) => {
+    const online = child && !child.killed;
 
-	child.on("close", (code) => {
-		if (code == 2) {
-			log.info("Restarting Project...");
-			startProject();
-		}
-	});
+    res.status(online ? 200 : 503).json({
+        status: online ? "online" : "offline",
+        bot: "TESSA BOT",
+        pid: child?.pid || null,
+        uptime: Math.floor(process.uptime()),
+        restartCount,
+        time: new Date().toISOString()
+    });
+});
+
+const server = app.listen(PORT, "0.0.0.0", () => {
+    log.info(
+        "WEB SERVER",
+        `TESSA BOT web server running on port ${PORT}`
+    );
+});
+
+// ============================================================
+// ERROR GUARD
+// ============================================================
+
+function isECONNRESET(error) {
+    return (
+        error?.code === "ECONNRESET" ||
+        String(error).includes("ECONNRESET")
+    );
 }
 
-startProject();
+process.on("uncaughtException", error => {
+    if (isECONNRESET(error)) {
+        log.warn("NETWORK", "ECONNRESET ignored");
+        return;
+    }
+
+    log.err(
+        "UNCAUGHT_EXCEPTION",
+        error?.stack || error
+    );
+});
+
+process.on("unhandledRejection", error => {
+    if (isECONNRESET(error)) {
+        log.warn("NETWORK", "ECONNRESET ignored");
+        return;
+    }
+
+    log.err(
+        "UNHANDLED_REJECTION",
+        error?.stack || error
+    );
+});
+
+// ============================================================
+// START TESSA
+// ============================================================
+
+function startTessa() {
+    if (shuttingDown) return;
+
+    if (child && !child.killed) {
+        log.warn(
+            "TESSA",
+            "Bot process is already running"
+        );
+        return;
+    }
+
+    if (restartCount >= MAX_RESTARTS) {
+        log.err(
+            "TESSA",
+            `Maximum restart limit reached (${MAX_RESTARTS}).`
+        );
+
+        shutdown("MAX_RESTARTS");
+        return;
+    }
+
+    log.info(
+        "TESSA",
+        `Starting TESSA BOT... attempt ${restartCount + 1}`
+    );
+
+    child = spawn(
+        process.execPath,
+        [BOT_FILE],
+        {
+            cwd: __dirname,
+
+            stdio: [
+                "inherit",
+                "inherit",
+                "inherit",
+                "ipc"
+            ],
+
+            shell: false,
+
+            env: {
+                ...process.env,
+                NODE_ENV: process.env.NODE_ENV || "production"
+            }
+        }
+    );
+
+    // --------------------------------------------------------
+    // CHILD IPC
+    // --------------------------------------------------------
+
+    child.on("message", message => {
+        if (message === "heartbeat") {
+            log.info("HEARTBEAT", "TESSA BOT alive");
+        }
+    });
+
+    // --------------------------------------------------------
+    // CHILD ERROR
+    // --------------------------------------------------------
+
+    child.on("error", error => {
+        log.err(
+            "TESSA_PROCESS_ERROR",
+            error?.stack || error
+        );
+    });
+
+    // --------------------------------------------------------
+    // CHILD EXIT
+    // --------------------------------------------------------
+
+    child.on("close", (code, signal) => {
+        child = null;
+
+        if (shuttingDown) {
+            log.info(
+                "TESSA",
+                "Bot process closed during shutdown."
+            );
+            return;
+        }
+
+        log.warn(
+            "TESSA",
+            `Bot exited. code=${code}, signal=${signal || "none"}`
+        );
+
+        // Exit code 0 normally means intentional shutdown.
+        if (code === 0) {
+            log.info(
+                "TESSA",
+                "Bot stopped normally. Restarting..."
+            );
+        }
+
+        restartCount++;
+
+        if (restartCount >= MAX_RESTARTS) {
+            log.err(
+                "TESSA",
+                `Too many restarts (${MAX_RESTARTS}).`
+            );
+
+            shutdown("MAX_RESTARTS");
+            return;
+        }
+
+        log.info(
+            "TESSA",
+            `Restarting in ${RESTART_DELAY / 1000}s...`
+        );
+
+        clearTimeout(restartTimer);
+
+        restartTimer = setTimeout(() => {
+            restartTimer = null;
+            startTessa();
+        }, RESTART_DELAY);
+    });
+}
+
+// ============================================================
+// SAFE SHUTDOWN
+// ============================================================
+
+function shutdown(signal) {
+    if (shuttingDown) return;
+
+    shuttingDown = true;
+
+    log.warn(
+        "SYSTEM",
+        `${signal} received. Shutting down TESSA BOT...`
+    );
+
+    clearTimeout(restartTimer);
+
+    if (child && !child.killed) {
+        try {
+            child.kill("SIGTERM");
+        }
+        catch (error) {
+            log.err(
+                "SHUTDOWN",
+                error?.stack || error
+            );
+        }
+    }
+
+    const forceExitTimer = setTimeout(() => {
+        if (child && !child.killed) {
+            try {
+                child.kill("SIGKILL");
+            }
+            catch {}
+        }
+
+        try {
+            server.close();
+        }
+        catch {}
+
+        process.exit(0);
+    }, 5000);
+
+    forceExitTimer.unref();
+
+    try {
+        server.close(() => {
+            if (!child || child.killed) {
+                process.exit(0);
+            }
+        });
+    }
+    catch {
+        process.exit(0);
+    }
+}
+
+// ============================================================
+// SIGNALS
+// ============================================================
+
+process.on("SIGINT", () => {
+    shutdown("SIGINT");
+});
+
+process.on("SIGTERM", () => {
+    shutdown("SIGTERM");
+});
+
+// ============================================================
+// START
+// ============================================================
+
+startTessa();
