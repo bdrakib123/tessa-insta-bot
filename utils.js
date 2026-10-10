@@ -233,37 +233,97 @@ function safeBigInt(v) {
 /* =========================
    UNLIMITED SUFFIX SYSTEM
 ========================= */
-function indexToSuffix(index) {
-	if (index === 0) return "";
-	if (index === 1) return "k";
-	if (index === 2) return "m";
-	if (index === 3) return "b";
-	if (index === 4) return "t";
-	if (index === 5) return "q";
 
-	index -= 6;
-	let s = "";
-	while (index >= 0) {
-		s = String.fromCharCode(97 + (index % 26)) + s;
-		index = Math.floor(index / 26) - 1;
-	}
-	return s;
+// ============================================================
+// MONEY SUFFIX SYSTEM
+// ============================================================
+// 1  = K
+// 2  = M
+// 3  = B
+// 4  = Q
+// 5  = S
+// 6  = O
+// 7  = N
+// 8  = D
+//
+// 9  = AA
+// 10 = AB
+// ...
+// 34 = AZ
+// 35 = BA
+// ...
+// 101 = DO
+//
+// Single A-Z suffixes are NEVER used.
+// ============================================================
+
+const SINGLE_SUFFIXES = [
+    "K", "M", "B", "Q",
+    "S", "O", "N", "D"
+];
+
+const SUFFIXES = ["", ...SINGLE_SUFFIXES];
+
+function generateDoubleSuffix(index) {
+    // index 1 -> AA
+    // index 2 -> AB
+    // ...
+    // index 26 -> AZ
+    // index 27 -> BA
+
+    let n = index - 1;
+
+    const first = Math.floor(n / 26);
+    const second = n % 26;
+
+    return (
+        String.fromCharCode(65 + first) +
+        String.fromCharCode(65 + second)
+    );
 }
 
-function suffixToIndex(s = "") {
-	if (!s) return 0;
-	if (s === "k") return 1;
-	if (s === "m") return 2;
-	if (s === "b") return 3;
-	if (s === "t") return 4;
-	if (s === "q") return 5;
+// AA -> ZZ
+for (let i = 1; i <= 676; i++) {
+    SUFFIXES.push(generateDoubleSuffix(i));
+}
 
-	let n = 0;
-	for (const c of s) {
-		if (c < "a" || c > "z") return -1;
-		n = n * 26 + (c.charCodeAt(0) - 96);
-	}
-	return n + 5;
+// AAA -> ZZZ...
+function generateLongSuffix(number) {
+    let n = number;
+    let result = "";
+
+    while (n > 0) {
+        n--;
+        result = String.fromCharCode(65 + (n % 26)) + result;
+        n = Math.floor(n / 26);
+    }
+
+    return result;
+}
+
+// Continue after ZZ with AAA...
+for (let i = 703; i <= 20000; i++) {
+    SUFFIXES.push(generateLongSuffix(i));
+}
+
+function suffixToIndex(suffix) {
+    if (!suffix) return 0;
+
+    const value = String(suffix).trim().toUpperCase();
+
+    const index = SUFFIXES.indexOf(value);
+
+    return index >= 0 ? index : -1;
+}
+
+function indexToSuffix(index) {
+    index = Number(index);
+
+    if (!Number.isInteger(index) || index < 0) {
+        return "";
+    }
+
+    return SUFFIXES[index] || "";
 }
 
 /* =========================
@@ -326,12 +386,12 @@ function parseAmount(arg, mode, wallet, bank, loan) {
 }
 
 /* =========================
-   AUTO BANK DEPOSIT (150cs)
+   AUTO BANK DEPOSIT (150DO)
 ========================= */
-const WALLET_LIMIT = (() => {
-	const idx = suffixToIndex("cs");
-	return 150n * (1000n ** BigInt(idx));
-})();
+
+// New: 150DO
+// DO = suffix index 101
+const WALLET_LIMIT = 150n * (1000n ** 101n);
 
 function applyWalletLimit(wallet, bank) {
 	wallet = safeBigInt(wallet);

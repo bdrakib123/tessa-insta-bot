@@ -84,7 +84,7 @@ module.exports = {
       resultLine = `💸 Loss: -${utils.formatMoney(bet)}`;
     }
 
-    /* ===== AUTO BANK LIMIT (150cs) ===== */
+    /* ===== AUTO BANK LIMIT (150DO) ===== */
     const fixed = utils.applyWalletLimit(wallet, bank);
     wallet = fixed.wallet;
     bank   = fixed.bank;

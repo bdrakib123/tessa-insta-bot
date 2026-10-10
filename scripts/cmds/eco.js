@@ -41,7 +41,7 @@ module.exports = {
       return message.reply(getLang("helpMenu"));
     }
 
-    const WALLET_LIMIT = utils.parseAmount("150cs");
+    const WALLET_LIMIT = utils.parseAmount("150DO");
     const action = args[0]?.toLowerCase(); // add, reset
 
     // Target User ID (UID) বের করার লজিক

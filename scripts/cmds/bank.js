@@ -25,7 +25,7 @@ module.exports = {
       noLoan: "❌ No active loan",
 
       walletFull:
-        "⚠️ Wallet balance limit (150cs) is already full.\n" +
+        "⚠️ Wallet balance limit (150DO) is already full.\n" +
         "🏦 Your money is safe in the bank.",
 
       walletLimitHit:
@@ -115,7 +115,7 @@ module.exports = {
       wallet += actual;
       bank -= actual;
 
-      // 2️⃣ GLOBAL wallet cap (150cs auto bank)
+      // 2️⃣ GLOBAL wallet cap (150DO auto bank)
       ({ wallet, bank } = utils.applyWalletLimit(wallet, bank));
 
       await save();
