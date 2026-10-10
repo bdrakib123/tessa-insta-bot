@@ -165,7 +165,7 @@ module.exports = {
       // ------------------------------------------------------
       let msg =
 `╭────『 THREAD LIST 』────╮
- 🤖 HOON TESSA BOT
+ 🤖 TESSA BOT
  📦 Active Groups: ${uniqueThreads.length}
 
 

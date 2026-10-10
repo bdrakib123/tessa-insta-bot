@@ -150,7 +150,7 @@ module.exports = {
 
       let msg =
 `╭────『 GROUP LIST 』────╮
- 🤖 HOON TESSA BOT
+ 🤖 TESSA BOT
  📦 Active Groups: ${uniqueGroups.length}
 
 
