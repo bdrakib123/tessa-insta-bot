@@ -5,22 +5,24 @@ const { loadOwner } = require("../../hoon/customId/ownerUid");
 module.exports = {
   config: {
     name: "control",
-    aliases: ["controller", "controls"],
-    version: "2.0",
+    aliases: ["ctrl"],
+    version: "1.0",
     author: "Rakib",
     countDown: 5,
     role: 0,
     category: "system",
 
     description: {
-      en: "Manage Role 5 controllers"
+      en: "Manage user roles"
     },
 
     guide: {
       en:
-        "{pn} add <uid | @mention | reply>\n" +
-        "{pn} remove <uid | @mention | reply>\n" +
-        "{pn} list"
+        "{pn} role 0 <uid | @mention | reply>\n" +
+        "{pn} role 2 <uid | @mention | reply>\n" +
+        "{pn} role 3 <uid | @mention | reply>\n" +
+        "{pn} role 4 <uid | @mention | reply>\n" +
+        "{pn} role 5 <uid | @mention | reply>"
     }
   },
 
@@ -55,76 +57,55 @@ module.exports = {
     }
 
     // =====================================================
-    // ⚙️ INIT CONTROL USERS
+    // ⚙️ INIT CONFIG
     // =====================================================
 
-    if (!Array.isArray(config.controlUsers)) {
-      config.controlUsers = [];
-    }
+    if (!Array.isArray(config.adminBot))
+      config.adminBot = [];
+
+    if (!Array.isArray(config.premiumUsers))
+      config.premiumUsers = [];
+
+    if (!Array.isArray(config.devUsers))
+      config.devUsers = [];
+
+    if (!Array.isArray(config.ownerBot))
+      config.ownerBot = [];
 
     // সব UID string করা
-    config.controlUsers = config.controlUsers
-      .map(uid => String(uid))
-      .filter(uid => /^\d+$/.test(uid));
+    config.adminBot = config.adminBot.map(String);
+    config.premiumUsers = config.premiumUsers.map(String);
+    config.devUsers = config.devUsers.map(String);
+    config.ownerBot = config.ownerBot.map(String);
+
+    // =====================================================
+    // 🎯 CHECK COMMAND
+    // =====================================================
 
     const action = String(args[0] || "").toLowerCase();
+    const role = Number(args[1]);
 
-    // =====================================================
-    // 💾 SAVE CONFIG
-    // =====================================================
-
-    const saveConfig = () => {
-      try {
-        writeFileSync(
-          global.client.dirConfig,
-          JSON.stringify(config, null, 2)
-        );
-
-        return true;
-      } catch (err) {
-        console.error("[CONTROL] Config save error:", err);
-        return false;
-      }
-    };
-
-    // =====================================================
-    // 📋 LIST ROLE 5 CONTROLLERS
-    // =====================================================
-
-    if (
-      action === "list" ||
-      action === "-l"
-    ) {
-
-      if (config.controlUsers.length === 0) {
-        return message.reply(
-          "╭──〔🎮 ROLE 5 CONTROLLERS〕──╮\n\n" +
-          "❌ | বর্তমানে কোনো Role 5 controller নেই।\n\n" +
-          "╰────────────────────────╯"
-        );
-      }
-
-      const list = await Promise.all(
-        config.controlUsers.map(async (uid, index) => {
-
-          let name = "Unknown";
-
-          try {
-            name = await usersData.getName(uid);
-          } catch {}
-
-          return (
-            `${index + 1}. ${name}\n` +
-            `   └─ UID: ${uid}`
-          );
-        })
-      );
-
+    if (action !== "role") {
       return message.reply(
-        "╭──〔🎮 ROLE 5 CONTROLLERS〕──╮\n\n" +
-        list.join("\n\n") +
-        "\n\n╰────────────────────────╯\n" +
-        `🎮 Total: ${config.controlUsers.length}`
+        "╭──〔🎛️ CONTROL ROLE〕──╮\n\n" +
+        "control role 0 <uid>\n" +
+        "control role 2 <uid>\n" +
+        "control role 3 <uid>\n" +
+        "control role 4 <uid>\n" +
+        "control role 5 <uid>\n\n" +
+        "💡 UID, @mention অথবা reply ব্যবহার করা যাবে।\n\n" +
+        "╰──────────────────────╯"
+      );
+    }
+
+    // =====================================================
+    // 🎖️ VALID ROLE
+    // =====================================================
+
+    if (![0, 2, 3, 4, 5].includes(role)) {
+      return message.reply(
+        "❌ | Invalid role.\n\n" +
+        "Available roles: 0, 2, 3, 4, 5"
       );
     }
 
@@ -164,196 +145,157 @@ module.exports = {
 
     else {
       uids = args
-        .slice(1)
+        .slice(2)
         .map(String)
         .filter(uid => /^\d+$/.test(uid));
     }
 
     // Duplicate remove
-    uids = [...new Set(uids)];
+    uids = [
+      ...new Set(
+        uids
+          .map(String)
+          .filter(uid => /^\d+$/.test(uid))
+      )
+    ];
 
     // =====================================================
-    // ➕ ADD ROLE 5
+    // ❌ NO VALID UID
     // =====================================================
 
-    if (
-      action === "add" ||
-      action === "-a"
-    ) {
-
-      if (uids.length === 0) {
-        return message.reply(
-          "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
-          "📌 Example:\n" +
-          "control add 61578362017875\n" +
-          "control add @User\n" +
-          "Reply করে: control add"
-        );
-      }
-
-      const added = [];
-      const alreadyControl = [];
-
-      for (const uid of uids) {
-
-        if (config.controlUsers.includes(uid)) {
-          alreadyControl.push(uid);
-          continue;
-        }
-
-        config.controlUsers.push(uid);
-        added.push(uid);
-      }
-
-      // Save
-      if (added.length > 0) {
-
-        const saved = saveConfig();
-
-        if (!saved) {
-          return message.reply(
-            "❌ | Role 5 add হয়েছে কিন্তু config save করা যায়নি।"
-          );
-        }
-      }
-
-      let reply = "";
-
-      // Added
-      if (added.length > 0) {
-
-        const names = await Promise.all(
-          added.map(async uid => {
-
-            let name = "Unknown";
-
-            try {
-              name = await usersData.getName(uid);
-            } catch {}
-
-            return `• ${name} (${uid})`;
-          })
-        );
-
-        reply +=
-          "╭──〔✅ ROLE 5 ADDED〕──╮\n\n" +
-          names.join("\n") +
-          "\n\n╰────────────────────╯";
-      }
-
-      // Already controller
-      if (alreadyControl.length > 0) {
-
-        if (reply) reply += "\n\n";
-
-        reply +=
-          "⚠️ | Already Role 5:\n" +
-          alreadyControl
-            .map(uid => `• ${uid}`)
-            .join("\n");
-      }
-
-      return message.reply(reply);
+    if (uids.length === 0) {
+      return message.reply(
+        "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
+        "📌 Example:\n" +
+        "control role 5 61578362017875\n" +
+        "control role 4 @User\n" +
+        "Reply করে: control role 3"
+      );
     }
 
     // =====================================================
-    // ➖ REMOVE ROLE 5
+    // 💾 SAVE CONFIG
     // =====================================================
 
-    if (
-      action === "remove" ||
-      action === "-r"
-    ) {
-
-      if (uids.length === 0) {
-        return message.reply(
-          "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
-          "📌 Example:\n" +
-          "control remove 61578362017875\n" +
-          "control remove @User\n" +
-          "Reply করে: control remove"
-        );
-      }
-
-      const removed = [];
-      const notControl = [];
-
-      for (const uid of uids) {
-
-        const index =
-          config.controlUsers.indexOf(uid);
-
-        if (index === -1) {
-          notControl.push(uid);
-          continue;
-        }
-
-        config.controlUsers.splice(index, 1);
-        removed.push(uid);
-      }
-
-      // Save
-      if (removed.length > 0) {
-
-        const saved = saveConfig();
-
-        if (!saved) {
-          return message.reply(
-            "❌ | Role 5 remove হয়েছে কিন্তু config save করা যায়নি।"
-          );
-        }
-      }
-
-      let reply = "";
-
-      // Removed
-      if (removed.length > 0) {
-
-        const names = await Promise.all(
-          removed.map(async uid => {
-
-            let name = "Unknown";
-
-            try {
-              name = await usersData.getName(uid);
-            } catch {}
-
-            return `• ${name} (${uid})`;
-          })
+    const saveConfig = () => {
+      try {
+        writeFileSync(
+          global.client.dirConfig,
+          JSON.stringify(config, null, 2)
         );
 
-        reply +=
-          "╭──〔✅ ROLE 5 REMOVED〕──╮\n\n" +
-          names.join("\n") +
-          "\n\n╰──────────────────────╯";
+        return true;
+      } catch (err) {
+        console.error("[CONTROL] Config save error:", err);
+        return false;
+      }
+    };
+
+    // =====================================================
+    // 🎖️ ROLE NAME
+    // =====================================================
+
+    const roleNames = {
+      0: "USER",
+      2: "BOT ADMIN",
+      3: "PREMIUM",
+      4: "DEVELOPER",
+      5: "OWNER"
+    };
+
+    // =====================================================
+    // 🔄 CHANGE ROLE
+    // =====================================================
+
+    const changed = [];
+
+    for (const uid of uids) {
+
+      // ---------------------------------------------------
+      // Remove from ALL existing special roles
+      // ---------------------------------------------------
+
+      config.adminBot = config.adminBot.filter(
+        id => String(id) !== uid
+      );
+
+      config.premiumUsers = config.premiumUsers.filter(
+        id => String(id) !== uid
+      );
+
+      config.devUsers = config.devUsers.filter(
+        id => String(id) !== uid
+      );
+
+      config.ownerBot = config.ownerBot.filter(
+        id => String(id) !== uid
+      );
+
+      // ---------------------------------------------------
+      // Add to requested role
+      // ---------------------------------------------------
+
+      if (role === 2) {
+        config.adminBot.push(uid);
       }
 
-      // Not controller
-      if (notControl.length > 0) {
-
-        if (reply) reply += "\n\n";
-
-        reply +=
-          "⚠️ | These users don't have Role 5:\n" +
-          notControl
-            .map(uid => `• ${uid}`)
-            .join("\n");
+      else if (role === 3) {
+        config.premiumUsers.push(uid);
       }
 
-      return message.reply(reply);
+      else if (role === 4) {
+        config.devUsers.push(uid);
+      }
+
+      else if (role === 5) {
+        config.ownerBot.push(uid);
+      }
+
+      // Role 0 = no special role
+
+      changed.push(uid);
     }
 
     // =====================================================
-    // ❌ INVALID USAGE
+    // 💾 SAVE
+    // =====================================================
+
+    const saved = saveConfig();
+
+    if (!saved) {
+      return message.reply(
+        "❌ | Role change হয়েছে কিন্তু config save করা যায়নি।"
+      );
+    }
+
+    // =====================================================
+    // 👤 GET USER NAMES
+    // =====================================================
+
+    const names = await Promise.all(
+      changed.map(async uid => {
+
+        let name = "Unknown";
+
+        try {
+          name = await usersData.getName(uid);
+        } catch {}
+
+        return `• ${name} (${uid})`;
+      })
+    );
+
+    // =====================================================
+    // ✅ RESULT
     // =====================================================
 
     return message.reply(
-      "╭──〔🎮 CONTROL COMMAND〕──╮\n\n" +
-      "➕ control add <uid>\n" +
-      "➖ control remove <uid>\n" +
-      "📋 control list\n\n" +
-      "💡 UID, @mention অথবা reply দিয়ে ব্যবহার করা যাবে।\n\n" +
-      "╰──────────────────────────╯"
+      "╭──〔✅ ROLE UPDATED〕──╮\n\n" +
+      names.join("\n") +
+      "\n\n" +
+      `🎖️ New Role: ${role}\n` +
+      `🏷️ ${roleNames[role]}\n\n` +
+      "╰──────────────────────╯"
     );
   }
 };
