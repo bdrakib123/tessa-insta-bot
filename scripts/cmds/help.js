@@ -79,7 +79,7 @@ module.exports = {
         `│ ⏳ Cooldown: ${configCommand.countDown || 0}s\n` +
         `├─────────────────────⭗\n` +
         `│ 🛠️ Owner & Support: HOON\n` +
-        `│ 🌐 https://www.facebook.com/profile.php?id=61578362017875\n` +
+        `│ 🌐 https://www.facebook.com/profile.php?id=61595053149246\n` +
         `╰─────────────────────⭓`;
 
       return message.reply(response);
@@ -311,7 +311,7 @@ function generateHelpMenu(
     `│ 🔍 ${prefix}help <command>\n` +
     `├─────────────────────⭗\n` +
     `│ 🛠️ Owner & Support: HOON\n` +
-    `│ 🌐 https://www.facebook.com/profile.php?id=61578362017875\n` +
+    `│ 🌐 https://www.facebook.com/profile.php?id=61595053149246\n` +
     `╰─────────────────────⭓`;
 
   return {

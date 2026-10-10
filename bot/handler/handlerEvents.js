@@ -632,7 +632,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                       "Your role is protected, so no ban or kick was applied."
                     : "🚫 You are banned for bad word / 18+ content.\n" +
                       "Plz contact for unban:\n" +
-                      "https://www.facebook.com/profile.php?id=61578362017875";
+                      "https://www.facebook.com/profile.php?id=61595053149246";
 
                 console.log(
                     "[BAD-WORD] Sending warning:",

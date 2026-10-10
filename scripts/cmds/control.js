@@ -167,7 +167,7 @@ module.exports = {
       return message.reply(
         "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
         "📌 Example:\n" +
-        "control role 5 61578362017875\n" +
+        "control role 5 61595053149246\n" +
         "control role 4 @User\n" +
         "Reply করে: control role 3"
       );

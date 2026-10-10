@@ -4182,7 +4182,7 @@ async function startBot(loginWithEmail = false) {
 
 To activate the bot in this group, please contact the bot administrator.
 
-https://www.facebook.com/profile.php?id=61578362017875
+https://www.facebook.com/profile.php?id=61595053149246
 
 After approval, the bot will be activated automatically.`,
                   event.threadID
