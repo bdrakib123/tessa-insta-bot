@@ -330,29 +330,35 @@ function indexToSuffix(index) {
    FORMAT MONEY (NO BUG)
 ========================= */
 function formatMoney(value) {
-	let num = safeBigInt(value);
+    let num = safeBigInt(value);
 
-	const neg = num < 0n;
-	if (neg) num = -num;
+    const neg = num < 0n;
+    if (neg) num = -num;
 
-	if (num < 1000n)
-		return (neg ? "-" : "") + num.toString();
+    if (num < 1000n) {
+        return (neg ? "-" : "") + num.toString();
+    }
 
-	const str = num.toString();
-	const digits = str.length;
+    const str = num.toString();
+    const idx = Math.floor((str.length - 1) / 3);
 
-	const idx = Math.floor((digits - 1) / 3);
-	const leadLen = digits - idx * 3;
+    // Keep up to 2 decimal places without converting BigInt to Number.
+    const leadLen = str.length - (idx * 3);
 
-	const lead = str.slice(0, leadLen);
-	const dec = str.slice(leadLen, leadLen + 1);
+    const whole = str.slice(0, leadLen);
+    const decimal = str
+        .slice(leadLen, leadLen + 2)
+        .replace(/0+$/, "");
 
-	return (
-		(neg ? "-" : "") +
-		lead +
-		(dec ? "." + dec : "") +
-		indexToSuffix(idx)
-	);
+    const formatted =
+        whole +
+        (decimal ? "." + decimal : "");
+
+    return (
+        (neg ? "-" : "") +
+        formatted +
+        indexToSuffix(idx)
+    );
 }
 
 /* =========================
