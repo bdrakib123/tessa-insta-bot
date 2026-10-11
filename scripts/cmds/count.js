@@ -32,14 +32,9 @@ module.exports = {
   },
 
   langs: {
-    endMessage:
-      "\n💡 𝐌𝐞𝐦𝐛𝐞𝐫𝐬 𝐧𝐨𝐭 𝐨𝐧 𝐭𝐡𝐞 𝐥𝐢𝐬𝐭 𝐡𝐚𝐯𝐞𝐧'𝐭 𝐬𝐞𝐧𝐭 𝐚𝐧𝐲 𝐦𝐞𝐬𝐬𝐚𝐠𝐞𝐬 𝐲𝐞𝐭.",
 
     page:
       "\n📖 𝐏𝐚𝐠𝐞 [%1/%2]",
-
-    reply:
-      "💬 𝐑𝐞𝐩𝐥𝐲 𝐭𝐨 𝐭𝐡𝐢𝐬 𝐦𝐞𝐬𝐬𝐚𝐠𝐞 𝐰𝐢𝐭𝐡 𝐚 𝐩𝐚𝐠𝐞 𝐧𝐮𝐦𝐛𝐞𝐫 𝐭𝐨 𝐯𝐢𝐞𝐰 𝐦𝐨𝐫𝐞",
 
     result:
       "👤 %1 \n  ↳ 🏅 𝐑𝐚𝐧𝐤: %2 | 💬 𝐌𝐞𝐬𝐬𝐚𝐠𝐞𝐬: %3",
@@ -441,15 +436,7 @@ module.exports = {
             "page",
             page,
             splitPage.totalPage
-          ) +
-
-          `\n${getLang(
-            "reply"
-          )}` +
-
-          `${getLang(
-            "endMessage"
-          )}`;
+          ) ;
 
         return message.reply(
           msg,
@@ -728,15 +715,7 @@ module.exports = {
         splitPage.totalPage
       ) +
 
-      "\n" +
-
-      getLang(
-        "reply"
-      ) +
-
-      getLang(
-        "endMessage"
-      );
+      "\n" ;
 
     message.reply(
       msg,
