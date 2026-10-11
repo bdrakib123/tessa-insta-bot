@@ -76,3 +76,6 @@ scripts/cmds/cache/
 # Avatar cache
 hoon/cache/avatar_*.jpg
 Fca_Database/database.sqlite.bak
+
+# Login health runtime data
+data/login-health/

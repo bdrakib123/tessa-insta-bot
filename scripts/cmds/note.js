@@ -20,6 +20,10 @@ module.exports = {
 
     onStart: async function ({ event, api, message, args }) {
         try {
+            console.log("[NOTE DEBUG] global.db exists:", !!global.db);
+            console.log("[NOTE DEBUG] noteModel exists:", !!global.db?.noteModel);
+            console.log("[NOTE DEBUG] db keys:", global.db ? Object.keys(global.db) : []);
+
             const Note = global.db?.noteModel;
 
             if (!Note)
