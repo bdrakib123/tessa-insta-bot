@@ -312,6 +312,7 @@ function generateHelpMenu(
     `├─────────────────────⭗\n` +
     `│ 🛠️ Owner & Support: HOON\n` +
     `│ 🌐 https://www.facebook.com/profile.php?id=61595053149246\n` +
+`│ 👑 Admin: https://www.facebook.com/profile.php?id=61594130502179\n` +
     `╰─────────────────────⭓`;
 
   return {
