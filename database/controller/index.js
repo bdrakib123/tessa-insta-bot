@@ -77,7 +77,7 @@ module.exports = async function (api) {
 			process.stderr.clearLine = function () { };
 			spin.start();
 			try {
-				var { threadModel, userModel, dashBoardModel, globalModel, sequelize } = await require("../connectDB/connectSqlite.js")();
+				var { threadModel, userModel, dashBoardModel, globalModel, noteModel, sequelize } = await require("../connectDB/connectSqlite.js")();
 				process.stderr.clearLine = defaultClearLine;
 				spin.stop();
 				log.info("SQLITE", getText("indexController", "connectMySQLSuccess"));
@@ -105,6 +105,7 @@ module.exports = async function (api) {
 		userModel,
 		dashBoardModel,
 		globalModel,
+            noteModel,
 		threadsData,
 		usersData,
 		dashBoardData,
@@ -117,6 +118,7 @@ module.exports = async function (api) {
 		userModel,
 		dashBoardModel,
 		globalModel,
+            noteModel,
 		threadsData,
 		usersData,
 		dashBoardData,
