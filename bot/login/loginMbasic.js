@@ -67,7 +67,76 @@ async function loginMbasic({
         jar: cookieJar
     });
 
+
     const $ = cheerio.load(response.body);
+
+    // Safe diagnostic for Facebook's current login landing page.
+    // Never print password, cookie values, or full response HTML.
+    try {
+        const currentUrl =
+            response?.request?.uri?.href ||
+            response?.headers?.location ||
+            facebookBaseUrl;
+
+        const pageTitle = String(response.body || '')
+            .match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+
+        const inputNames = $('input')
+            .map((_, el) => $(el).attr('name'))
+            .get()
+            .filter(Boolean)
+            .slice(0, 50);
+
+        const formInfo = $('form')
+            .map((_, el) => ({
+                id: $(el).attr('id') || null,
+                method: $(el).attr('method') || null,
+                actionPath: (() => {
+                    const action = $(el).attr('action');
+                    if (!action) return null;
+                    try {
+                        return new URL(action, currentUrl).pathname;
+                    } catch {
+                        return String(action).split('?')[0].slice(0, 200);
+                    }
+                })()
+            }))
+            .get()
+            .slice(0, 20);
+
+        console.log('[FACEBOOK LOGIN PAGE]', {
+            statusCode: response?.statusCode || response?.status || null,
+            url: (() => {
+                try {
+                    return new URL(currentUrl).pathname;
+                } catch {
+                    return String(currentUrl).split('?')[0].slice(0, 200);
+                }
+            })(),
+            title: pageTitle
+                ? pageTitle[1]
+                    .replace(/<[^>]+>/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 150)
+                : '',
+            inputNames,
+            forms: formInfo,
+            markers: {
+                loginForm: $('#login_form').length > 0,
+                passwordInput: $('input[type="password"]').length > 0,
+                emailInput: $('input[type="email"]').length > 0,
+                loginInput: $('input[name="login"]').length > 0,
+                unifiedLogin: /unified\/login_via\/app/i.test(currentUrl)
+            }
+        });
+    } catch (diagError) {
+        console.log(
+            '[FACEBOOK LOGIN PAGE] Diagnostic failed:',
+            diagError.message
+        );
+    }
+
     const loginForm = 'li try_number lsd jazoest m_ts unrecognized_tries bi_xrwh'
         .split(' ')
         .reduce((formFields, fieldName) => {
@@ -80,9 +149,49 @@ async function loginMbasic({
     loginForm.email = loginIdentifier;
 
     let formAction = $('#login_form').attr('action');
+
+    // Facebook may return a page without the legacy mbasic login form.
+    // Never send a request to ".../undefined".
+    if (!formAction) {
+        const initialTitleMatch = String(response.body || '').match(
+            /<title[^>]*>([\s\S]*?)<\/title>/i
+        );
+
+        const initialTitle = initialTitleMatch
+            ? initialTitleMatch[1]
+                .replace(/<[^>]+>/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 150)
+            : '';
+
+        const initialCookies = cookieJar
+            .getCookies(facebookBaseUrl)
+            .map(cookie => cookie.key);
+
+        console.log('[MBASIC LOGIN FORM] Login form not found:', {
+            statusCode: response.statusCode || response.status || null,
+            title: initialTitle,
+            url: response.request?.uri?.href || facebookBaseUrl,
+            cookieNames: initialCookies,
+            hasLoginForm: $('#login_form').length > 0,
+            inputNames: $('#login_form input')
+                .map((_, el) => $(el).attr('name'))
+                .get()
+                .filter(Boolean)
+                .slice(0, 30)
+        });
+
+        const error = new Error(
+            'Facebook mbasic login form was not returned'
+        );
+        error.name = 'LOGIN_FORM_NOT_FOUND';
+        throw error;
+    }
+
     response = await request({
         method: 'POST',
-        url: facebookBaseUrl + formAction,
+        url: new URL(formAction, facebookBaseUrl).href,
         jar: cookieJar,
         form: loginForm
     });
@@ -123,7 +232,7 @@ async function loginMbasic({
                 userAgent,
                 proxy,
                 maxTry,
-                currentTry: currentTry + 0
+                currentTry: currentTry + 1
             });
         }
 
@@ -238,7 +347,31 @@ async function loginMbasic({
         });
     }
 
-    const cookies = cookieJar.getCookies(facebookBaseUrl);
+    
+const cookies = cookieJar.getCookies(facebookBaseUrl);
+
+    const cookieNames = cookies.map(cookie => cookie.key);
+
+    console.log(
+        '[MBASIC LOGIN] Cookies after login:',
+        cookieNames
+    );
+
+    // A successful Facebook session must contain c_user.
+    // datr/fr/sb/locale alone are NOT an authenticated session.
+    const cUserCookie = cookies.find(
+        cookie => cookie.key === 'c_user' && String(cookie.value || '').trim()
+    );
+
+    if (!cUserCookie) {
+        const error = new Error(
+            `Facebook email/password login did not produce an authenticated session. Cookies received: ${cookieNames.join(', ')}`
+        );
+        error.name = 'AUTH_SESSION_NOT_CREATED';
+        error.cookies = cookieNames;
+        throw error;
+    }
+
     const cookieHeader = cookies
         .map((cookie) => `${cookie.key}=${cookie.value}`)
         .join('; ');

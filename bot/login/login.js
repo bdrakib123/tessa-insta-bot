@@ -2408,6 +2408,25 @@ async function startBot(loginWithEmail = false) {
                     );
                   }
 
+                  // A non-empty AppState is NOT enough to prove
+                  // that Facebook authentication succeeded.
+                  // Require a real c_user cookie before continuing.
+                  const freshCookieNames = filteredFreshState
+                    .map(item => item.key || item.name)
+                    .filter(Boolean);
+
+                  const freshCUser = filteredFreshState.find(
+                    item =>
+                      (item.key === "c_user" || item.name === "c_user") &&
+                      String(item.value || "").trim()
+                  );
+
+                  if (!freshCUser) {
+                    throw new Error(
+                      `Config email/password returned no authenticated c_user cookie. Cookies: ${freshCookieNames.join(", ")}`
+                    );
+                  }
+
                   if (
                     facebookAccount.i_user
                   ) {
@@ -2419,7 +2438,7 @@ async function startBot(loginWithEmail = false) {
 
                   log.info(
                     "LOGIN FACEBOOK",
-                    `Config email/password fallback succeeded (${filteredFreshState.length} cookies)`
+                    `Config email/password fallback succeeded (${filteredFreshState.length} cookies, c_user verified)`
                   );
 
                   loginBot(
@@ -4093,18 +4112,124 @@ async function startBot(loginWithEmail = false) {
                * their GC is currently active.
                */
 
+              /*
+               * ==========================================
+               * RUNTIME ROLE-2 AUTHORIZATION
+               * ==========================================
+               *
+               * Role-2 presence is the source of truth.
+               *
+               * whiteListModeThread is NOT used.
+               * whiteListMode is NOT used.
+               *
+               * Current GC participant list is checked
+               * directly for every incoming group event.
+               */
+
               let runtimeThreadActive = false;
 
               if (event?.threadID && event?.isGroup) {
                 try {
+                  const runtimeThreadID =
+                    String(event.threadID);
+
+                  const runtimeInfo =
+                    await api.getThreadInfo(runtimeThreadID);
+
+                  const runtimeAdminBot =
+                    Array.isArray(
+                      global.GoatBot?.config?.adminBot
+                    )
+                      ? global.GoatBot.config.adminBot.map(String)
+                      : [];
+
+                  const participantSet = new Set();
+
+                  if (
+                    Array.isArray(
+                      runtimeInfo?.participantIDs
+                    )
+                  ) {
+                    for (
+                      const id of runtimeInfo.participantIDs
+                    ) {
+                      participantSet.add(String(id));
+                    }
+                  }
+
+                  if (
+                    Array.isArray(runtimeInfo?.members)
+                  ) {
+                    for (
+                      const member of runtimeInfo.members
+                    ) {
+                      if (!member) continue;
+
+                      const id =
+                        member.userID ??
+                        member.id ??
+                        member.uid;
+
+                      if (
+                        id != null &&
+                        member.inGroup !== false
+                      ) {
+                        participantSet.add(String(id));
+                      }
+                    }
+                  }
+
+                  if (
+                    Array.isArray(runtimeInfo?.userInfo)
+                  ) {
+                    for (
+                      const member of runtimeInfo.userInfo
+                    ) {
+                      if (!member) continue;
+
+                      const id =
+                        member.userID ??
+                        member.id ??
+                        member.uid;
+
+                      if (
+                        id != null &&
+                        member.inGroup !== false
+                      ) {
+                        participantSet.add(String(id));
+                      }
+                    }
+                  }
+
+                  runtimeThreadActive =
+                    [...participantSet].some(
+                      uid =>
+                        runtimeAdminBot.includes(uid)
+                    );
+
                   const activeThreads =
                     require("../../scripts/utils/activeThreads");
 
-                  runtimeThreadActive =
-                    activeThreads.has(
-                      String(event.threadID)
+                  if (runtimeThreadActive) {
+                    activeThreads.add(
+                      runtimeThreadID
                     );
+
+                    console.log(
+                      `[Runtime Auth] ${runtimeThreadID}: Role 2 found -> ACTIVE`
+                    );
+                  } else {
+                    activeThreads.remove(
+                      runtimeThreadID
+                    );
+
+                    console.log(
+                      `[Runtime Auth] ${runtimeThreadID}: Role 2 not found -> INACTIVE`
+                    );
+                  }
                 } catch (error) {
+                  runtimeThreadActive = false;
+
                   console.log(
                     `[Runtime Auth Error] ${event.threadID}:`,
                     error?.message || error
@@ -4113,69 +4238,72 @@ async function startBot(loginWithEmail = false) {
               }
 
               /*
-               * AdminBot users are always allowed.
+               * AdminBot / OwnerBot users are always allowed.
                */
               const isAdminBot =
                 (
-                  Array.isArray(global.GoatBot.config.adminBot) &&
+                  Array.isArray(
+                    global.GoatBot.config.adminBot
+                  ) &&
                   global.GoatBot.config.adminBot
                     .map(String)
-                    .includes(String(event.senderID))
+                    .includes(
+                      String(event.senderID)
+                    )
                 ) ||
                 (
-                  Array.isArray(global.GoatBot.config.ownerBot) &&
+                  Array.isArray(
+                    global.GoatBot.config.ownerBot
+                  ) &&
                   global.GoatBot.config.ownerBot
                     .map(String)
-                    .includes(String(event.senderID))
+                    .includes(
+                      String(event.senderID)
+                    )
                 );
 
               /*
-               * Existing user whitelist remains supported.
-               */
-              const isUserWhitelisted =
-                global.GoatBot.config.whiteListMode?.enable == true &&
-                Array.isArray(
-                  global.GoatBot.config.whiteListMode.whiteListIds
-                ) &&
-                global.GoatBot.config.whiteListMode.whiteListIds
-                  .map(String)
-                  .includes(String(event.senderID));
-
-              /*
-               * Thread authorization:
+               * Runtime GC authorization.
                *
-               * - AdminBot -> allow
-               * - User whitelist -> allow
-               * - Runtime Role-2 verified GC -> allow
-               * - Otherwise -> unauthorized command response
+               * Role 2 present -> allow.
+               * Role 2 absent -> block normal users.
                */
               if (
-                global.GoatBot.config.whiteListModeThread?.enable == true &&
+                event?.isGroup &&
                 !isAdminBot &&
-                !isUserWhitelisted &&
                 !runtimeThreadActive
               ) {
-                if (event.senderID == api.getCurrentUserID()) return;
+                if (
+                  event.senderID ==
+                  api.getCurrentUserID()
+                ) {
+                  return;
+                }
 
                 if (
                   !event.body ||
                   !event.body.startsWith(
                     getPrefix(event.threadID)
                   )
-                )
+                ) {
                   return;
+                }
 
                 const last =
-                  global.notifiedThreads[event.threadID] || 0;
+                  global.notifiedThreads[
+                    event.threadID
+                  ] || 0;
 
                 if (
                   Date.now() - last <
                   30 * 60 * 1000
-                )
+                ) {
                   return;
+                }
 
-                global.notifiedThreads[event.threadID] =
-                  Date.now();
+                global.notifiedThreads[
+                  event.threadID
+                ] = Date.now();
 
                 return api.sendMessage(
                   `⚠️ | This group is not authorized to use this bot.
@@ -4187,17 +4315,6 @@ https://www.facebook.com/profile.php?id=61595053149246
 After approval, the bot will be activated automatically.`,
                   event.threadID
                 );
-              }
-
-              /*
-               * Normal user whitelist mode.
-               */
-              if (
-                global.GoatBot.config.whiteListMode?.enable == true &&
-                !isAdminBot &&
-                !isUserWhitelisted
-              ) {
-                return;
               }
 
               if (event.messageID && event.type == "message") {

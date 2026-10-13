@@ -587,20 +587,41 @@ function message(api, event) {
                         try {
                                 global.statusAccountBot = 'good';
 
+                                console.log(
+                                        `[MESSAGE DEBUG] reply() | thread=${event.threadID} | ` +
+                                        `messageID=${event.messageID} | ` +
+                                        `formType=${typeof form} | ` +
+                                        `body=${typeof form === "string" ? form.slice(0, 100) : JSON.stringify(form)?.slice(0, 100)} | ` +
+                                        `apiSend=${typeof api.sendMessage}`
+                                );
 
-
-                                return await api.sendMessage(
+                                const result = await api.sendMessage(
                                         form,
                                         event.threadID,
                                         callback,
                                         event.messageID
                                 );
+
+                                console.log(
+                                        `[MESSAGE DEBUG] sendMessage() SUCCESS | ` +
+                                        `thread=${event.threadID} | result=${JSON.stringify(result)?.slice(0, 300)}`
+                                );
+
+                                return result;
                         }
                         catch (err) {
+                                console.error(
+                                        `[MESSAGE DEBUG] sendMessage() ERROR | ` +
+                                        `thread=${event.threadID} |`,
+                                        err?.stack || err
+                                );
+
                                 if (JSON.stringify(err).includes('spam')) {
                                         setErrorUptime();
                                         throw err;
                                 }
+
+                                throw err;
                         }
                 },
 

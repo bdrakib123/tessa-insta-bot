@@ -44,7 +44,7 @@ module.exports = {
 ➤ github.com/bdrakib6t9
 
 🌍 𝐖𝐞𝐛𝐬𝐢𝐭𝐞
-➤ https://cexyhoon.site.je
+➤ https://cexyrakib.site.je
 
 ━━━━━━━━━━━━━━━━
 ✨ 𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐛𝐲 𝐑𝐀𝐊𝐈𝐁 ✨`;

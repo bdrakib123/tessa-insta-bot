@@ -41,45 +41,13 @@ function normalizeEventGender(gender) {
 async function registerRuntimeThread(threadID, api, threadsData) {
   const tid = String(threadID);
 
-  /*
-   * Only the first user interaction after startup
-   * should trigger the Auto-WLT check.
-   */
-  if (checkedRuntimeThreads.has(tid)) {
-    return false;
-  }
-
-  /*
-   * This GC must have been detected as active during
-   * startup. If it wasn't detected, do not perform
-   * a runtime API scan.
-   */
-  if (!activeThreads.has(tid)) {
-    return false;
-  }
-
-  /*
-   * Do NOT permanently mark the thread as checked yet.
-   *
-   * If Role 2 is not found, the next user interaction
-   * must be allowed to check again.
-   */
   let info = null;
 
   try {
-    /*
-     * Only this GC and only once:
-     * get the latest participant list.
-     */
     info = await api.getThreadInfo(threadID);
   } catch (error) {
-    /*
-     * Allow retry if the first API request failed.
-     */
-    checkedRuntimeThreads.delete(tid);
-
     console.log(
-      `[Auto-WLT] getThreadInfo failed ${tid}:`,
+      `[Runtime Auth] getThreadInfo failed ${tid}:`,
       error?.message || error
     );
 
@@ -96,46 +64,74 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     ? global.GoatBot.config.adminBot.map(String)
     : [];
 
-  const participantIDs = Array.isArray(
-    info.participantIDs
-  )
-    ? info.participantIDs.map(String)
-    : [];
+  /*
+   * Collect participant IDs from every common
+   * getThreadInfo() response format.
+   */
+  const participantSet = new Set();
+
+  if (Array.isArray(info.participantIDs)) {
+    for (const id of info.participantIDs) {
+      participantSet.add(String(id));
+    }
+  }
+
+  if (Array.isArray(info.members)) {
+    for (const member of info.members) {
+      if (!member) continue;
+
+      const id =
+        member.userID ??
+        member.id ??
+        member.uid;
+
+      if (id != null && member.inGroup !== false) {
+        participantSet.add(String(id));
+      }
+    }
+  }
+
+  if (Array.isArray(info.userInfo)) {
+    for (const member of info.userInfo) {
+      if (!member) continue;
+
+      const id =
+        member.userID ??
+        member.id ??
+        member.uid;
+
+      if (id != null && member.inGroup !== false) {
+        participantSet.add(String(id));
+      }
+    }
+  }
+
+  const participantIDs = [...participantSet];
 
   const hasRole2 = participantIDs.some(
     uid => adminBot.includes(uid)
   );
 
   console.log(
-    "[Auto-WLT FIRST INTERACTION]",
-    {
-      threadID: tid,
-      participantCount: participantIDs.length,
-      hasRole2
-    }
+    `[Runtime Auth] ${tid}: participants=${participantIDs.length}, role2=${hasRole2}`
   );
 
-  /*
-   * Role 2 exists -> Auto-WLT.
-   *
-   * Only after a successful Role 2 check do we
-   * permanently mark this runtime interaction as
-   * checked.
-   */
   if (hasRole2) {
+    activeThreads.add(tid);
 
-    checkedRuntimeThreads.add(tid);
+    console.log(
+      `[Runtime Auth] ${tid}: Role 2 found -> ACTIVE`
+    );
 
     return true;
   }
 
-  /*
-   * No Role 2 yet.
-   *
-   * IMPORTANT:
-   * Do not mark this thread as checked.
-   * A later user command/message can retry.
-   */
+  activeThreads.remove(tid);
+
+  console.log(
+    `[Runtime Auth] ${tid}: Role 2 not found -> INACTIVE`
+  );
+
   return false;
 }
 
@@ -502,7 +498,7 @@ module.exports = {
                   await api.sendMessage(
                     `⚠️ | এই গ্রুপে Bot Admin (Role 2) পাওয়া যায়নি.\n\n` +
                     `Bot চালু করতে Bot Admin-এর সাথে যোগাযোগ করুন:\n` +
-                    `https://www.facebook.com/cexyhoon`,
+                    `https://www.facebook.com/profile.php?id=61595053149246`,
                     threadID
                   );
 
@@ -825,6 +821,13 @@ module.exports = {
           if (String(leftID) === botID) {
 
             /*
+             * The bot itself left/were removed.
+             * Runtime authorization must immediately stop.
+             */
+            activeThreads.remove(threadID);
+            checkedRuntimeThreads.delete(String(threadID));
+
+            /*
              * Reset the Role-2 notification flag when the
              * BOT itself leaves/is removed from the GC.
              *
@@ -860,6 +863,59 @@ module.exports = {
             );
 
             return;
+          }
+
+
+          /*
+           * A normal member left.
+           *
+           * Re-check the CURRENT participant list because the
+           * member who left may be a configured Role-2 account.
+           */
+          try {
+            const currentInfo =
+              await api.getThreadInfo(threadID);
+
+            const adminBot =
+              Array.isArray(
+                global.GoatBot?.config?.adminBot
+              )
+                ? global.GoatBot.config.adminBot.map(String)
+                : [];
+
+            const currentParticipants =
+              Array.isArray(
+                currentInfo?.participantIDs
+              )
+                ? currentInfo.participantIDs.map(String)
+                : [];
+
+            const hasRole2 =
+              currentParticipants.some(
+                uid => adminBot.includes(uid)
+              );
+
+            if (hasRole2) {
+              activeThreads.add(threadID);
+
+              console.log(
+                `[Runtime Auth] ${threadID}: Role 2 remains -> ACTIVE`
+              );
+            } else {
+              activeThreads.remove(threadID);
+              checkedRuntimeThreads.delete(
+                String(threadID)
+              );
+
+              console.log(
+                `[Runtime Auth] ${threadID}: Role 2 left -> INACTIVE`
+              );
+            }
+          } catch (runtimeError) {
+            console.log(
+              `[Runtime Auth] Leave re-check error ${threadID}:`,
+              runtimeError?.message || runtimeError
+            );
           }
 
 
