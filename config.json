@@ -1,8 +1,8 @@
 {
   "facebookAccount": {
-    "email": "01724915203kawsar@gmail.com",
-    "password": "shabbir7890",
-    "2FASecret": "",
+    "email": "makimauhh@gmail.com",
+    "password": "Makimaxtessa01#",
+    "2FASecret": "13640265",
     "i_user": "",
     "proxy": null,
     "userAgent": "Mozilla/5.0 (Linux; Android 12; M2102J20SG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/101.0.0.0 Mobile Safari/537.36",
@@ -149,9 +149,9 @@
     "autoReconnect": true,
     "autoLogin": true,
     "credentials": {
-      "email": "01724915203kawsar@gmail.com",
-      "password": "shabbir7890",
-      "twofactor": ""
+      "email": "makimauhh@gmail.com",
+      "password": "Makimaxtessa01#",
+      "twofactor": "13640265"
     }
   },
   "ownerBot": [
