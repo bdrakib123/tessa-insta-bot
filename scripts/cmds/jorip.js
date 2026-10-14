@@ -83,7 +83,15 @@ module.exports = {
     }
 
     // ================= TARGETS =================
+    // শুধু actual group thread + bot member থাকা group
+    const botID = api.getCurrentUserID();
+
     const targets = allThreads
+      .filter(t => t.isGroup === true)
+      .filter(t =>
+        Array.isArray(t.members) &&
+        t.members.some(m => String(m.userID) === String(botID))
+      )
       .filter(t => !(t.banned?.status || t.data?.banned?.status))
       .map(t => t.threadID || t.id)
       .filter(Boolean)

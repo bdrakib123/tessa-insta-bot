@@ -71,20 +71,33 @@ module.exports = {
 			return message.reply(getLang("noThreadData"));
 		}
 
-		// threadID ফিল্টার করা (ব্যানড বাদ)
-		const targets = [];
-		for (const t of allThreads) {
-			const id = t.threadID || t.id;
-			if (!id) continue;
+             // শুধু actual group thread target হবে
+             const targets = [];
+             const botID = api.getCurrentUserID();
 
-			// থ্রেড ব্যানড হলে স্কিপ
-			const bannedInfo = t.banned || t.data?.banned;
-			if (bannedInfo && bannedInfo.status === true) continue;
+             for (const t of allThreads) {
+                     const id = t.threadID || t.id;
+                     if (!id) continue;
 
-			targets.push(id);
-		}
+                     // Personal / inbox thread বাদ
+                     if (t.isGroup !== true) continue;
 
-		if (targets.length === 0) {
+                     // Bot এই group-এর member কিনা নিশ্চিত করা
+                     if (
+                             Array.isArray(t.members) &&
+                             !t.members.some(m => String(m.userID) === String(botID))
+                     ) {
+                             continue;
+                     }
+
+                     // থ্রেড ব্যানড হলে স্কিপ
+                     const bannedInfo = t.banned || t.data?.banned;
+                     if (bannedInfo && bannedInfo.status === true) continue;
+
+                     targets.push(String(id));
+             }
+
+if (targets.length === 0) {
 			return message.reply(getLang("noThreadData"));
 		}
 
