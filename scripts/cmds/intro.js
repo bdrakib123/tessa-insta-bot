@@ -4,7 +4,7 @@ module.exports = {
 		version: "1.0",
 		author: "Hoon",
 		countDown: 3,
-		role: 0,
+		role: 3,
 		shortDescription: {
 			en: "Set or view user intro"
 		},

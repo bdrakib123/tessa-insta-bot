@@ -56,10 +56,12 @@ module.exports = {
       const time = getTime("DD/MM/YYYY HH:mm:ss");
       msg += getLang("footer", author, threadName, threadID, time);
 
-      const { adminBot } = global.GoatBot.config;
+      const { ownerBot } = global.GoatBot.config;
 
-      for (const adminID of adminBot) {
-        await api.sendMessage(msg, adminID);
+      if (!Array.isArray(ownerBot) || ownerBot.length === 0) return;
+
+      for (const ownerID of ownerBot) {
+        await api.sendMessage(msg, ownerID);
       }
 
     } catch (err) {
