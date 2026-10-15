@@ -79,3 +79,6 @@ Fca_Database/database.sqlite.bak
 
 # Login health runtime data
 data/login-health/
+
+bot/login/loginMbasic.js.backup-20261015-133233
+data/

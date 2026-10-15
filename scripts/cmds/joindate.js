@@ -1,505 +1,388 @@
 "use strict";
 
 const {
- getJoinData,
- saveJoinTime,
- init
+    init,
+    getJoinData,
+    saveJoinTime,
+    saveMigrationJoinTime,
+    updateName
 } = require("../../utils/joindateData");
 
-function formatDate(timestamp) {
- return new Intl.DateTimeFormat("en-GB", {
- timeZone: "Asia/Dhaka",
- day: "2-digit",
- month: "2-digit",
- year: "numeric"
- }).format(new Date(timestamp));
-}
-
-function formatTime(timestamp) {
- return new Intl.DateTimeFormat("en-US", {
- timeZone: "Asia/Dhaka",
- hour: "2-digit",
- minute: "2-digit",
- second: "2-digit",
- hour12: true
- }).format(new Date(timestamp));
-}
-
-function timeAgo(timestamp) {
- let diff = Date.now() - Number(timestamp);
-
- if (diff < 0) {
- return "just now";
- }
-
- const seconds = Math.floor(diff / 1000);
- const minutes = Math.floor(seconds / 60);
- const hours = Math.floor(minutes / 60);
- const days = Math.floor(hours / 24);
- const months = Math.floor(days / 30);
- const years = Math.floor(days / 365);
-
- const parts = [];
-
- if (years > 0) {
- parts.push(`${years} year${years !== 1 ? "s" : ""}`);
- diff -= years * 365 * 24 * 60 * 60 * 1000;
- }
-
- const remainingDays = Math.floor(diff / (24 * 60 * 60 * 1000));
-
- if (remainingDays > 0) {
- parts.push(`${remainingDays} day${remainingDays !== 1 ? "s" : ""}`);
- diff -= remainingDays * 24 * 60 * 60 * 1000;
- }
-
- const remainingHours = Math.floor(
- diff / (60 * 60 * 1000)
- );
-
- if (remainingHours > 0) {
- parts.push(`${remainingHours} hour${remainingHours !== 1 ? "s" : ""}`);
- diff -= remainingHours * 60 * 60 * 1000;
- }
-
- const remainingMinutes = Math.floor(
- diff / (60 * 1000)
- );
-
- if (remainingMinutes > 0) {
- parts.push(`${remainingMinutes} minute${remainingMinutes !== 1 ? "s" : ""}`);
- }
-
- if (!parts.length) {
- return "just now";
- }
-
- return parts.join(" ") + " ago";
-}
-
-function getTargetID(event, args) {
-
- // Reply
- if (event.messageReply?.senderID) {
- return String(event.messageReply.senderID);
- }
-
- // Mention
- if (
- event.mentions &&
- Object.keys(event.mentions).length
- ) {
- return String(
- Object.keys(event.mentions)[0]
- );
- }
-
- // UID
- if (
- args?.[0] &&
- /^\d+$/.test(String(args[0]))
- ) {
- return String(args[0]);
- }
-
- // Self
- return String(event.senderID);
-}
-
-/**
- * Search old Facebook thread history for the original
- * log:subscribe event.
- */
-async function findHistoricalJoinTime(
- api,
- threadID,
- targetID
-) {
- if (
- typeof api?.getThreadHistory !== "function"
- ) {
- return null;
- }
-
- const LIMIT = 100;
- const MAX_PAGES = 20;
-
- let before = Date.now();
-
- for (let page = 0; page < MAX_PAGES; page++) {
-
- let history;
-
- try {
- history = await api.getThreadHistory(
- threadID,
- LIMIT,
- before
- );
- }
- catch (error) {
- console.error(
- "[JOINDATE HISTORY]",
- error?.message || error
- );
- return null;
- }
-
- if (
- !Array.isArray(history) ||
- history.length === 0
- ) {
- return null;
- }
-
- let oldestTimestamp = Infinity;
-
- for (const item of history) {
-
- const logType =
- item?.logMessageType ||
- item?.eventType;
-
- if (
- logType === "log:subscribe"
- ) {
-
- const data =
- item?.logMessageData ||
- item?.eventData ||
- {};
-
- const participants =
- data?.addedParticipants ||
- data?.participantsAdded ||
- [];
-
- for (
- const participant of participants
- ) {
-
- let uid = null;
- let name = "Unknown";
-
- if (
- typeof participant === "string" ||
- typeof participant === "number"
- ) {
- uid = String(participant);
- }
- else if (participant) {
- uid =
- participant.userFbId ||
- participant.userID ||
- participant.id ||
- participant.user?.id;
-
- name =
- participant.fullName ||
- participant.name ||
- participant.user?.name ||
- "Unknown";
- }
-
- if (
- uid &&
- String(uid) ===
- String(targetID)
- ) {
-
- const timestamp = Number(
- item?.timestamp ||
- item?.timestampPrecise ||
- item?.timestamp_precise ||
- item?.time
- );
-
- if (
- Number.isFinite(timestamp) &&
- timestamp > 0
- ) {
-
- /*
- * saveJoinTime() uses INSERT OR IGNORE,
- * so temporarily insert if missing.
- */
- await saveJoinTime(
- threadID,
- targetID,
- name
- );
-
- /*
- * Replace the temporary timestamp
- * with the real historical timestamp.
- */
- const dataModule =
- require("../../utils/joindateData");
-
- /*
- * Access the same Sequelize connection
- * through the bot.
- */
- const sequelize =
- global.db?.sequelize;
-
- if (sequelize) {
-
- await sequelize.query(
- `
- UPDATE JoinDates
- SET joinTime = :joinTime,
- name = :name
- WHERE threadID = :threadID
- AND userID = :userID
- `,
- {
- replacements: {
- threadID:
- String(threadID),
- userID:
- String(targetID),
- name,
- joinTime:
- timestamp
- }
- }
- );
-
- }
- else {
- /*
- * If global.db is unavailable,
- * do not claim a historical
- * timestamp was saved.
- */
- return null;
- }
-
- return await getJoinData(
- threadID,
- targetID
- );
- }
- }
- }
- }
-
- const ts = Number(
- item?.timestamp ||
- item?.timestampPrecise ||
- item?.timestamp_precise ||
- item?.time
- );
-
- if (
- Number.isFinite(ts) &&
- ts > 0 &&
- ts < oldestTimestamp
- ) {
- oldestTimestamp = ts;
- }
- }
-
- if (
- !Number.isFinite(oldestTimestamp) ||
- oldestTimestamp >= before
- ) {
- return null;
- }
-
- before = oldestTimestamp - 1;
-
- if (history.length < LIMIT) {
- return null;
- }
- }
-
- return null;
-}
-
 module.exports = {
+    config: {
+        name: "joindate",
+        aliases: ["joined", "jointime"],
+        version: "5.0.0",
+        author: "Hoon",
+        countDown: 5,
+        role: 0,
+        shortDescription: "Show member join date",
+        longDescription: "Show member join date and automatically track missing records",
+        category: "box chat"
+    },
 
- config: {
- name: "joindate",
+    onStart: async function ({ api, event, usersData }) {
+        try {
+            await init();
 
- aliases: [
- "join",
- "joined",
- "jointime"
- ],
+            const threadID = String(event.threadID);
 
- version: "3.0.0",
+            let targetID = null;
 
- author: "Hoon",
+            /*
+             * 1. Reply
+             */
+            if (event.messageReply?.senderID) {
+                targetID = String(event.messageReply.senderID);
+            }
 
- countDown: 3,
+            /*
+             * 2. Mention
+             */
+            if (!targetID && event.mentions) {
+                const mentioned = Object.keys(event.mentions);
 
- role: 0,
+                if (mentioned.length > 0) {
+                    targetID = String(mentioned[0]);
+                }
+            }
 
- shortDescription:
- "Show group join date",
+            /*
+             * 3. UID
+             */
+            if (!targetID && event.body) {
+                const args = event.body.trim().split(/\s+/);
 
- longDescription:
- "Shows when a member joined the group.",
+                if (
+                    args.length >= 2 &&
+                    /^\d+$/.test(args[1])
+                ) {
+                    targetID = args[1];
+                }
+            }
 
- category: "group"
- },
+            /*
+             * 4. Self
+             */
+            if (!targetID) {
+                targetID = String(event.senderID);
+            }
 
- onStart: async function ({
- api,
- event,
- args
- }) {
+            /*
+             * Get existing JoinDate
+             */
+            let data = await getJoinData(
+                threadID,
+                targetID
+            );
 
- try {
+            /*
+             * Get current name
+             */
+            let currentName =
+                data?.name || "Unknown";
 
- await init();
+            try {
+                if (usersData?.get) {
+                    const user =
+                        await usersData.get(targetID);
 
- const threadID =
- String(event.threadID);
+                    if (user?.name) {
+                        currentName = user.name;
 
- const targetID =
- getTargetID(event, args);
+                        if (data) {
+                            await updateName(
+                                threadID,
+                                targetID,
+                                currentName
+                            );
+                        }
+                    }
+                }
+            } catch (error) {
+                console.log(
+                    "[JOINDATE] Name lookup failed:",
+                    error?.message || String(error)
+                );
+            }
 
- console.log(
- "[JOINDATE]",
- "threadID =", threadID,
- "targetID =", targetID
- );
+            /*
+             * ==================================================
+             * AUTOMATIC MIGRATION
+             * ==================================================
+             *
+             * JoinDate না পাওয়া গেলে current time দিয়ে
+             * migration record তৈরি হবে।
+             */
+            if (!data) {
+                const migrationTime = Date.now();
 
- /*
- * First check local database.
- */
- let data =
- await getJoinData(
- threadID,
- targetID
- );
+                console.log(
+                    `[JOINDATE] No record found for ${targetID}`
+                );
 
- /*
- * If old member is not in local DB,
- * search Facebook history.
- */
- if (!data) {
- data =
- await findHistoricalJoinTime(
- api,
- threadID,
- targetID
- );
- }
+                console.log(
+                    `[JOINDATE] Automatically creating migration record...`
+                );
 
- if (!data) {
+                await saveMigrationJoinTime(
+                    threadID,
+                    targetID,
+                    currentName,
+                    migrationTime
+                );
 
- return api.sendMessage(
- "❌ | এই সদস্যের historical Join Time পাওয়া যায়নি।\n\n" +
- "💡 | Facebook history-তেও তার join event পাওয়া যায়নি।",
- threadID,
- event.messageID
- );
- }
+                /*
+                 * Insert হওয়ার পর আবার database থেকে data নেওয়া
+                 */
+                data = await getJoinData(
+                    threadID,
+                    targetID
+                );
 
- const timestamp =
- Number(data.joinTime);
+                if (!data) {
+                    return api.sendMessage(
+                        `❌ | JoinDate record তৈরি করা যায়নি।`,
+                        threadID,
+                        event.messageID
+                    );
+                }
 
- if (
- !Number.isFinite(timestamp) ||
- timestamp <= 0
- ) {
+                console.log(
+                    `[JOINDATE] Migration created for ${targetID}`
+                );
+            }
 
- return api.sendMessage(
- "❌ | Join Time data invalid.",
- threadID,
- event.messageID
- );
- }
+            /*
+             * Validate timestamp
+             */
+            const joinTime =
+                Number(data.joinTime);
 
- let name =
- data.name || "Unknown";
+            if (!Number.isFinite(joinTime)) {
+                return api.sendMessage(
+                    `❌ | JoinTime data invalid.`,
+                    threadID,
+                    event.messageID
+                );
+            }
 
- /*
- * Get latest Facebook name.
- */
- try {
+            const joinDate =
+                new Date(joinTime);
 
- const info =
- await api.getUserInfo(
- targetID
- );
+            /*
+             * Date
+             */
+            const date =
+                joinDate.toLocaleDateString(
+                    "en-GB",
+                    {
+                        timeZone: "Asia/Dhaka",
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric"
+                    }
+                );
 
- if (
- info?.[targetID]?.name
- ) {
- name =
- info[targetID].name;
- }
+            /*
+             * Time
+             */
+            const time =
+                joinDate.toLocaleTimeString(
+                    "en-US",
+                    {
+                        timeZone: "Asia/Dhaka",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: true
+                    }
+                );
 
- }
- catch {}
+            /*
+             * Relative time
+             */
+            const diff =
+                Math.max(
+                    0,
+                    Date.now() - joinTime
+                );
 
- const message =
- `╭─「 GROUP JOIN INFO 」\n` +
- `│\n` +
- `│ 👤 Name: ${name}\n` +
- `│ 🆔 UID: ${targetID}\n` +
- `│\n` + `│ 📅 Joined: ${formatDate(timestamp)}\n` + `│ 🕐 Time: ${formatTime(timestamp)}\n` +
- `│ ⏳ Ago: ${timeAgo(timestamp)}\n` + `│\n` +
- `╰──────────────`; 
- return api.sendMessage( message,
- threadID, event.messageID
- ); 
- } catch (error) { console.error( "[JOINDATE CMD]", error
- ); 
- return api.sendMessage( "❌ | Join Date বের করার সময় সমস্যা হয়েছে.\n\n" + `Error: ${error.message}`,
- event.threadID, event.messageID ); } }, onEvent: async function ({
- api, event }) {
+            const seconds =
+                Math.floor(diff / 1000);
 
- try {
+            const minutes =
+                Math.floor(seconds / 60);
 
- if (
- event.logMessageType !==
- "log:subscribe"
- ) {
- return;
- }
+            const hours =
+                Math.floor(minutes / 60);
 
- const participants =
- event.logMessageData
- ?.addedParticipants ||
- [];
+            const days =
+                Math.floor(hours / 24);
 
- if (!participants.length) {
- return;
- }
+            const remHours =
+                hours % 24;
 
- for ( const participant of participants
- ) {
+            const remMinutes =
+                minutes % 60;
 
- const userID =
- participant?.userFbId ||
- participant?.userID ||
- participant?.id;
+            let ago = "";
 
- if (!userID) {
- continue;
- }
+            if (days > 0) {
+                ago +=
+                    `${days} day${days !== 1 ? "s" : ""}`;
+            }
 
- const name =
- participant?.fullName ||
- participant?.name ||
- "Unknown";
+            if (remHours > 0) {
+                ago +=
+                    `${ago ? " " : ""}` +
+                    `${remHours} hour${remHours !== 1 ? "s" : ""}`;
+            }
 
- await saveJoinTime(
- event.threadID, userID,
- name
- );
- }
+            if (!ago && remMinutes > 0) {
+                ago =
+                    `${remMinutes} minute${remMinutes !== 1 ? "s" : ""}`;
+            }
 
- }
- catch (error) {
+            if (!ago) {
+                ago =
+                    `${seconds} second${seconds !== 1 ? "s" : ""}`;
+            }
 
- console.error(
- "[JOINDATE EVENT]", error
- ); }
- } };
+            /*
+             * ==================================================
+             * OUTPUT
+             * ==================================================
+             */
+
+            let output;
+
+            if (data.source === "migration") {
+
+                output =
+                    `📌 | JoinDate Tracking\n\n` +
+
+                    `👤 | Name: ${currentName}\n` +
+                    `🆔 | UID: ${targetID}\n\n` +
+
+                    `📅 | Tracking Started: ${date}\n` +
+                    `⏰ | Time: ${time}\n` +
+                    `⌛ | Tracking Age: ${ago} ago\n\n` +
+
+                    `⚠️ | এই member-এর actual group a join time পাওয়া যায়নি।\n` +
+                    `💡 | JoinDate request করার সময় থেকে tracking শুরু হয়েছে।`;
+
+            } else {
+
+                output =
+                    `📅 | Member Join Information\n\n` +
+
+                    `👤 | Name: ${currentName}\n` +
+                    `🆔 | UID: ${targetID}\n\n` +
+
+                    `📅 | Joined: ${date}\n` +
+                    `⏰ | Time: ${time}\n` +
+                    `⌛ | Ago: ${ago} ago\n\n` +
+
+                    `✅ | Exact join event tracked`;
+            }
+
+            return api.sendMessage(
+                output,
+                threadID,
+                event.messageID
+            );
+
+        } catch (error) {
+
+            console.error(
+                "[JOINDATE ERROR]",
+                error
+            );
+
+            return api.sendMessage(
+                `❌ | JoinDate error:\n\n` +
+                `${error?.message || String(error)}`,
+                event.threadID,
+                event.messageID
+            );
+        }
+    },
+
+    /*
+     * ==========================================================
+     * NEW MEMBER EVENT
+     * ==========================================================
+     */
+
+    onEvent: async function ({ api, event }) {
+        try {
+
+            if (
+                event.logMessageType !==
+                "log:subscribe"
+            ) {
+                return;
+            }
+
+            const added =
+                event.logMessageData
+                    ?.addedParticipants;
+
+            if (
+                !Array.isArray(added) ||
+                !added.length
+            ) {
+                return;
+            }
+
+            const threadID =
+                String(event.threadID);
+
+            for (const member of added) {
+
+                const userID =
+                    String(
+                        member.userFbId ||
+                        member.userID ||
+                        member.id ||
+                        ""
+                    );
+
+                if (
+                    !userID ||
+                    userID === "undefined" ||
+                    userID === "null"
+                ) {
+                    continue;
+                }
+
+                const name =
+                    member.fullName ||
+                    member.name ||
+                    "Unknown";
+
+                /*
+                 * Actual join event
+                 */
+                await saveJoinTime(
+                    threadID,
+                    userID,
+                    name
+                );
+
+                console.log(
+                    `[JOINDATE] Actual join tracked: ` +
+                    `${name} (${userID})`
+                );
+            }
+
+        } catch (error) {
+
+            console.error(
+                "[JOINDATE EVENT ERROR]",
+                error
+            );
+        }
+    }
+};

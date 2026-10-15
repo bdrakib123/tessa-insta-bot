@@ -1,184 +1,169 @@
 "use strict";
 
-/**
- * Join Date Database
- *
- * Uses the existing Fca_Database/database.sqlite file.
- * If GoatBot's Sequelize instance is available, it is reused.
- * Otherwise a local Sequelize connection is created.
- */
-
-const path = require("path");
 const { Sequelize } = require("sequelize");
 
-let tableReady = false;
-let tablePromise = null;
-let localSequelize = null;
+let sequelize;
+let ownConnection = false;
 
-async function getDB() {
-    // Prefer GoatBot's existing Sequelize connection.
+function getDB() {
     if (global.db?.sequelize) {
         return global.db.sequelize;
     }
 
-    // Fallback: directly use the existing SQLite database.
-    if (!localSequelize) {
-        localSequelize = new Sequelize({
+    if (!sequelize) {
+        sequelize = new Sequelize({
             dialect: "sqlite",
-            storage: path.join(
-                process.cwd(),
-                "Fca_Database",
-                "database.sqlite"
-            ),
+            storage: "Fca_Database/database.sqlite",
             logging: false
         });
+
+        ownConnection = true;
     }
 
-    return localSequelize;
+    return sequelize;
 }
 
-async function ensureTable() {
-    if (tableReady) {
-        return;
-    }
+async function init() {
+    const db = getDB();
 
-    if (tablePromise) {
-        return tablePromise;
-    }
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS JoinDates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            threadID VARCHAR(100) NOT NULL,
+            userID VARCHAR(100) NOT NULL,
+            name TEXT DEFAULT 'Unknown',
+            joinTime BIGINT NOT NULL,
+            source VARCHAR(20) DEFAULT 'event',
+            UNIQUE(threadID, userID)
+        )
+    `);
 
-    tablePromise = (async () => {
-        const sequelize = await getDB();
-
-        await sequelize.query(`
-            CREATE TABLE IF NOT EXISTS JoinDates (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                threadID VARCHAR(100) NOT NULL,
-                userID VARCHAR(100) NOT NULL,
-                name TEXT DEFAULT 'Unknown',
-                joinTime BIGINT NOT NULL,
-                UNIQUE(threadID, userID)
-            )
-        `);
-
-        tableReady = true;
-    })();
-
+    // Old database হলে source column add করবে
     try {
-        await tablePromise;
+        await db.query(`
+            ALTER TABLE JoinDates
+            ADD COLUMN source VARCHAR(20) DEFAULT 'event'
+        `);
+    } catch (error) {
+        // Column already exists হলে ignore
+        if (!String(error.message).includes("duplicate column")) {
+            console.error("[JOINDATE] source column:", error.message);
+        }
     }
-    finally {
-        tablePromise = null;
-    }
+
+    return db;
 }
 
+/**
+ * Save actual new join event
+ */
 async function saveJoinTime(threadID, userID, name = "Unknown") {
-    threadID = String(threadID);
-    userID = String(userID);
-    name = name || "Unknown";
+    const db = await init();
 
-    if (!threadID || !userID) {
-        return false;
-    }
-
-    await ensureTable();
-
-    const sequelize = await getDB();
-
-    await sequelize.query(
-        `
-        INSERT OR IGNORE INTO JoinDates
-        (threadID, userID, name, joinTime)
-        VALUES (:threadID, :userID, :name, :joinTime)
-        `,
-        {
-            replacements: {
-                threadID,
-                userID,
-                name,
-                joinTime: Date.now()
-            }
+    await db.query(`
+        INSERT INTO JoinDates
+            (threadID, userID, name, joinTime, source)
+        VALUES
+            (:threadID, :userID, :name, :joinTime, 'event')
+        ON CONFLICT(threadID, userID)
+        DO UPDATE SET
+            name = excluded.name,
+            joinTime = excluded.joinTime,
+            source = 'event'
+    `, {
+        replacements: {
+            threadID: String(threadID),
+            userID: String(userID),
+            name: name || "Unknown",
+            joinTime: Date.now()
         }
-    );
+    });
 
     return true;
 }
 
+/**
+ * Save old member as migration record
+ */
+async function saveMigrationJoinTime(
+    threadID,
+    userID,
+    name = "Unknown",
+    migrationTime = Date.now()
+) {
+    const db = await init();
+
+    const [result] = await db.query(`
+        INSERT OR IGNORE INTO JoinDates
+            (threadID, userID, name, joinTime, source)
+        VALUES
+            (:threadID, :userID, :name, :joinTime, 'migration')
+    `, {
+        replacements: {
+            threadID: String(threadID),
+            userID: String(userID),
+            name: name || "Unknown",
+            joinTime: migrationTime
+        }
+    });
+
+    return result;
+}
+
 async function getJoinData(threadID, userID) {
-    threadID = String(threadID);
-    userID = String(userID);
+    const db = await init();
 
-    await ensureTable();
-
-    const sequelize = await getDB();
-
-    const [rows] = await sequelize.query(
-        `
+    const [rows] = await db.query(`
         SELECT
             threadID,
             userID,
             name,
-            joinTime
+            joinTime,
+            source
         FROM JoinDates
         WHERE threadID = :threadID
           AND userID = :userID
         LIMIT 1
-        `,
-        {
-            replacements: {
-                threadID,
-                userID
-            }
+    `, {
+        replacements: {
+            threadID: String(threadID),
+            userID: String(userID)
         }
-    );
+    });
 
-    return rows.length ? rows[0] : null;
+    return rows[0] || null;
 }
 
 async function updateName(threadID, userID, name) {
-    if (!name) {
-        return false;
-    }
+    const db = await init();
 
-    await ensureTable();
-
-    const sequelize = await getDB();
-
-    await sequelize.query(
-        `
+    await db.query(`
         UPDATE JoinDates
         SET name = :name
         WHERE threadID = :threadID
           AND userID = :userID
-        `,
-        {
-            replacements: {
-                threadID: String(threadID),
-                userID: String(userID),
-                name
-            }
+    `, {
+        replacements: {
+            threadID: String(threadID),
+            userID: String(userID),
+            name: name || "Unknown"
         }
-    );
-
-    return true;
+    });
 }
 
-async function init() {
-    try {
-        await ensureTable();
-        return true;
-    }
-    catch (error) {
-        console.error(
-            "[JOINDATE] Database initialization failed:",
-            error.message
-        );
-        return false;
+async function close() {
+    if (ownConnection && sequelize) {
+        await sequelize.close();
+        sequelize = null;
+        ownConnection = false;
     }
 }
 
 module.exports = {
+    init,
     saveJoinTime,
+    saveMigrationJoinTime,
     getJoinData,
     updateName,
-    init
+    close
 };
