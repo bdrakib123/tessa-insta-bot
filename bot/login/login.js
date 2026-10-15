@@ -3229,868 +3229,221 @@ async function startBot(loginWithEmail = false) {
             const { restartListenMqtt } = global.GoatBot.config;
             let intervalCheckLiveCookieAndRelogin = false;
 
+            // MQTT recovery state
+            let mqttRecoveryRunning = false;
+            let mqttRecoveryLastAt = 0;
+            let mqttRecoveryFailures = 0;
+
+            const MQTT_RECOVERY_COOLDOWN = 10000;
+            const MQTT_MAX_RECOVERY_FAILURES = 5;
+
             /*
              * MQTT AUTH RECOVERY STATE
              *
              * Prevents multiple parallel recovery loops and prevents
              * login_blocked/auth errors from being reported as healthy.
              */
-            let mqttAuthRecoveryRunning = false;
-            let mqttAuthFailureCount = 0;
-            let mqttAuthLastRecoveryAt = 0;
+            function isTransportError(error) {
+                const type = classifyLoginError(error);
+                const text = getLoginErrorText(error).toLowerCase();
 
-            const MQTT_AUTH_RECOVERY_COOLDOWN = 30000;
-            const MQTT_AUTH_MAX_FAILURES = 4;
-
-            function isMqttAuthFailure(error) {
-              const type = classifyLoginError(error);
-
-              if (
-                type === "login_blocked" ||
-                type === "not_logged_in" ||
-                type === "session_expired" ||
-                type === "cookie_invalid" ||
-                type === "authentication_error"
-              ) {
-                return true;
-              }
-
-              const text = getLoginErrorText(error).toLowerCase();
-
-              return (
-                text.includes("account_inactive") ||
-                text.includes("auth_error") ||
-                text.includes("login_blocked") ||
-                text.includes("not logged in")
-              );
+                return (
+                    type === "connection_closed" ||
+                    text.includes("connection closed") ||
+                    text.includes("connection refused") ||
+                    text.includes("server unavailable") ||
+                    text.includes("econnreset") ||
+                    text.includes("econnrefused") ||
+                    text.includes("etimedout") ||
+                    text.includes("timeout") ||
+                    text.includes("socket") ||
+                    text.includes("network") ||
+                    text.includes("disconnected")
+                );
             }
 
-            // —————————————————— CALLBACK LISTEN —————————————————— //
-            async function callBackListen(error, event) {
-              if (error) {
-                global.responseUptimeCurrent = responseUptimeError;
+            function isRealAuthError(error) {
+                const type = classifyLoginError(error);
 
-                const mqttErrorType = classifyLoginError(error);
+                return (
+                    type === "login_blocked" ||
+                    type === "not_logged_in" ||
+                    type === "session_expired" ||
+                    type === "cookie_invalid" ||
+                    type === "authentication_error"
+                );
+            }
 
-                if (isMqttAuthFailure(error)) {
-                  mqttAuthFailureCount++;
-
-                  const errorText = getLoginErrorText(error);
-
-                  markLoginFailure(
-                    error,
-                    "mqtt"
-                  );
-
-                  global.statusAccountBot = "can't login";
-
-                  log.err(
-                    "MQTT AUTH",
-                    `Authentication/session error detected (${mqttErrorType})`,
-                    error
-                  );
-
-                  /*
-                   * Do not create parallel recovery loops.
-                   */
-                  if (mqttAuthRecoveryRunning) {
+            async function reconnectExistingMqtt(reason = "unknown") {
+                if (mqttRecoveryRunning) {
                     log.warn(
-                      "MQTT AUTH",
-                      "Recovery already running, ignoring duplicate MQTT error"
+                        "MQTT RECOVERY",
+                        "Recovery already running. Duplicate recovery ignored."
                     );
-                    return;
-                  }
+                    return false;
+                }
 
-                  /*
-                   * Avoid rapid reconnect loops.
-                   */
-                  const now = Date.now();
+                const now = Date.now();
 
-                  /*
-                   * Recovery progression from the previous method must
-                   * bypass the normal cooldown. This allows:
-                   *
-                   * Cookie/appState failure
-                   *        ↓
-                   * email/password recovery
-                   *
-                   * Normal MQTT authentication errors still respect the
-                   * 30-second cooldown.
-                   */
-                  const isRecoveryProgression =
-                    error &&
-                    error.recoveryTrigger ===
-                      "mqtt_recovery_next_method";
-
-                  if (
-                    !isRecoveryProgression &&
-                    now - mqttAuthLastRecoveryAt <
-                      MQTT_AUTH_RECOVERY_COOLDOWN
-                  ) {
+                if (now - mqttRecoveryLastAt < MQTT_RECOVERY_COOLDOWN) {
                     log.warn(
-                      "MQTT AUTH",
-                      "Recovery cooldown active, not retrying yet"
+                        "MQTT RECOVERY",
+                        "Recovery cooldown active. Duplicate reconnect ignored."
                     );
-                    return;
-                  }
+                    return false;
+                }
 
-                  if (isRecoveryProgression) {
+                mqttRecoveryRunning = true;
+                mqttRecoveryLastAt = now;
+
+                try {
                     log.warn(
-                      "MQTT AUTH",
-                      "Recovery progression trigger detected — bypassing cooldown for next recovery method"
-                    );
-                  }
-
-                  /*
-                   * Stop repeated recovery attempts.
-                   * This prevents a blocked Facebook account from causing
-                   * an infinite reconnect/restart loop.
-                   */
-                  if (
-                    mqttAuthFailureCount >
-                    MQTT_AUTH_MAX_FAILURES
-                  ) {
-                    log.err(
-                      "MQTT AUTH",
-                      `Recovery stopped after ${mqttAuthFailureCount} consecutive failures`
+                        "MQTT RECOVERY",
+                        `Reconnecting existing MQTT session (${reason})...`
                     );
 
-                    return;
-                  }
+                    const oldKey = Object.keys(callbackListenTime).pop();
 
-                  mqttAuthRecoveryRunning = true;
-                  mqttAuthLastRecoveryAt = now;
-
-                  try {
-                    const keyListen =
-                      Object.keys(callbackListenTime).pop();
-
-                    if (
-                      keyListen &&
-                      callbackListenTime[keyListen]
-                    ) {
-                      callbackListenTime[keyListen] = () => {};
+                    if (oldKey && callbackListenTime[oldKey]) {
+                        callbackListenTime[oldKey] = () => {};
                     }
 
-                    let currentState;
+                    const currentApi =
+                        global.GoatBot.fcaApi || api;
+
+                    if (
+                        !currentApi ||
+                        typeof currentApi.listenMqtt !== "function"
+                    ) {
+                        throw new Error(
+                            "Current Facebook API does not support listenMqtt"
+                        );
+                    }
 
                     try {
-                      currentState =
-                        filterKeysAppState(
-                          api.getAppState()
+                        await stopListening(oldKey);
+                    } catch (stopError) {
+                        log.warn(
+                            "MQTT RECOVERY",
+                            `stopListening warning: ${stopError?.message || stopError}`
                         );
-                    } catch {
-                      currentState = appState;
                     }
 
-                    if (
-                      !Array.isArray(currentState) ||
-                      currentState.length === 0
-                    ) {
-                      throw new Error(
-                        "No valid appState available for MQTT recovery"
-                      );
-                    }
+                    await sleep(2000);
 
-                    const cookieString =
-                      currentState
-                        .map(
-                          (i) =>
-                            `${i.key}=${i.value}`
-                        )
-                        .join("; ");
+                    api = currentApi;
+                    global.GoatBot.fcaApi = currentApi;
 
-                    /*
-                     * MQTT AUTH RECOVERY FLOW
-                     *
-                     * Controlled recovery order:
-                     *
-                     * #1 Current AppState/Cookie
-                     * #2 TESSA email + password
-                     * #3 Backup AppState/Cookie
-                     * #4 TESSA email + password
-                     *
-                     * After #4 fails:
-                     * HARD STOP.
-                     *
-                     * WonFCA never receives credentials here.
-                     */
+                    const newKeyListen = Date.now();
 
-                    const recoveryAttempt =
-                      mqttAuthFailureCount;
+                    isSendNotiErrorMessage = false;
+
+                    global.GoatBot.Listening =
+                        currentApi.listenMqtt(
+                            createCallBackListen(newKeyListen)
+                        );
+
+                    mqttRecoveryFailures = 0;
+                    global.statusAccountBot = "good";
 
                     log.master(
-                      "MQTT AUTH",
-                      `Controlled recovery attempt #${recoveryAttempt}/${MQTT_AUTH_MAX_FAILURES}`
+                        "MQTT RECOVERY",
+                        "Existing Facebook session reused. MQTT listener restarted successfully."
                     );
 
-                    /*
-                     * Helper: install a recovered API and restart MQTT.
-                     */
-                    const applyMqttRecovery = async (
-                      recoveredApi,
-                      recoveredState,
-                      successType,
-                      successMessage
-                    ) => {
-                      if (
-                        !recoveredApi
-                      ) {
-                        throw new Error(
-                          "Recovery returned no API"
-                        );
-                      }
-
-                      const filteredState =
-                        filterKeysAppState(
-                          recoveredState
-                        );
-
-                      if (
-                        !Array.isArray(filteredState) ||
-                        filteredState.length === 0
-                      ) {
-                        throw new Error(
-                          "Recovery returned empty AppState"
-                        );
-                      }
-
-                      if (
-                        facebookAccount?.i_user
-                      ) {
-                        pushI_user(
-                          filteredState,
-                          facebookAccount.i_user
-                        );
-                      }
-
-                      changeFbStateByCode = true;
-
-                      writeFileSync(
-                        dirAccount,
-                        JSON.stringify(
-                          filteredState,
-                          null,
-                          2
-                        )
-                      );
-
-                      setTimeout(() => {
-                        changeFbStateByCode = false;
-                      }, 1000);
-
-                      appState = filteredState;
-                      api = recoveredApi;
-
-                      global.GoatBot.fcaApi =
-                        recoveredApi;
-
-                      markLoginSuccess(
-                        successType
-                      );
-
-                      try {
-                        if (
-                          global.GoatBot.Listening
-                        ) {
-                          await stopListening();
-                        }
-                      } catch (stopError) {
-                        log.warn(
-                          "MQTT AUTH",
-                          `Failed to stop previous MQTT listener: ${
-                            stopError?.message ||
-                            String(stopError)
-                          }`
-                        );
-                      }
-
-                      const newKeyListen =
-                        Date.now();
-
-                      isSendNotiErrorMessage =
-                        false;
-
-                      global.GoatBot.Listening =
-                        api.listenMqtt(
-                          createCallBackListen(
-                            newKeyListen
-                          )
-                        );
-
-                      /*
-                       * Recovery succeeded.
-                       * A future unrelated MQTT failure gets
-                       * a fresh recovery sequence.
-                       */
-                      mqttAuthFailureCount = 0;
-
-                      log.master(
-                        "MQTT AUTH",
-                        successMessage
-                      );
-                    };
-
-                    /*
-                     * -------------------------------------------------
-                     * ATTEMPT #1
-                     * Current AppState / Cookie
-                     * -------------------------------------------------
-                     */
-                    if (
-                      recoveryAttempt === 1
-                    ) {
-                      log.master(
-                        "MQTT AUTH",
-                        "Attempt #1: current AppState/Cookie recovery..."
-                      );
-
-                      const currentRecoveryState =
-                        Array.isArray(currentState)
-                          ? filterKeysAppState(
-                              currentState
-                            )
-                          : [];
-
-                      if (
-                        currentRecoveryState.length === 0
-                      ) {
-                        throw new Error(
-                          "Current AppState is empty"
-                        );
-                      }
-
-                      const recoveredApi =
-                        await new Promise(
-                          (resolve, reject) => {
-                            login(
-                              {
-                                appState:
-                                  currentRecoveryState
-                              },
-                              getFcaOptions(),
-                              (
-                                loginError,
-                                recoveredApi
-                              ) => {
-                                if (
-                                  loginError
-                                ) {
-                                  reject(
-                                    loginError
-                                  );
-                                  return;
-                                }
-
-                                if (
-                                  !recoveredApi
-                                ) {
-                                  reject(
-                                    new Error(
-                                      "Current AppState recovery returned no API"
-                                    )
-                                  );
-                                  return;
-                                }
-
-                                resolve(
-                                  recoveredApi
-                                );
-                              }
-                            );
-                          }
-                        );
-
-                      let recoveredState;
-
-                      try {
-                        recoveredState =
-                          filterKeysAppState(
-                            recoveredApi.getAppState()
-                          );
-                      } catch {
-                        recoveredState =
-                          currentRecoveryState;
-                      }
-
-                      await applyMqttRecovery(
-                        recoveredApi,
-                        recoveredState,
-                        "mqtt_current_cookie_recovery",
-                        "Attempt #1 succeeded. Current AppState recovered and MQTT restarted."
-                      );
-
-                      return;
-                    }
-
-                    /*
-                     * -------------------------------------------------
-                     * ATTEMPT #2
-                     * TESSA email + password
-                     * -------------------------------------------------
-                     */
-                    if (
-                      recoveryAttempt === 2
-                    ) {
-                      log.master(
-                        "MQTT AUTH",
-                        "Attempt #2: API token recovery..."
-                      );
-
-                      if (
-                        !facebookAccount?.email ||
-                        !facebookAccount?.password
-                      ) {
-                        throw new Error(
-                          "TESSA email/password credentials are not configured"
-                        );
-                      }
-
-                      /*
-                       * Main API authentication:
-                       *
-                       * tokensViaAPI()
-                       *      ↓
-                       * loginViaAPI()
-                       *      ↓
-                       * fresh Facebook AppState
-                       */
-                      const freshState =
-                        filterKeysAppState(
-                          await getAppStateViaTokenAPI(
-                            facebookAccount
-                          )
-                        );
-
-                      if (
-                        freshState.length === 0
-                      ) {
-                        throw new Error(
-                          "API login returned invalid AppState"
-                        );
-                      }
-
-                      const recoveredApi =
-                        await new Promise(
-                          (resolve, reject) => {
-                            login(
-                              {
-                                appState:
-                                  freshState
-                              },
-                              getFcaOptions(),
-                              (
-                                loginError,
-                                recoveredApi
-                              ) => {
-                                if (
-                                  loginError
-                                ) {
-                                  reject(
-                                    loginError
-                                  );
-                                  return;
-                                }
-
-                                if (
-                                  !recoveredApi
-                                ) {
-                                  reject(
-                                    new Error(
-                                      "Fresh AppState login returned no API"
-                                    )
-                                  );
-                                  return;
-                                }
-
-                                resolve(
-                                  recoveredApi
-                                );
-                              }
-                            );
-                          }
-                        );
-
-                      await applyMqttRecovery(
-                        recoveredApi,
-                        freshState,
-                        "mqtt_email_password_recovery_1",
-                        "Attempt #2 succeeded. API created a fresh AppState and MQTT restarted."
-                      );
-
-                      return;
-                    }
-
-                    /*
-                     * -------------------------------------------------
-                     * ATTEMPT #3
-                     * Backup AppState / Cookie
-                     * -------------------------------------------------
-                     */
-                    if (
-                      recoveryAttempt === 3
-                    ) {
-                      log.master(
-                        "MQTT AUTH",
-                        "Attempt #3: backup AppState/Cookie recovery..."
-                      );
-
-                      const runtimeBackupQueue =
-                        getLoginBackups();
-
-                      const backupResult =
-                        getNextValidBackupState(
-                          runtimeBackupQueue,
-                          facebookAccount
-                        );
-
-                      if (
-                        !backupResult ||
-                        !Array.isArray(
-                          backupResult.appState
-                        ) ||
-                        backupResult.appState.length === 0
-                      ) {
-                        throw new Error(
-                          "No valid backup AppState available"
-                        );
-                      }
-
-                      log.master(
-                        "MQTT AUTH",
-                        `Using backup: ${backupResult.backup.name}`
-                      );
-
-                      const backupState =
-                        filterKeysAppState(
-                          backupResult.appState
-                        );
-
-                      const recoveredApi =
-                        await new Promise(
-                          (resolve, reject) => {
-                            login(
-                              {
-                                appState:
-                                  backupState
-                              },
-                              getFcaOptions(),
-                              (
-                                loginError,
-                                recoveredApi
-                              ) => {
-                                if (
-                                  loginError
-                                ) {
-                                  reject(
-                                    loginError
-                                  );
-                                  return;
-                                }
-
-                                if (
-                                  !recoveredApi
-                                ) {
-                                  reject(
-                                    new Error(
-                                      "Backup AppState login returned no API"
-                                    )
-                                  );
-                                  return;
-                                }
-
-                                resolve(
-                                  recoveredApi
-                                );
-                              }
-                            );
-                          }
-                        );
-
-                      let recoveredState;
-
-                      try {
-                        recoveredState =
-                          filterKeysAppState(
-                            recoveredApi.getAppState()
-                          );
-                      } catch {
-                        recoveredState =
-                          backupState;
-                      }
-
-                      await applyMqttRecovery(
-                        recoveredApi,
-                        recoveredState,
-                        "mqtt_backup_cookie_recovery",
-                        "Attempt #3 succeeded. Backup AppState restored and MQTT restarted."
-                      );
-
-                      return;
-                    }
-
-                    /*
-                     * -------------------------------------------------
-                     * ATTEMPT #4
-                     * TESSA email + password — FINAL
-                     * -------------------------------------------------
-                     */
-                    if (
-                      recoveryAttempt === 4
-                    ) {
-                      log.master(
-                        "MQTT AUTH",
-                        "Attempt #4: FINAL API token recovery..."
-                      );
-
-                      if (
-                        !facebookAccount?.email ||
-                        !facebookAccount?.password
-                      ) {
-                        throw new Error(
-                          "TESSA email/password credentials are not configured"
-                        );
-                      }
-
-                      const finalState =
-                        filterKeysAppState(
-                          await getAppStateViaTokenAPI(
-                            facebookAccount
-                          )
-                        );
-
-                      if (
-                        finalState.length === 0
-                      ) {
-                        throw new Error(
-                          "Final API login returned invalid AppState"
-                        );
-                      }
-
-                      const recoveredApi =
-                        await new Promise(
-                          (resolve, reject) => {
-                            login(
-                              {
-                                appState:
-                                  finalState
-                              },
-                              getFcaOptions(),
-                              (
-                                loginError,
-                                recoveredApi
-                              ) => {
-                                if (
-                                  loginError
-                                ) {
-                                  reject(
-                                    loginError
-                                  );
-                                  return;
-                                }
-
-                                if (
-                                  !recoveredApi
-                                ) {
-                                  reject(
-                                    new Error(
-                                      "Final AppState login returned no API"
-                                    )
-                                  );
-                                  return;
-                                }
-
-                                resolve(
-                                  recoveredApi
-                                );
-                              }
-                            );
-                          }
-                        );
-
-                      await applyMqttRecovery(
-                        recoveredApi,
-                        finalState,
-                        "mqtt_email_password_recovery_2",
-                        "Attempt #4 succeeded. FINAL API token recovery succeeded and MQTT restarted."
-                      );
-
-                      return;
-                    }
-
-                    /*
-                     * -------------------------------------------------
-                     * HARD STOP
-                     * -------------------------------------------------
-                     */
-                    throw new Error(
-                      `MQTT recovery limit exceeded: ${recoveryAttempt}`
-                    );
-
-                  } catch (recoveryError) {
-                    const recoveryType =
-                      classifyLoginError(
-                        recoveryError
-                      );
-
-                    markLoginFailure(
-                      recoveryError,
-                      "mqtt_recovery"
-                    );
+                    return true;
+                } catch (error) {
+                    mqttRecoveryFailures++;
 
                     log.err(
-                      "MQTT AUTH",
-                      "MQTT session recovery failed",
-                      recoveryError
+                        "MQTT RECOVERY",
+                        `Existing-session MQTT reconnect failed (${mqttRecoveryFailures}/${MQTT_MAX_RECOVERY_FAILURES}): ${error?.message || error}`,
+                        error
                     );
+
+                    if (
+                        mqttRecoveryFailures >=
+                        MQTT_MAX_RECOVERY_FAILURES
+                    ) {
+                        global.statusAccountBot = "can't login";
+
+                        log.err(
+                            "MQTT RECOVERY",
+                            "Maximum MQTT recovery attempts reached. Automatic Facebook credential login has been disabled."
+                        );
+                    }
+
+                    return false;
+                } finally {
+                    mqttRecoveryRunning = false;
+                }
+            }
+
+            async function callBackListen(error, event) {
+                if (error) {
+                    global.responseUptimeCurrent = responseUptimeError;
+
+                    const mqttErrorType =
+                        classifyLoginError(error);
+
+                    const mqttErrorText =
+                        getLoginErrorText(error);
 
                     /*
-                     * Controlled recovery failed.
+                     * IMPORTANT:
+                     * Network/MQTT disconnects are recovered by reusing
+                     * the existing authenticated API object.
                      *
-                     * Attempts #1-#3 allow the next recovery
-                     * method. Attempt #4 is the absolute final
-                     * attempt and must hard-stop.
+                     * NO email/password login is performed here.
                      */
-                    if (
-                      mqttAuthFailureCount >=
-                      MQTT_AUTH_MAX_FAILURES
-                    ) {
-                      log.err(
-                        "MQTT AUTH",
-                        "FINAL recovery failed. All 4 recovery methods exhausted. No further email/password or cookie recovery will be attempted."
-                      );
-
-                      try {
-                        if (
-                          global.GoatBot.Listening
-                        ) {
-                          await stopListening();
-                        }
-                      } catch {}
-
-                      return;
-                    }
-
-                    log.warn(
-                      "MQTT AUTH",
-                      `Recovery attempt #${mqttAuthFailureCount} failed. Next MQTT authentication event will use recovery attempt #${
-                        mqttAuthFailureCount + 1
-                      }.`
-                    );
-                  } finally {
-                    mqttAuthRecoveryRunning = false;
-                  }
-
-                  return;
-                }
-
-                if (
-                  error.error == "Not logged in" ||
-                  error.error == "Not logged in." ||
-                  error.error == "Connection refused: Server unavailable"
-                ) {
-                  log.err(
-                    "NOT LOGGEG IN",
-                    getText("login", "notLoggedIn"),
-                    error
-                  );
-                  global.responseUptimeCurrent = responseUptimeError;
-                  global.statusAccountBot = "can't login";
-                  if (!isSendNotiErrorMessage) {
-                    await handlerWhenListenHasError({
-                      api,
-                      threadModel,
-                      userModel,
-                      dashBoardModel,
-                      globalModel,
-                      threadsData,
-                      usersData,
-                      dashBoardData,
-                      globalData,
-                      error,
-                    });
-                    isSendNotiErrorMessage = true;
-                  }
-
-                  if (global.GoatBot.config.autoRestartWhenListenMqttError)
-                    process.exit(2);
-                  else {
-                    const keyListen = Object.keys(callbackListenTime).pop();
-                    if (callbackListenTime[keyListen])
-                      callbackListenTime[keyListen] = () => {};
-
-                    let currentState;
-                    try {
-                      currentState = filterKeysAppState(api.getAppState());
-                    } catch {
-                      currentState = appState;
-                    }
-
-                    const cookieString = currentState
-                      .map((i) => `${i.key}=${i.value}`)
-                      .join("; ");
-
-                    let times = 5;
-
-                    const spin = createOraDots(
-                      getText("login", "retryCheckLiveCookie", times)
-                    );
-                    const countTimes = setInterval(() => {
-                      times--;
-                      if (times == 0) times = 5;
-                      spin.text = getText(
-                        "login",
-                        "retryCheckLiveCookie",
-                        times
-                      );
-                    }, 1000);
-
-                    if (intervalCheckLiveCookieAndRelogin == false) {
-                      intervalCheckLiveCookieAndRelogin = true;
-                      const interval = setInterval(async () => {
-                        const cookieIsLive = await checkLiveCookie(
-                          cookieString,
-                          facebookAccount.userAgent
+                    if (isTransportError(error)) {
+                        log.warn(
+                            "MQTT",
+                            `Transport error detected: ${mqttErrorType} — ${mqttErrorText}`
                         );
-                        if (cookieIsLive) {
-                          clearInterval(interval);
-                          clearInterval(countTimes);
-                          intervalCheckLiveCookieAndRelogin = false;
-                          const keyListen = Date.now();
-                          isSendNotiErrorMessage = false;
-                          global.GoatBot.Listening = api.listenMqtt(
-                            createCallBackListen(keyListen)
-                          );
-                        }
-                      }, 5000);
+
+                        await reconnectExistingMqtt(
+                            mqttErrorType
+                        );
+
+                        return;
                     }
-                  }
-                  return;
-                } else if (
-                  error == "Connection closed." ||
-                  error == "Connection closed by user."
-                ) {
-                  return;
-                } else {
-                  await handlerWhenListenHasError({
-                    api,
-                    threadModel,
-                    userModel,
-                    dashBoardModel,
-                    globalModel,
-                    threadsData,
-                    usersData,
-                    dashBoardData,
-                    globalData,
-                    error,
-                  });
-                  return log.err(
-                    "LISTEN_MQTT",
-                    getText("login", "callBackError"),
-                    error
-                  );
+
+                    /*
+                     * A genuine auth/session error is also allowed to
+                     * try the existing session once, but this path NEVER
+                     * creates a fresh Facebook login automatically.
+                     */
+                    if (isRealAuthError(error)) {
+                        log.err(
+                            "MQTT AUTH",
+                            `Facebook session/auth error: ${mqttErrorType} — ${mqttErrorText}`,
+                            error
+                        );
+
+                        const recovered =
+                            await reconnectExistingMqtt(
+                                `auth:${mqttErrorType}`
+                            );
+
+                        if (recovered) {
+                            return;
+                        }
+
+                        global.statusAccountBot =
+                            "can't login";
+
+                        log.err(
+                            "MQTT AUTH",
+                            "Existing Facebook session could not be recovered. Automatic credential login has been intentionally disabled for MQTT recovery."
+                        );
+
+                        return;
+                    }
                 }
-              }
+
+
+              
               global.responseUptimeCurrent = responseUptimeSuccess;
               global.statusAccountBot = "good";
 
@@ -4489,7 +3842,7 @@ After approval, the bot will be activated automatically.`,
     });
 
     // 📌 SAFE ACCOUNT FILE WATCHER LOGIC
-    if (global.GoatBot.config.autoReloginWhenChangeAccount) {
+    if (false && global.GoatBot.config.autoReloginWhenChangeAccount) {
       if (global.accountWatcherTimer) {
         clearTimeout(global.accountWatcherTimer);
         global.accountWatcherTimer = null;

@@ -93,7 +93,7 @@
     "ignoreEvents": ""
   },
   "autoRefreshFbstate": true,
-  "autoReloginWhenChangeAccount": true,
+  "autoReloginWhenChangeAccount": false,
   "autoRestartWhenListenMqttError": false,
   "restartListenMqtt": {
     "enable": true,
