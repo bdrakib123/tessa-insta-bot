@@ -5,15 +5,20 @@ const path = require("path");
 const CONFIG_URL =
   "https://raw.githubusercontent.com/bdrakib6t9/HOON/main/apiUrl.json";
 
+const MAX_TEXT_LENGTH = 2000;
+const API_TIMEOUT = 60000;
+
+// ==========================================
+// API URL
+// ==========================================
+
 async function getApiUrl(key) {
   const { data } = await axios.get(CONFIG_URL, {
-    timeout: 30000
+    timeout: 15000
   });
 
   if (!data || !data[key]) {
-    throw new Error(
-      `API URL not found for key: ${key}`
-    );
+    throw new Error(`API URL not found for key: ${key}`);
   }
 
   return String(data[key]).replace(/\/+$/, "");
@@ -24,9 +29,7 @@ async function getApiUrl(key) {
 // ==========================================
 
 function detectLanguage(text) {
-  return /[\u0980-\u09FF]/.test(text)
-    ? "bn"
-    : "en";
+  return /[\u0980-\u09FF]/.test(text) ? "bn" : "en";
 }
 
 // ==========================================
@@ -38,13 +41,12 @@ function parseOptions(args) {
   let gender = "1";
 
   for (const rawValue of args) {
-    const raw = String(rawValue)
+    const option = String(rawValue)
       .trim()
-      .toLowerCase();
+      .toLowerCase()
+      .replace(/^-+/, "");
 
-    const option = raw.replace(/^-+/, "");
-
-    // Language
+    // Bangla
     if (
       option === "bn" ||
       option === "bangla" ||
@@ -54,6 +56,7 @@ function parseOptions(args) {
       continue;
     }
 
+    // English
     if (
       option === "en" ||
       option === "english"
@@ -79,7 +82,6 @@ function parseOptions(args) {
       option === "m"
     ) {
       gender = "2";
-      continue;
     }
   }
 
@@ -115,19 +117,185 @@ function isOption(value) {
 }
 
 // ==========================================
+// REPLY TEXT
+// ==========================================
+
+function getReplyText(event) {
+  if (!event.messageReply) {
+    return "";
+  }
+
+  return String(
+    event.messageReply.body ||
+    event.messageReply.text ||
+    ""
+  ).trim();
+}
+
+// ==========================================
+// TTS REQUEST
+// ==========================================
+
+async function requestTTS({
+  baseUrl,
+  text,
+  lang,
+  gender
+}) {
+  const response = await axios.get(
+    `${baseUrl}/api/tts`,
+    {
+      params: {
+        text,
+        lang,
+        gender
+      },
+
+      responseType: "arraybuffer",
+
+      timeout: API_TIMEOUT,
+
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
+
+      validateStatus: () => true
+    }
+  );
+
+  // ========================================
+  // HTTP ERROR
+  // ========================================
+
+  if (
+    response.status < 200 ||
+    response.status >= 300
+  ) {
+    let errorMessage = `HTTP ${response.status}`;
+
+    try {
+      const errorText = Buffer
+        .from(response.data)
+        .toString("utf8");
+
+      const json = JSON.parse(errorText);
+
+      errorMessage =
+        json.error ||
+        json.message ||
+        errorMessage;
+    } catch (_) {}
+
+    throw new Error(errorMessage);
+  }
+
+  // ========================================
+  // EMPTY RESPONSE
+  // ========================================
+
+  if (
+    !response.data ||
+    !response.data.length
+  ) {
+    throw new Error(
+      "Empty audio response received."
+    );
+  }
+
+  return Buffer.from(response.data);
+}
+
+// ==========================================
+// SAVE + SEND AUDIO
+// ==========================================
+
+async function sendAudio({
+  message,
+  event,
+  audioBuffer,
+  cacheDir
+}) {
+  await fs.ensureDir(cacheDir);
+
+  const safeSenderID = String(
+    event.senderID || "unknown"
+  ).replace(
+    /[^0-9a-zA-Z_-]/g,
+    ""
+  );
+
+  const filePath = path.join(
+    cacheDir,
+    `tts_${Date.now()}_${safeSenderID}.mp3`
+  );
+
+  await fs.writeFile(
+    filePath,
+    audioBuffer
+  );
+
+  console.log(
+    "[TTS] Saved:",
+    filePath
+  );
+
+  console.log(
+    "[TTS] Size:",
+    (audioBuffer.length / 1024).toFixed(2),
+    "KB"
+  );
+
+  try {
+    await message.reply({
+      attachment: fs.createReadStream(filePath)
+    });
+
+    console.log(
+      "[TTS] Audio sent successfully."
+    );
+  } finally {
+    // Give Messenger time to finish reading
+    // the stream before deleting the file.
+    setTimeout(async () => {
+      try {
+        if (
+          await fs.pathExists(filePath)
+        ) {
+          await fs.remove(filePath);
+
+          console.log(
+            "[TTS] Cache deleted:",
+            filePath
+          );
+        }
+      } catch (error) {
+        console.error(
+          "[TTS] Cache cleanup error:",
+          error.message
+        );
+      }
+    }, 10000);
+  }
+}
+
+// ==========================================
 // COMMAND
 // ==========================================
 
 module.exports = {
   config: {
     name: "tts",
+
     aliases: [
-      "speak",
+      "say",
       "voice"
     ],
-    version: "4.0",
+
+    version: "5.0",
+
     author: "Hoon",
+
     countDown: 5,
+
     role: 3,
 
     shortDescription:
@@ -163,66 +331,47 @@ module.exports = {
     event,
     args
   }) {
-
-    const cacheDir =
-      path.join(
-        __dirname,
-        "cache"
-      );
-
-    let filePath = null;
+    const cacheDir = path.join(
+      __dirname,
+      "cache"
+    );
 
     try {
-
-      // ========================================
+      // ======================================
       // PARSE OPTIONS
-      // ========================================
+      // ======================================
 
       const {
         lang: parsedLang,
         gender
       } = parseOptions(args);
 
-      // ========================================
-      // REPLY TEXT
-      // ========================================
-
-      const replyText =
-        event.messageReply &&
-        String(
-          event.messageReply.body ||
-          event.messageReply.text ||
-          ""
-        ).trim();
-
-      // ========================================
+      // ======================================
       // REPLY MODE
-      // ========================================
+      // ======================================
+
+      const replyText = getReplyText(event);
 
       if (event.messageReply) {
-
         if (!replyText) {
           return message.reply(
             "❌ | The replied message has no text."
           );
         }
 
-        let lang =
-          parsedLang ||
-          detectLanguage(replyText);
-
-        // Character limit
-        if (replyText.length > 2000) {
+        if (
+          replyText.length >
+          MAX_TEXT_LENGTH
+        ) {
           return message.reply(
             "❌ | Text is too long.\n" +
-            "Maximum 2000 characters allowed."
+            `Maximum ${MAX_TEXT_LENGTH} characters allowed.`
           );
         }
 
-        await fs.ensureDir(cacheDir);
-
-        const BASE_URL =
-          await getApiUrl("tts");
+        const lang =
+          parsedLang ||
+          detectLanguage(replyText);
 
         console.log(
           `[TTS REPLY] lang=${lang} gender=${gender}`
@@ -232,175 +381,32 @@ module.exports = {
           `[TTS REPLY] text="${replyText}"`
         );
 
-        const response =
-          await axios.get(
-            `${BASE_URL}/api/tts`,
-            {
-              params: {
-                text: replyText,
-                lang,
-                gender
-              },
+        const baseUrl =
+          await getApiUrl("tts");
 
-              responseType:
-                "arraybuffer",
+        const audioBuffer =
+          await requestTTS({
+            baseUrl,
+            text: replyText,
+            lang,
+            gender
+          });
 
-              timeout: 120000,
-
-              maxContentLength:
-                Infinity,
-
-              maxBodyLength:
-                Infinity,
-
-              validateStatus:
-                () => true
-            }
-          );
-
-        // ======================================
-        // HTTP ERROR
-        // ======================================
-
-        if (
-          response.status < 200 ||
-          response.status >= 300
-        ) {
-
-          let errorMessage =
-            `HTTP ${response.status}`;
-
-          try {
-
-            const text =
-              Buffer
-                .from(response.data)
-                .toString("utf8");
-
-            const json =
-              JSON.parse(text);
-
-            errorMessage =
-              json.error ||
-              json.message ||
-              errorMessage;
-
-          } catch (_) {}
-
-          throw new Error(
-            errorMessage
-          );
-        }
-
-        // ======================================
-        // EMPTY RESPONSE
-        // ======================================
-
-        if (
-          !response.data ||
-          !response.data.length
-        ) {
-          throw new Error(
-            "Empty audio response received."
-          );
-        }
-
-        // ======================================
-        // FILE PATH
-        // ======================================
-
-        const safeSenderID =
-          String(
-            event.senderID ||
-            "unknown"
-          ).replace(
-            /[^0-9a-zA-Z_-]/g,
-            ""
-          );
-
-        filePath =
-          path.join(
-            cacheDir,
-            `tts_${Date.now()}_${safeSenderID}.mp3`
-          );
-
-        // ======================================
-        // SAVE AUDIO
-        // ======================================
-
-        await fs.writeFile(
-          filePath,
-          Buffer.from(response.data)
-        );
-
-        console.log(
-          "[TTS] Saved:",
-          filePath
-        );
-
-        // ======================================
-        // SEND AUDIO
-        // ======================================
-
-        await message.reply({
-          attachment:
-            fs.createReadStream(
-              filePath
-            )
+        await sendAudio({
+          message,
+          event,
+          audioBuffer,
+          cacheDir
         });
-
-        console.log(
-          "[TTS REPLY] Audio sent."
-        );
-
-        // ======================================
-        // CLEANUP
-        // ======================================
-
-        const cleanupPath =
-          filePath;
-
-        filePath = null;
-
-        setTimeout(async () => {
-
-          try {
-
-            if (
-              await fs.pathExists(
-                cleanupPath
-              )
-            ) {
-              await fs.remove(
-                cleanupPath
-              );
-
-              console.log(
-                "[TTS] Cache deleted:",
-                cleanupPath
-              );
-            }
-
-          } catch (cleanupError) {
-
-            console.error(
-              "[TTS] Cleanup error:",
-              cleanupError.message
-            );
-
-          }
-
-        }, 10000);
 
         return;
       }
 
-      // ========================================
+      // ======================================
       // NORMAL MODE
-      // ========================================
+      // ======================================
 
       if (!args.length) {
-
         return message.reply(
           "🔊 | Please enter some text.\n\n" +
 
@@ -421,43 +427,29 @@ module.exports = {
         );
       }
 
-      // ========================================
+      // ======================================
       // EXTRACT TEXT
-      // ========================================
+      // ======================================
 
       const textArgs = [];
 
-      for (
-        let i = 0;
-        i < args.length;
-        i++
-      ) {
-
+      for (const arg of args) {
         const current =
-          String(args[i])
-            .trim();
+          String(arg).trim();
 
-        // Skip standalone "-"
-        if (current === "-") {
+        if (!current || current === "-") {
           continue;
         }
 
-        // Skip option
-        if (
-          isOption(current)
-        ) {
+        if (isOption(current)) {
           continue;
         }
 
-        textArgs.push(
-          current
-        );
+        textArgs.push(current);
       }
 
       const text =
-        textArgs
-          .join(" ")
-          .trim();
+        textArgs.join(" ").trim();
 
       if (!text) {
         return message.reply(
@@ -465,20 +457,23 @@ module.exports = {
         );
       }
 
-      // ========================================
+      // ======================================
       // LENGTH CHECK
-      // ========================================
+      // ======================================
 
-      if (text.length > 2000) {
+      if (
+        text.length >
+        MAX_TEXT_LENGTH
+      ) {
         return message.reply(
           "❌ | Text is too long.\n" +
-          "Maximum 2000 characters allowed."
+          `Maximum ${MAX_TEXT_LENGTH} characters allowed.`
         );
       }
 
-      // ========================================
+      // ======================================
       // LANGUAGE
-      // ========================================
+      // ======================================
 
       const lang =
         parsedLang ||
@@ -492,227 +487,43 @@ module.exports = {
         `[TTS] text="${text}"`
       );
 
-      // ========================================
-      // CACHE
-      // ========================================
-
-      await fs.ensureDir(
-        cacheDir
-      );
-
-      // ========================================
+      // ======================================
       // API URL
-      // ========================================
+      // ======================================
 
-      const BASE_URL =
+      const baseUrl =
         await getApiUrl("tts");
 
-      // ========================================
+      // ======================================
       // REQUEST TTS
-      // ========================================
+      // ======================================
 
-      const response =
-        await axios.get(
-          `${BASE_URL}/api/tts`,
-          {
-            params: {
-              text,
-              lang,
-              gender
-            },
+      const audioBuffer =
+        await requestTTS({
+          baseUrl,
+          text,
+          lang,
+          gender
+        });
 
-            responseType:
-              "arraybuffer",
-
-            timeout: 120000,
-
-            maxContentLength:
-              Infinity,
-
-            maxBodyLength:
-              Infinity,
-
-            validateStatus:
-              () => true
-          }
-        );
-
-      // ========================================
-      // HTTP ERROR
-      // ========================================
-
-      if (
-        response.status < 200 ||
-        response.status >= 300
-      ) {
-
-        let errorMessage =
-          `HTTP ${response.status}`;
-
-        try {
-
-          const errorText =
-            Buffer
-              .from(response.data)
-              .toString("utf8");
-
-          const json =
-            JSON.parse(errorText);
-
-          errorMessage =
-            json.error ||
-            json.message ||
-            errorMessage;
-
-        } catch (_) {}
-
-        throw new Error(
-          errorMessage
-        );
-      }
-
-      // ========================================
-      // EMPTY RESPONSE
-      // ========================================
-
-      if (
-        !response.data ||
-        !response.data.length
-      ) {
-        throw new Error(
-          "Empty audio response received."
-        );
-      }
-
-      // ========================================
-      // FILE PATH
-      // ========================================
-
-      const safeSenderID =
-        String(
-          event.senderID ||
-          "unknown"
-        ).replace(
-          /[^0-9a-zA-Z_-]/g,
-          ""
-        );
-
-      filePath =
-        path.join(
-          cacheDir,
-          `tts_${Date.now()}_${safeSenderID}.mp3`
-        );
-
-      // ========================================
-      // SAVE AUDIO
-      // ========================================
-
-      await fs.writeFile(
-        filePath,
-        Buffer.from(
-          response.data
-        )
-      );
-
-      console.log(
-        "[TTS] Saved:",
-        filePath
-      );
-
-      console.log(
-        "[TTS] Size:",
-        (
-          response.data.length /
-          1024
-        ).toFixed(2),
-        "KB"
-      );
-
-      // ========================================
+      // ======================================
       // SEND AUDIO
-      // ========================================
+      // ======================================
 
-      await message.reply({
-        attachment:
-          fs.createReadStream(
-            filePath
-          )
+      await sendAudio({
+        message,
+        event,
+        audioBuffer,
+        cacheDir
       });
 
-      console.log(
-        "[TTS] Audio sent successfully."
-      );
-
-      // ========================================
-      // CLEANUP
-      // ========================================
-
-      const cleanupPath =
-        filePath;
-
-      filePath = null;
-
-      setTimeout(async () => {
-
-        try {
-
-          if (
-            await fs.pathExists(
-              cleanupPath
-            )
-          ) {
-
-            await fs.remove(
-              cleanupPath
-            );
-
-            console.log(
-              "[TTS] Cache deleted:",
-              cleanupPath
-            );
-          }
-
-        } catch (cleanupError) {
-
-          console.error(
-            "[TTS] Cleanup error:",
-            cleanupError.message
-          );
-
-        }
-
-      }, 10000);
-
     } catch (err) {
-
       console.error(
         "TTS CMD ERROR:",
         err?.stack ||
         err?.message ||
         err
       );
-
-      // ========================================
-      // ERROR CLEANUP
-      // ========================================
-
-      if (filePath) {
-
-        try {
-
-          if (
-            await fs.pathExists(
-              filePath
-            )
-          ) {
-            await fs.remove(
-              filePath
-            );
-          }
-
-        } catch (_) {}
-
-      }
 
       return message.reply(
         `❌ | 𝗧𝗧𝗦 𝗳𝗮𝗶𝗹𝗲𝗱.\n\n📌 ${
