@@ -14,11 +14,39 @@ process.env.BLUEBIRD_W_FORGOTTEN_RETURN = "0";
 
 const fs = require("fs-extra");
 const path = require("path");
+const { randomUUID } = require("crypto");
 const mongoose = require("mongoose");
 const { google } = require("googleapis");
 const nodemailer = require("nodemailer");
 
 const log = require("./logger/log.js");
+
+const processInstanceId = randomUUID();
+global.__diagProcessInstanceId = processInstanceId;
+
+function logDiagnostic(prefix, message) {
+    console.log(
+        `[${prefix}] pid=${process.pid} instance=${processInstanceId} timestamp=${new Date().toISOString()} ${message}`
+    );
+}
+
+logDiagnostic(
+    "DIAG-PROCESS",
+    `startup ppid=${process.ppid} uptime=${process.uptime()}`
+);
+
+const originalProcessExit = process.exit;
+process.exit = function (code) {
+    logDiagnostic(
+        "DIAG-PROCESS",
+        `process.exit requested code=${code === undefined ? "default" : code}`
+    );
+    return originalProcessExit.call(process, code);
+};
+
+process.on("exit", (code) => {
+    logDiagnostic("DIAG-PROCESS", `process exit code=${code}`);
+});
 
 mongoose.set("strictQuery", true);
 

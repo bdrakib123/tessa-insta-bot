@@ -24,6 +24,61 @@ const qr = new (defaultRequire("qrcode-reader"))();
 const Canvas = defaultRequire("canvas");
 const https = defaultRequire("https");
 
+function logDiagnostic(prefix, message) {
+  const instanceId =
+    global.__diagProcessInstanceId || "unknown";
+
+  console.log(
+    `[${prefix}] pid=${process.pid} instance=${instanceId} timestamp=${new Date().toISOString()} ${message}`
+  );
+}
+
+const mqtt = require("mqtt");
+const originalMqttEmit = mqtt.Client.prototype.emit;
+mqtt.Client.prototype.emit = function (event, ...args) {
+  if (
+    ["error", "close", "disconnect"].includes(event) &&
+    this.options?.clientId === "mqttwsclient"
+  ) {
+    logDiagnostic(
+      "DIAG-MQTT",
+      `event=${event} connected=${Boolean(this.connected)}`
+    );
+  }
+
+  return originalMqttEmit.call(this, event, ...args);
+};
+
+async function runTokensViaAPI(
+  email,
+  password,
+  twoFactor,
+  apiBaseUrl,
+  reason
+) {
+  logDiagnostic(
+    "DIAG-TOKENAPI",
+    `entered reason=${reason}`
+  );
+
+  let outcome = "threw";
+  try {
+    const result = await login.tokensViaAPI(
+      email,
+      password,
+      twoFactor,
+      apiBaseUrl
+    );
+    outcome = "returned";
+    return result;
+  } finally {
+    logDiagnostic(
+      "DIAG-TOKENAPI",
+      `exited reason=${reason} outcome=${outcome}`
+    );
+  }
+}
+
 async function getName(userID) {
   try {
     const user = await axios.post(
@@ -1170,11 +1225,12 @@ async function getAppStateViaTokenAPI(account) {
   );
 
   const result =
-    await login.tokensViaAPI(
+    await runTokensViaAPI(
       account.email,
       account.password,
       twoFactor,
-      apiBaseUrl
+      apiBaseUrl,
+      "cookie_refresh"
     );
 
   if (
@@ -1782,7 +1838,15 @@ function getFcaOptions() {
   return options;
 }
 
-async function startBot(loginWithEmail = false) {
+async function startBot(
+  loginWithEmail = false,
+  reason = "unspecified"
+) {
+  logDiagnostic(
+    "DIAG-STARTBOT",
+    `invoked reason=${reason}`
+  );
+
   if (global.startBotRunning) {
     log.warn(
       "LOGIN FACEBOOK",
@@ -1877,11 +1941,12 @@ async function startBot(loginWithEmail = false) {
       );
 
       const tokenResult =
-        await login.tokensViaAPI(
+        await runTokensViaAPI(
           facebookAccount.email,
           facebookAccount.password,
           twoFactor,
-          apiBaseUrl
+          apiBaseUrl,
+          reason
         );
 
       if (
@@ -2792,7 +2857,7 @@ async function startBot(loginWithEmail = false) {
 
                     global.refreshCookieTimer = null;
 
-                    return startBot(false);
+                    return startBot(false, "cookie_refresh");
                   } catch (err) {
                     log.err(
                       "REFRESH COOKIE",
@@ -3342,6 +3407,10 @@ async function startBot(loginWithEmail = false) {
                         currentApi.listenMqtt(
                             createCallBackListen(newKeyListen)
                         );
+                    logDiagnostic(
+                        "DIAG-MQTT",
+                        "listener started by existing-session recovery"
+                    );
 
                     mqttRecoveryFailures = 0;
                     global.statusAccountBot = "good";
@@ -3385,6 +3454,11 @@ async function startBot(loginWithEmail = false) {
 
                     const mqttErrorType =
                         classifyLoginError(error);
+
+                    logDiagnostic(
+                        "DIAG-MQTT",
+                        `callback_error type=${mqttErrorType}`
+                    );
 
                     const mqttErrorText =
                         getLoginErrorText(error);
@@ -3738,6 +3812,7 @@ After approval, the bot will be activated automatically.`,
             // ———————————————————— START BOT ———————————————————— //
             await stopListening();
             global.GoatBot.Listening = api.listenMqtt(createCallBackListen());
+            logDiagnostic("DIAG-MQTT", "initial listener started");
             global.GoatBot.callBackListen = callBackListen;
 
             // ——————————————————— UPTIME ——————————————————— //
@@ -3820,6 +3895,10 @@ After approval, the bot will be activated automatically.`,
                   global.GoatBot.Listening = api.listenMqtt(
                     createCallBackListen()
                   );
+                  logDiagnostic(
+                    "DIAG-MQTT",
+                    "listener restarted by configured interval"
+                  );
                   log.info(
                     "LISTEN_MQTT",
                     getText("login", "restartListenMessage2")
@@ -3898,7 +3977,7 @@ After approval, the bot will be activated automatically.`,
                 global.accountFileWatcher = null;
               }
 
-              await startBot(false);
+              await startBot(false, "account_file_change");
             } catch (err) {
               log.err(
                 "ACCOUNT WATCHER",
@@ -3924,4 +4003,4 @@ After approval, the bot will be activated automatically.`,
 }
 
 global.GoatBot.reLoginBot = startBot;
-startBot();
+startBot(false, "module_startup");

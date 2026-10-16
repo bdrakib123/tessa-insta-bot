@@ -10,8 +10,36 @@ process.env.NODE_ENV = process.env.NODE_ENV || "production";
 process.env.EXPRESS_NO_WARNINGS = "true";
 
 const { spawn } = require("child_process");
+const { randomUUID } = require("crypto");
 const express = require("express");
 const log = require("./logger/log.js");
+
+const processInstanceId = randomUUID();
+global.__diagProcessInstanceId = processInstanceId;
+
+function logDiagnostic(prefix, message) {
+    console.log(
+        `[${prefix}] pid=${process.pid} instance=${processInstanceId} timestamp=${new Date().toISOString()} ${message}`
+    );
+}
+
+logDiagnostic(
+    "DIAG-PROCESS",
+    `startup ppid=${process.ppid} uptime=${process.uptime()}`
+);
+
+const originalProcessExit = process.exit;
+process.exit = function (code) {
+    logDiagnostic(
+        "DIAG-PROCESS",
+        `process.exit requested code=${code === undefined ? "default" : code}`
+    );
+    return originalProcessExit.call(process, code);
+};
+
+process.on("exit", (code) => {
+    logDiagnostic("DIAG-PROCESS", `process exit code=${code}`);
+});
 
 const app = express();
 
@@ -215,6 +243,11 @@ function startTessa() {
         }
     );
 
+    logDiagnostic(
+        "DIAG-SUPERVISOR",
+        `child spawned childPid=${child.pid} restartCount=${restartCount}`
+    );
+
     // --------------------------------------------------------
     // CHILD IPC
     // --------------------------------------------------------
@@ -236,12 +269,25 @@ function startTessa() {
         );
     });
 
+    child.on("exit", (code, signal) => {
+        logDiagnostic(
+            "DIAG-SUPERVISOR",
+            `child exit childPid=${child.pid} code=${code} signal=${signal || "none"} restartCount=${restartCount}`
+        );
+    });
+
     // --------------------------------------------------------
     // CHILD EXIT
     // --------------------------------------------------------
 
     child.on("close", (code, signal) => {
+        const closedChildPid = child?.pid;
         child = null;
+
+        logDiagnostic(
+            "DIAG-SUPERVISOR",
+            `child close childPid=${closedChildPid} code=${code} signal=${signal || "none"} restartCount=${restartCount}`
+        );
 
         if (shuttingDown) {
             log.info(
@@ -303,6 +349,7 @@ function shutdown(signal) {
         "SYSTEM",
         `${signal} received. Shutting down HOON TESSA BOT...`
     );
+    logDiagnostic("DIAG-SUPERVISOR", `shutdown requested signal=${signal}`);
 
     clearTimeout(restartTimer);
 
