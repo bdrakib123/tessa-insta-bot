@@ -796,27 +796,57 @@ async function getStreamsFromAttachment(attachments) {
 }
 
 async function getStreamFromURL(url = "", pathName = "", options = {}) {
-	if (!options && typeof pathName === "object") {
-		options = pathName;
-		pathName = "";
-	}
-	try {
-		if (!url || typeof url !== "string")
-			throw new Error(`The first argument (url) must be a string`);
-		const response = await axios({
-			url,
-			method: "GET",
-			responseType: "stream",
-			...options
-		});
-		if (!pathName)
-			pathName = utils.randomString(10) + (response.headers["content-type"] ? '.' + utils.getExtFromMimeType(response.headers["content-type"]) : ".noext");
-		response.data.path = pathName;
-		return response.data;
-	}
-	catch (err) {
-		throw err;
-	}
+        if (!options && typeof pathName === "object") {
+                options = pathName;
+                pathName = "";
+        }
+
+        if (!url || typeof url !== "string")
+                throw new Error(`The first argument (url) must be a string`);
+
+        const maxRetries = 3;
+        let lastError;
+
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                try {
+                        const response = await axios({
+                                url,
+                                method: "GET",
+                                responseType: "stream",
+                                timeout: 30000,
+                                ...options
+                        });
+
+                        if (!pathName) {
+                                const contentType = response.headers["content-type"];
+
+                                pathName =
+                                        utils.randomString(10) +
+                                        (contentType
+                                                ? "." + utils.getExtFromMimeType(contentType)
+                                                : ".noext");
+                        }
+
+                        response.data.path = pathName;
+                        return response.data;
+
+                } catch (err) {
+                        lastError = err;
+
+                        console.error(
+                                `[getStreamFromURL] Attempt ${attempt}/${maxRetries} failed:`,
+                                err.code || err.message
+                        );
+
+                        if (attempt < maxRetries) {
+                                await new Promise(resolve =>
+                                        setTimeout(resolve, attempt * 1000)
+                                );
+                        }
+                }
+        }
+
+        throw lastError;
 }
 
 async function translate(text, lang) {
