@@ -435,6 +435,59 @@ module.exports = {
             { x: 435, y: 109, size: 190 }
           ]
         },
+        /* ================= NEW BACKGROUNDS 16-25 ================= */
+
+        {
+          id: 16,
+          url: "https://drive.google.com/uc?export=download&id=1ZChRQCsk2yuIegxM2jLNEeJw-H-GKH_B",
+          type: "auto"
+        },
+        {
+          id: 17,
+          url: "https://drive.google.com/uc?export=download&id=1RPPLrxmvIxYZfq4uq8X9jAwgKBZ99_sJ",
+          type: "auto"
+        },
+        {
+          id: 18,
+          url: "https://drive.google.com/uc?export=download&id=1DszvUg3yAGaMowwgaDcmo4IRwvUg7ooz",
+          type: "auto"
+        },
+        {
+          id: 19,
+          url: "https://drive.google.com/uc?export=download&id=1g4C6PWgOjDrD32SACXvBauY_Put-rzCG",
+          type: "auto"
+        },
+        {
+          id: 20,
+          url: "https://drive.google.com/uc?export=download&id=14lfFgwJQVYhyPoOqXh3Qbe1wjpqEblol",
+          type: "auto"
+        },
+        {
+          id: 21,
+          url: "https://drive.google.com/uc?export=download&id=1hRNq0c76Ux3_YmuJey6pbgf4_mRD2ZVc",
+          type: "auto"
+        },
+        {
+          id: 22,
+          url: "https://drive.google.com/uc?export=download&id=1FYNSWQJxQWuyUy62t7naOYiuaidquOIP",
+          type: "auto"
+        },
+        {
+          id: 23,
+          url: "https://drive.google.com/uc?export=download&id=1IigkLb4L65nv_pYgj9feaNNzQ90oKtiU",
+          type: "auto"
+        },
+        {
+          id: 24,
+          url: "https://drive.google.com/uc?export=download&id=1Nqsufx32pK1Os6uzH2YAXWv0HYoITxGy",
+          type: "auto"
+        },
+        {
+          id: 25,
+          url: "https://drive.google.com/uc?export=download&id=1Mp--OY1I1i183ORNDeDot8UB3JDYzRn-",
+          type: "auto"
+        },
+
         { id: 9, type: "dynamic" },
         { id: 10, type: "dynamic" },
         { id: 11, type: "dynamic" }
@@ -459,7 +512,7 @@ module.exports = {
 
         if (!selectedBg) {
           return api.sendMessage(
-            "❌ Invalid number! Use 1-15",
+            "❌ Invalid number! Use 1-25",
             event.threadID
           );
         }
@@ -1458,9 +1511,73 @@ module.exports = {
           );
         }
       } else {
+        /* ================= AUTO BACKGROUNDS 16-25 ================= */
+
+        if (selectedBg.type === "auto") {
+          /*
+           * Same positioning system as the other pair template:
+           * Avatar 1 center = 20% width, 55% height
+           * Avatar 2 center = 80% width, 55% height
+           * Avatar diameter = 28% of canvas width
+           */
+
+          const avatarSize = W * 0.28;
+          const avatarY = H * 0.55 - avatarSize / 2;
+
+          const avatarX1 = W * 0.20 - avatarSize / 2;
+          const avatarX2 = W * 0.80 - avatarSize / 2;
+
+          drawCircle(
+            ctx,
+            avatar1,
+            avatarX1,
+            avatarY,
+            avatarSize
+          );
+
+          drawCircle(
+            ctx,
+            avatar2,
+            avatarX2,
+            avatarY,
+            avatarSize
+          );
+
+          /* ================= USER NAMES ================= */
+
+          ctx.save();
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.font = `bold ${Math.max(22, Math.round(W * 0.035))}px Arial`;
+
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.9)";
+          ctx.lineWidth = 5;
+
+          ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+          ctx.shadowBlur = 8;
+
+          const nameY = avatarY + avatarSize + 15;
+
+          const nameX1 = avatarX1 + avatarSize / 2;
+          const nameX2 = avatarX2 + avatarSize / 2;
+
+          // First name only
+          const firstName1 = String(senderName || "User").trim().split(/\s+/)[0];
+          const firstName2 = String(matchName || "User").trim().split(/\s+/)[0];
+
+          ctx.strokeText(firstName1, nameX1, nameY);
+          ctx.fillText(firstName1, nameX1, nameY);
+
+          ctx.strokeText(firstName2, nameX2, nameY);
+          ctx.fillText(firstName2, nameX2, nameY);
+
+          ctx.restore();
+
         /* ================= NORMAL / CIRCLE ================= */
 
-        if (
+        } else if (
           selectedBg.type ===
           "circle"
         ) {
