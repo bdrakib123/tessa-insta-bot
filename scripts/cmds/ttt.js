@@ -3,6 +3,12 @@ const { loadImage, createCanvas } = require("canvas");
 
 const AIMove = { current: null };
 
+const AI_MODES = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard"
+};
+
 const GAME_TIME = 10 * 60 * 1000; // 10 minutes
 
 
@@ -181,6 +187,110 @@ function minimax(board, depth, isAI) {
 
 
 // ========================================
+// AI HELPERS
+// ========================================
+
+function findWinningMove(board, player) {
+  for (const move of getAvailable(board)) {
+    placeMove(board, move, player);
+
+    const win = checkWin(board, player);
+
+    placeMove(board, move, 0);
+
+    if (win)
+      return move;
+  }
+
+  return null;
+}
+
+
+// ========================================
+// EASY AI
+// Random move
+// ========================================
+
+function easyMove(board) {
+  const moves = getAvailable(board);
+
+  if (!moves.length)
+    return null;
+
+  return moves[
+    Math.floor(Math.random() * moves.length)
+  ];
+}
+
+
+// ========================================
+// MEDIUM AI
+// Win > Block > Random
+// ========================================
+
+function mediumMove(board) {
+
+  const winningMove =
+    findWinningMove(board, 1);
+
+  if (winningMove)
+    return winningMove;
+
+
+  const blockingMove =
+    findWinningMove(board, 2);
+
+  if (blockingMove)
+    return blockingMove;
+
+
+  return easyMove(board);
+}
+
+
+// ========================================
+// HARD AI
+// Perfect Minimax
+// ========================================
+
+function hardMove(board) {
+
+  AIMove.current = null;
+
+  minimax(
+    board,
+    0,
+    true
+  );
+
+  return AIMove.current;
+}
+
+
+// ========================================
+// GET AI MOVE
+// ========================================
+
+function getAIMove(board, mode) {
+
+  switch (mode) {
+
+    case AI_MODES.easy:
+      return easyMove(board);
+
+    case AI_MODES.medium:
+      return mediumMove(board);
+
+    case AI_MODES.hard:
+      return hardMove(board);
+
+    default:
+      return mediumMove(board);
+  }
+}
+
+
+// ========================================
 // UNIQUE GAME KEY
 // ========================================
 //
@@ -243,7 +353,33 @@ module.exports = {
     } = event;
 
 
-    // Create map
+    
+    // ========================================
+    // AI MODE
+    // ========================================
+
+    const requestedMode =
+      String(args[0] || "hard").toLowerCase();
+
+    if (
+      !["easy", "medium", "hard"].includes(
+        requestedMode
+      ) &&
+      requestedMode !== "delete"
+    ) {
+      return message.reply(
+        "❌ Invalid mode!\n\n" +
+        "🎮 Available modes:\n" +
+        "• ttt easy\n" +
+        "• ttt medium\n" +
+        "• ttt hard\n\n" +
+        "💡 Default: hard"
+      );
+    }
+
+    const mode = requestedMode;
+
+// Create map
     global.GoatBot.tictactoe ??= new Map();
 
 
@@ -361,6 +497,8 @@ module.exports = {
 
         threadID,
 
+
+        mode,
         createdAt,
 
         expiresAt,
@@ -384,6 +522,7 @@ module.exports = {
           "🎮 TicTacToe started!\n\n" +
           "❌ X = AI\n" +
           "⭕ O = You\n\n" +
+          `🤖 Difficulty: ${mode.toUpperCase()}\n\n` +
           "🔢 Reply with a number from 1-9\n" +
           "⏰ Time limit: 10 minutes",
 
@@ -628,22 +767,21 @@ module.exports = {
     // AI MOVE
     // ========================================
 
-    AIMove.current = null;
+    // ========================================
+    // AI MOVE
+    // ========================================
 
-    minimax(
-      data.board,
-      0,
-      true
-    );
+    const aiMove =
+      getAIMove(
+        data.board,
+        data.mode || "hard"
+      );
 
-
-    if (
-      AIMove.current
-    ) {
+    if (aiMove) {
 
       placeMove(
         data.board,
-        AIMove.current,
+        aiMove,
         1
       );
     }
@@ -710,6 +848,7 @@ module.exports = {
       {
         body:
           "🎮 Your move!\n\n" +
+          `🤖 Difficulty: ${(data.mode || "hard").toUpperCase()}\n\n` +
           "🔢 Reply with a number from 1-9\n" +
           "⏰ 10 minute time limit",
 

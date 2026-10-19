@@ -19,68 +19,87 @@ async function getBotAdminInfo({
         botID,
         needUserInfo = false
 }) {
+        const normalizeIDs = (admins) => {
+                if (!Array.isArray(admins)) return [];
+
+                return admins
+                        .map(admin => {
+                                if (admin && typeof admin === "object") {
+                                        return String(
+                                                admin.id ??
+                                                admin.userID ??
+                                                admin.userId ??
+                                                ""
+                                        );
+                                }
+
+                                return String(admin ?? "");
+                        })
+                        .filter(Boolean);
+        };
+
         let cachedThreadData = null;
         let cachedAdminIDs = [];
 
         // -------------------------------------------------
-        // FAST LOCAL CHECK
+        // LOCAL THREAD DATA
         // -------------------------------------------------
         try {
                 cachedThreadData = await threadsData.get(threadID);
 
-                if (Array.isArray(cachedThreadData?.adminIDs)) {
-                        cachedAdminIDs = cachedThreadData.adminIDs.map(id =>
-                                String(typeof id === "object" ? id.id : id)
-                        );
-                }
+                cachedAdminIDs = normalizeIDs(
+                        cachedThreadData?.adminIDs
+                );
         }
         catch (error) {
-                cachedThreadData = null;
                 cachedAdminIDs = [];
         }
 
         // -------------------------------------------------
-        // CACHE SAYS BOT IS ADMIN
+        // CACHE CHECK
         // -------------------------------------------------
-        if (cachedAdminIDs.includes(botID) && !needUserInfo) {
+        if (
+                cachedAdminIDs.includes(String(botID)) &&
+                !needUserInfo
+        ) {
                 return {
                         isAdmin: true,
                         adminIDs: cachedAdminIDs,
-                        threadInfo: null,
+                        threadInfo: cachedThreadData,
                         source: "cache"
                 };
         }
 
         // -------------------------------------------------
-        // FRESH FCA FALLBACK
-        // Needed when:
-        // - cache does not contain bot as admin
-        // - userInfo is required
+        // FRESH FCA CHECK
         // -------------------------------------------------
         try {
                 const freshInfo = await api.getThreadInfo(threadID);
 
-                const freshAdminIDs = (freshInfo?.adminIDs || []).map(admin =>
-                        String(typeof admin === "object" ? admin.id : admin)
+                const freshAdminIDs = normalizeIDs(
+                        freshInfo?.adminIDs
                 );
 
                 return {
-                        isAdmin: freshAdminIDs.includes(botID),
+                        isAdmin: freshAdminIDs.includes(String(botID)),
                         adminIDs: freshAdminIDs,
                         threadInfo: freshInfo,
                         source: "fca"
                 };
         }
         catch (error) {
-                /*
-                 * If cache already confirmed admin and FCA fails,
-                 * keep allowing the command.
-                 */
-                if (cachedAdminIDs.includes(botID)) {
+                console.error(
+                        "[FILTERUSER] getThreadInfo:",
+                        error?.message || error
+                );
+
+                // If local DB already knows the bot is admin,
+                // don't fail just because FCA returned an error.
+                if (cachedAdminIDs.includes(String(botID))) {
                         return {
                                 isAdmin: true,
                                 adminIDs: cachedAdminIDs,
-                                threadInfo: null,
+                                threadInfo: cachedThreadData,
                                 source: "cache-fallback"
                         };
                 }
@@ -88,7 +107,7 @@ async function getBotAdminInfo({
                 return {
                         isAdmin: false,
                         adminIDs: cachedAdminIDs,
-                        threadInfo: null,
+                        threadInfo: cachedThreadData,
                         source: "error",
                         error
                 };

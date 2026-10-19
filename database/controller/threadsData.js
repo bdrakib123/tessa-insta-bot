@@ -246,8 +246,15 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 				threadInfo = threadInfo || await api.getThreadInfo(threadID);
 				const { threadName, userInfo, adminIDs } = threadInfo;
 				const newAdminsIDs = adminIDs.reduce(function (_, b) {
-					_.push(b.id);
-					return _;
+				        const id = typeof b === "object"
+				                ? (b?.id ?? b?.userID ?? b?.userId)
+				                : b;
+
+				        if (id != null && id !== "") {
+				                _.push(String(id));
+				        }
+
+				        return _;
 				}, []);
 
 				const newMembers = (Array.isArray(userInfo) ? userInfo : []).reduce(function (arr, user) {
