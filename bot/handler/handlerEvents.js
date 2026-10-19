@@ -125,6 +125,45 @@ function getType(obj) {
     return Object.prototype.toString.call(obj).slice(8, -1);
 }
 
+
+/**
+ * Exact command permission hierarchy
+ *
+ * Role 5 Owner     -> 0,1,2,3,4,5
+ * Role 4 Developer -> 0,1,2,3,4
+ * Role 3 Premium   -> 0,3
+ * Role 2 Bot Admin -> 0,1,2
+ * Role 1 GC Admin  -> 0,1
+ * Role 0 User      -> 0
+ */
+function hasRolePermission(userRole, requiredRole) {
+    const role = Number(userRole);
+    const need = Number(requiredRole);
+
+    switch (need) {
+        case 0:
+            return true;
+
+        case 1:
+            return [1, 2, 4, 5].includes(role);
+
+        case 2:
+            return [2, 4, 5].includes(role);
+
+        case 3:
+            return [3, 4, 5].includes(role);
+
+        case 4:
+            return [4, 5].includes(role);
+
+        case 5:
+            return role === 5;
+
+        default:
+            return false;
+    }
+}
+
 function getRole(threadData, senderID) {
     const config = global.GoatBot.config;
     const adminBot = config.adminBot || [];
@@ -320,8 +359,7 @@ function isBannedOrOnlyAdmin(
     const adminOnlyRole = getRole(threadData, senderID);
 
     const canBypassAdminOnly =
-        adminOnlyRole === 2 ||
-        adminOnlyRole >= 4;
+        [2, 4, 5].includes(adminOnlyRole);
 
     if (
         config.adminOnly?.enable === true &&
@@ -355,9 +393,7 @@ function isBannedOrOnlyAdmin(
         // ONLY ADMIN BOX
         const senderRole = getRole(threadData, senderID);
         const canBypassOnlyAdminBox =
-            senderRole === 1 ||
-            senderRole === 2 ||
-            senderRole >= 4;
+                [1, 2, 4, 5].includes(senderRole);
 
         if (
             threadData?.data?.onlyAdminBox === true &&
@@ -977,10 +1013,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onStart;
 
             const hasPermission =
-                needRole === 0 ||
-                role >= 4 ||
-                role === needRole ||
-                (role === 2 && needRole === 1);
+                hasRolePermission(role, needRole);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmd) {
@@ -1066,10 +1099,7 @@ const isAdminBot = isAdmin(senderID);
                 const needRole = roleConfig.onChat;
 
                 const hasPermission =
-                    needRole === 0 ||
-                    role >= 4 ||
-                    role === needRole ||
-                    (role === 2 && needRole === 1);
+                    hasRolePermission(role, needRole);
 
                 if (!hasPermission)
                     continue;
@@ -1233,10 +1263,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onReply;
 
             const hasPermission =
-                needRole === 0 ||
-                role >= 4 ||
-                role === needRole ||
-                (role === 2 && needRole === 1);
+                hasRolePermission(role, needRole);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReply) {
@@ -1299,10 +1326,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onReaction;
 
             const hasPermission =
-                needRole === 0 ||
-                role >= 4 ||
-                role === needRole ||
-                (role === 2 && needRole === 1);
+                hasRolePermission(role, needRole);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReaction) {
