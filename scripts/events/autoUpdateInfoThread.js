@@ -1,5 +1,8 @@
 const fs = require("fs-extra");
 const activeThreads = require("../utils/activeThreads");
+const {
+  hasRuntimeActivationRole
+} = require("../utils/runtimeRole");
 const checkedRuntimeThreads = new Set();
 
 /**
@@ -58,12 +61,6 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     return false;
   }
 
-  const adminBot = Array.isArray(
-    global.GoatBot?.config?.adminBot
-  )
-    ? global.GoatBot.config.adminBot.map(String)
-    : [];
-
   /*
    * Collect participant IDs from every common
    * getThreadInfo() response format.
@@ -108,9 +105,8 @@ async function registerRuntimeThread(threadID, api, threadsData) {
 
   const participantIDs = [...participantSet];
 
-  const hasRole2 = participantIDs.some(
-    uid => adminBot.includes(uid)
-  );
+  const hasRole2 =
+    hasRuntimeActivationRole(participantIDs);
 
   console.log(
     `[Runtime Auth] ${tid}: participants=${participantIDs.length}, role2=${hasRole2}`
@@ -227,9 +223,8 @@ module.exports = {
                   .map(member => String(member.userID))
               : [];
 
-        const hasRole2 = participantIDs.some(
-          uid => adminBot.includes(uid)
-        );
+        const hasRole2 =
+          hasRuntimeActivationRole(participantIDs);
 
         if (hasRole2) {
           if (activeThreads.add(thread.threadID)) {
@@ -447,19 +442,14 @@ module.exports = {
            * configured adminBot accounts is currently
            * present in the GC.
            */
-          const runtimeAdminBot =
-            Array.isArray(global.GoatBot?.config?.adminBot)
-              ? global.GoatBot.config.adminBot.map(String)
-              : [];
-
           const runtimeParticipantIDs =
             Array.isArray(threadInfoFca?.participantIDs)
               ? threadInfoFca.participantIDs.map(String)
               : [];
 
           const runtimeHasRole2 =
-            runtimeParticipantIDs.some(
-              uid => runtimeAdminBot.includes(uid)
+            hasRuntimeActivationRole(
+              runtimeParticipantIDs
             );
 
           if (runtimeHasRole2) {
@@ -876,13 +866,6 @@ module.exports = {
             const currentInfo =
               await api.getThreadInfo(threadID);
 
-            const adminBot =
-              Array.isArray(
-                global.GoatBot?.config?.adminBot
-              )
-                ? global.GoatBot.config.adminBot.map(String)
-                : [];
-
             const currentParticipants =
               Array.isArray(
                 currentInfo?.participantIDs
@@ -891,8 +874,8 @@ module.exports = {
                 : [];
 
             const hasRole2 =
-              currentParticipants.some(
-                uid => adminBot.includes(uid)
+              hasRuntimeActivationRole(
+                currentParticipants
               );
 
             if (hasRole2) {

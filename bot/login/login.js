@@ -3563,13 +3563,6 @@ async function startBot(
                   const runtimeInfo =
                     await api.getThreadInfo(runtimeThreadID);
 
-                  const runtimeAdminBot =
-                    Array.isArray(
-                      global.GoatBot?.config?.adminBot
-                    )
-                      ? global.GoatBot.config.adminBot.map(String)
-                      : [];
-
                   const participantSet = new Set();
 
                   if (
@@ -3628,10 +3621,13 @@ async function startBot(
                     }
                   }
 
+                  const {
+                    hasRuntimeActivationRole
+                  } = require("../../scripts/utils/runtimeRole");
+
                   runtimeThreadActive =
-                    [...participantSet].some(
-                      uid =>
-                        runtimeAdminBot.includes(uid)
+                    hasRuntimeActivationRole(
+                      [...participantSet]
                     );
 
                   const activeThreads =

@@ -3,6 +3,7 @@ const adultOutgoing = require("./adultOutgoing.js");
 const fs = require("fs-extra");
 const isAdultText = require("./adultfilter");
 const { logAdminCommand } = require("./adminCommandLogger");
+const { hasRolePermission } = require("../../scripts/utils/rolePermissions");
 
 const spamPath = `${process.cwd()}/spamData.json`;
 
@@ -136,34 +137,6 @@ function getType(obj) {
  * Role 1 GC Admin  -> 0,1
  * Role 0 User      -> 0
  */
-function hasRolePermission(userRole, requiredRole) {
-    const role = Number(userRole);
-    const need = Number(requiredRole);
-
-    switch (need) {
-        case 0:
-            return true;
-
-        case 1:
-            return [1, 2, 4, 5].includes(role);
-
-        case 2:
-            return [2, 4, 5].includes(role);
-
-        case 3:
-            return [3, 4, 5].includes(role);
-
-        case 4:
-            return [4, 5].includes(role);
-
-        case 5:
-            return role === 5;
-
-        default:
-            return false;
-    }
-}
-
 function getRole(threadData, senderID) {
     const config = global.GoatBot.config;
     const adminBot = config.adminBot || [];
@@ -359,7 +332,7 @@ function isBannedOrOnlyAdmin(
     const adminOnlyRole = getRole(threadData, senderID);
 
     const canBypassAdminOnly =
-        [2, 4, 5].includes(adminOnlyRole);
+        hasRolePermission(adminOnlyRole, 2);
 
     if (
         config.adminOnly?.enable === true &&
@@ -393,7 +366,7 @@ function isBannedOrOnlyAdmin(
         // ONLY ADMIN BOX
         const senderRole = getRole(threadData, senderID);
         const canBypassOnlyAdminBox =
-                [1, 2, 4, 5].includes(senderRole);
+                hasRolePermission(senderRole, 1);
 
         if (
             threadData?.data?.onlyAdminBox === true &&
@@ -516,7 +489,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             // Keep these outside the try block because the warning
             // section below also needs protectedRole.
             const senderRole = getRole(threadData, senderID);
-            const protectedRole = [1, 2, 4, 5].includes(Number(senderRole));
+            const protectedRole = hasRolePermission(senderRole, 1);
 
             try {
 
