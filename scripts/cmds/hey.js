@@ -5,6 +5,7 @@ const path = require("path");
 module.exports = {
   config: {
     name: "hey",
+    role: 0,
     version: "1.0",
     author: "Hoon",
     shortDescription: "Hey command with voice",

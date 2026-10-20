@@ -7,6 +7,7 @@ const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 module.exports = {
   config: {
     name: "pair",
+    role: 0,
     aliases: ["pr"],
     author: "Hoon",
     category: "love",

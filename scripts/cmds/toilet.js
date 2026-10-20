@@ -7,6 +7,7 @@ const { Readable } = require("stream");
 module.exports = {
   config: {
     name: "toilet",
+    role: 0,
     version: "1.0",
     author: "Hoon",
     category: "fun",

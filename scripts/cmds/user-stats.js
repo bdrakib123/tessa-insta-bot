@@ -23,6 +23,7 @@ function expToLevel(exp, deltaNext = 5) {
 module.exports = {
   config: {
     name: "userstats",
+    role: 0,
     aliases: ["uses"],
     version: "1.2",
     author: "Hoon",

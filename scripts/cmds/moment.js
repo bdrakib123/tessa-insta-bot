@@ -3,6 +3,7 @@ const { getStreamFromURL } = global.utils;
 module.exports = {
   config: {
     name: "moment",
+    role: 0,
     aliases: ["mt"],
     version: "1.0",
     author: "Hoon",

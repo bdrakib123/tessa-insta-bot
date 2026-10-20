@@ -21,6 +21,7 @@ function shortName(name = "", max = 14) {
 module.exports = {
   config: {
     name: "ebal",
+    role: 0,
     aliases: ["sbal"],
     version: "1.0",
     author: "Hoon",

@@ -3,6 +3,7 @@ const { getStreamFromURL } = global.utils;
 module.exports = {
   config: {
     name: "coverpic",
+    role: 0,
     aliases: ["cvpic"],
     version: "1.0",
     author: "Hoon",
