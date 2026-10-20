@@ -163,6 +163,11 @@ async function logAdminCommand({
          * Role 5 → No commands logged
          * ================================================= */
 
+        // Role 0 commands are never logged.
+        if (commandRole === 0)
+            return;
+
+        // R0 users and R5 owners are never logged.
         if (role === 0 || role === 5)
             return;
 
