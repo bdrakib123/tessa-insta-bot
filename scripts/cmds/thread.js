@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { getTime } = global.utils;
 
 module.exports = {
@@ -70,7 +71,7 @@ module.exports = {
 			case "search":
 			case "-f":
 			case "-s": {
-				if (role < 2)
+				if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 					return message.reply(getLang("noPermission"));
 				let allThread = await threadsData.getAll();
 				let keyword = args.slice(1).join(" ");
@@ -91,7 +92,7 @@ module.exports = {
 			// ban thread
 			case "ban":
 			case "-b": {
-				if (role < 2)
+				if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 					return message.reply(getLang("noPermission"));
 				let tid, reason;
 				if (!isNaN(args[1])) {
@@ -126,7 +127,7 @@ module.exports = {
 			// unban thread
 			case "unban":
 			case "-u": {
-				if (role < 2)
+				if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 					return message.reply(getLang("noPermission"));
 				let tid;
 				if (!isNaN(args[1]))

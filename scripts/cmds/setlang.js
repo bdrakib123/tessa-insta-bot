@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const fs = require("fs-extra");
 
 module.exports = {
@@ -47,7 +48,7 @@ module.exports = {
 			langCode = null;
 
 		if (["-g", "-global", "all"].includes(args[1]?.toLowerCase())) {
-			if (role < 2)
+			if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 				return message.reply(getLang("noPermission"));
 			const pathLanguageFile = `${process.cwd()}/languages/${langCode}.lang`;
 			if (!fs.existsSync(pathLanguageFile))

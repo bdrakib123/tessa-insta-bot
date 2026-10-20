@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { randomString, getTime, convertTime } = global.utils;
 const { createCanvas } = require('canvas');
 const rows = [
@@ -163,7 +164,7 @@ module.exports = {
 			return message.reply(getLang("userRankInfo", userName, pointsReceived, playNumber, winNumber, Object.keys(winInfo).map(item => `  + ${getLang("digits", item, winInfo[item])}`).join("\n"), lossNumber, winRate, playTime));
 		}
 		else if (args[0] == "reset") {
-			if (role < 2)
+			if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 				return message.reply(getLang("noPermissionReset"));
 			await globalData.set("rankGuessNumber", [], "data");
 			return message.reply(getLang("resetRankSuccess"));

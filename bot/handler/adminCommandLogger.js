@@ -1,4 +1,5 @@
 const LOG_THREAD_ID = "1670256151127899";
+const { hasCurrentUserPermission } = require("../../scripts/utils/rolePermissions");
 
 
 /* =========================================================
@@ -151,10 +152,13 @@ async function logAdminCommand({
         /* =================================================
          * LOGGING RULE
          *
+         * Use actual permission inheritance instead of
+         * numeric role comparison.
+         *
          * Role 0 → No commands logged
-         * Role 1 → Only Role 1 commands
-         * Role 2 → Role 1, 2 commands
-         * Role 3 → Only Role 3 commands
+         * Role 1 → Role 1 commands
+         * Role 2 → Role 1, 2, 3 commands
+         * Role 3 → Role 3 commands
          * Role 4 → Role 1, 2, 3, 4 commands
          * Role 5 → No commands logged
          * ================================================= */
@@ -162,35 +166,13 @@ async function logAdminCommand({
         if (role === 0 || role === 5)
             return;
 
-
-        /* Role 1 → Only Role 1 */
         if (
-            role === 1 &&
-            commandRole !== 1
-        )
-            return;
-
-
-        /* Role 2 → Role 1 & 2 */
-        if (
-            role === 2 &&
-            ![1, 2].includes(commandRole)
-        )
-            return;
-
-
-        /* Role 3 → Only Role 3 */
-        if (
-            role === 3 &&
-            commandRole !== 3
-        )
-            return;
-
-
-        /* Role 4 → Role 1, 2, 3 & 4 */
-        if (
-            role === 4 &&
-            ![1, 2, 3, 4].includes(commandRole)
+            commandRole > 0 &&
+            !hasCurrentUserPermission(
+                senderID,
+                commandRole,
+                threadID
+            )
         )
             return;
 

@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const fs = require("fs-extra");
 const { utils } = global;
 
@@ -66,7 +67,7 @@ module.exports = {
 		};
 
 		if (args[1] === "-g")
-			if (role < 2)
+			if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 				return message.reply(getLang("onlyAdmin"));
 			else
 				formSet.setGlobal = true;

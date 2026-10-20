@@ -1,5 +1,6 @@
 const { getPrefix } = global.utils;
 const { commands, aliases } = global.GoatBot;
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 
 module.exports = {
   config: {
@@ -94,7 +95,8 @@ module.exports = {
 
     const { msg } = generateHelpMenu(
       prefix,
-      role,
+      event.senderID,
+      event.threadID,
       pageInput
     );
 
@@ -138,7 +140,8 @@ module.exports = {
 
     const { msg } = generateHelpMenu(
       prefix,
-      Reply.role,
+      event.senderID,
+      event.threadID,
       pageInput
     );
 
@@ -167,7 +170,8 @@ module.exports = {
 
 function generateHelpMenu(
   prefix,
-  role,
+  senderID,
+  threadID,
   pageInput
 ) {
   const categories = {};
@@ -182,10 +186,14 @@ function generateHelpMenu(
     const commandRole =
       value.config.role ?? 0;
 
-    // Hide restricted commands
+    // Hide commands the current user does not actually have permission for
     if (
-      commandRole > 1 &&
-      role < commandRole
+      commandRole > 0 &&
+      !hasCurrentUserPermission(
+        senderID,
+        commandRole,
+        threadID
+      )
     ) {
       continue;
     }

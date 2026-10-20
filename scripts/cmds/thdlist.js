@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const adultOutgoing = require("../../bot/handler/adultOutgoing");
 
 module.exports = {
@@ -36,7 +37,7 @@ module.exports = {
       // ------------------------------------------------------
       // PERMISSION
       // ------------------------------------------------------
-      if (role < 2) {
+      if (!hasCurrentUserPermission(event.senderID, 2, event.threadID)) {
         return adultOutgoing.bypass(() =>
           message.reply(
             "❌ | You don't have permission."

@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { getPrefix } = global.utils;
 
 module.exports = {
@@ -115,7 +116,7 @@ module.exports = {
 			});
 		}
 		else if (["add", "-a"].includes(type)) {
-			if (role < 1)
+			if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 				return message.reply(getLang("noPermissionAdd"));
 			if (!args[1])
 				return message.reply(getLang("noContent"));
@@ -129,7 +130,7 @@ module.exports = {
 			}
 		}
 		else if (["edit", "-e"].includes(type)) {
-			if (role < 1)
+			if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 				return message.reply(getLang("noPermissionEdit"));
 			const stt = parseInt(args[1]);
 			if (stt === NaN)
@@ -149,7 +150,7 @@ module.exports = {
 			}
 		}
 		else if (["move", "-m"].includes(type)) {
-			if (role < 1)
+			if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 				return message.reply(getLang("noPermissionMove"));
 			const num1 = parseInt(args[1]);
 			const num2 = parseInt(args[2]);
@@ -178,7 +179,7 @@ module.exports = {
 			}
 		}
 		else if (["delete", "del", "-d"].includes(type)) {
-			if (role < 1)
+			if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 				return message.reply(getLang("noPermissionDelete"));
 			if (!args[1] || isNaN(args[1]))
 				return message.reply(getLang("invalidNumberDelete"));
@@ -190,7 +191,7 @@ module.exports = {
 			message.reply(getLang("successDelete", args[1], rulesDel));
 		}
 		else if (["remove", "reset", "-r", "-rm"].includes(type)) {
-			if (role < 1)
+			if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 				return message.reply(getLang("noPermissionRemove"));
 			message.reply(getLang("confirmRemove"), (err, info) => {
 				global.GoatBot.onReaction.set(info.messageID, {

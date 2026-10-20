@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 module.exports = {
 	config: {
 		name: "badwords",
@@ -91,7 +92,7 @@ module.exports = {
 
 		switch (args[0]) {
 			case "add": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("onlyAdmin"));
 				const words = args.slice(1).join(" ").split(/[,|]/);
 				if (words.length === 0)
@@ -122,7 +123,7 @@ module.exports = {
 			case "delete":
 			case "del":
 			case "-d": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("onlyAdmin2"));
 				const words = args.slice(1).join(" ").split(/[,|]/);
 				if (words.length === 0)
@@ -154,21 +155,21 @@ module.exports = {
 				break;
 			}
 			case "on": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("onlyAdmin3", getLang("onText")));
 				await threadsData.set(event.threadID, true, "settings.badWords");
 				message.reply(getLang("turnedOnOrOff", getLang("onText")));
 				break;
 			}
 			case "off": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("onlyAdmin3", getLang("offText")));
 				await threadsData.set(event.threadID, false, "settings.badWords");
 				message.reply(getLang("turnedOnOrOff", getLang("offText")));
 				break;
 			}
 			case "unwarn": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("onlyAdmin4"));
 				let userID;
 				if (Object.keys(event.mentions)[0])

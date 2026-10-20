@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { getStreamsFromAttachment, getTime } = global.utils;
 
 module.exports = {
@@ -128,7 +129,7 @@ module.exports = {
 				if (!getGroup)
 					return message.reply(getLang('groupNameNotExists', groupName));
 
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang('notAdmin'));
 
 				getGroup.threadIDs.push(threadID);

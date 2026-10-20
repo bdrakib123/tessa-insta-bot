@@ -1,3 +1,7 @@
+const {
+  hasCurrentUserPermission,
+  hasUserRolePermission
+} = require("../utils/rolePermissions");
 const { getStreamFromURL, uploadImgbb } = global.utils;
 
 module.exports = {
@@ -382,6 +386,9 @@ module.exports = {
 
     const tid = String(threadID);
 
+    const threadData =
+      await threadsData.get(tid);
+
     try {
       const dataAntiChange =
         await threadsData.get(
@@ -407,7 +414,7 @@ module.exports = {
           return async function () {
             try {
               if (
-                role < 1 &&
+                !hasUserRolePermission(author, 1, threadData) &&
                 api.getCurrentUserID() !== author
               ) {
                 message.reply(
@@ -478,7 +485,7 @@ module.exports = {
           return async function () {
             try {
               if (
-                role < 1 &&
+                !hasUserRolePermission(author, 1, threadData) &&
                 api.getCurrentUserID() !== author
               ) {
                 message.reply(
@@ -535,7 +542,7 @@ module.exports = {
               const uid = String(participant_id);
 
               if (
-                role < 1 &&
+                !hasUserRolePermission(author, 1, threadData) &&
                 api.getCurrentUserID() !== author
               ) {
                 message.reply(
@@ -588,7 +595,7 @@ module.exports = {
           return async function () {
             try {
               if (
-                role < 1 &&
+                !hasUserRolePermission(author, 1, threadData) &&
                 api.getCurrentUserID() !== author
               ) {
                 message.reply(
@@ -639,7 +646,7 @@ module.exports = {
           return async function () {
             try {
               if (
-                role < 1 &&
+                !hasUserRolePermission(author, 1, threadData) &&
                 api.getCurrentUserID() !== author
               ) {
                 message.reply(

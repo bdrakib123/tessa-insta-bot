@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 module.exports = {
   config: {
     name: "finduser",
@@ -27,14 +28,15 @@ module.exports = {
     usersData,
     message,
     args,
-    role
+    role,
+    event
   }) {
     try {
       // ==========================
       // PERMISSION
       // ==========================
 
-      if (role < 2) {
+      if (!hasCurrentUserPermission(event.senderID, 2, event.threadID)) {
         return message.reply(
           "❌ | You don't have permission."
         );

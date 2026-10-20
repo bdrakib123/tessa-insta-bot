@@ -1,3 +1,5 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
+
 module.exports = {
 	config: {
 		name: "setrole",
@@ -77,7 +79,7 @@ module.exports = {
 		let newRole = args[1];
 		if (!commandName || (isNaN(newRole) && newRole !== "default"))
 			return message.SyntaxError();
-		if (role < 1)
+		if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 			return message.reply(getLang("noPermission"));
 
 		const command = commands.get(commandName) || commands.get(aliases.get(commandName));

@@ -3,7 +3,10 @@ const adultOutgoing = require("./adultOutgoing.js");
 const fs = require("fs-extra");
 const isAdultText = require("./adultfilter");
 const { logAdminCommand } = require("./adminCommandLogger");
-const { hasRolePermission } = require("../../scripts/utils/rolePermissions");
+const {
+    hasRolePermission,
+    hasUserRolePermission
+} = require("../../scripts/utils/rolePermissions");
 
 const spamPath = `${process.cwd()}/spamData.json`;
 
@@ -133,7 +136,7 @@ function getType(obj) {
  * Role 5 Owner     -> 0,1,2,3,4,5
  * Role 4 Developer -> 0,1,2,3,4
  * Role 3 Premium   -> 0,3
- * Role 2 Bot Admin -> 0,1,2
+ * Role 2 Bot Admin -> 0,1,2,3
  * Role 1 GC Admin  -> 0,1
  * Role 0 User      -> 0
  */
@@ -332,7 +335,7 @@ function isBannedOrOnlyAdmin(
     const adminOnlyRole = getRole(threadData, senderID);
 
     const canBypassAdminOnly =
-        hasRolePermission(adminOnlyRole, 2);
+        hasUserRolePermission(senderID, 2, threadData);
 
     if (
         config.adminOnly?.enable === true &&
@@ -366,7 +369,7 @@ function isBannedOrOnlyAdmin(
         // ONLY ADMIN BOX
         const senderRole = getRole(threadData, senderID);
         const canBypassOnlyAdminBox =
-                hasRolePermission(senderRole, 1);
+                hasUserRolePermission(senderID, 1, threadData);
 
         if (
             threadData?.data?.onlyAdminBox === true &&
@@ -489,7 +492,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             // Keep these outside the try block because the warning
             // section below also needs protectedRole.
             const senderRole = getRole(threadData, senderID);
-            const protectedRole = hasRolePermission(senderRole, 1);
+            const protectedRole = hasUserRolePermission(senderID, 1, threadData);
 
             try {
 
@@ -986,7 +989,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onStart;
 
             const hasPermission =
-                hasRolePermission(role, needRole);
+                hasUserRolePermission(senderID, needRole, threadData);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmd) {
@@ -1072,7 +1075,7 @@ const isAdminBot = isAdmin(senderID);
                 const needRole = roleConfig.onChat;
 
                 const hasPermission =
-                    hasRolePermission(role, needRole);
+                    hasUserRolePermission(senderID, needRole, threadData);
 
                 if (!hasPermission)
                     continue;
@@ -1236,7 +1239,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onReply;
 
             const hasPermission =
-                hasRolePermission(role, needRole);
+                hasUserRolePermission(senderID, needRole, threadData);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReply) {
@@ -1299,7 +1302,7 @@ const isAdminBot = isAdmin(senderID);
             const needRole = roleConfig.onReaction;
 
             const hasPermission =
-                hasRolePermission(role, needRole);
+                hasUserRolePermission(senderID, needRole, threadData);
 
             if (!hasPermission) {
                 if (!hideNotiMessage.needRoleToUseCmdOnReaction) {

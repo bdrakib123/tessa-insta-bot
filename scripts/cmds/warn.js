@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { getTime } = global.utils;
 
 module.exports = {
@@ -152,7 +153,7 @@ module.exports = {
 				break;
 			}
 			case "unban": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("noPermission"));
 				let uidUnban;
 				if (Object.keys(event.mentions).length)
@@ -178,7 +179,7 @@ module.exports = {
 				break;
 			}
 			case "unwarn": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("noPermission2"));
 				let uid, num;
 				if (Object.keys(event.mentions)[0]) {
@@ -216,14 +217,14 @@ module.exports = {
 				break;
 			}
 			case "reset": {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("noPermission3"));
 				await threadsData.set(threadID, [], "data.warn");
 				message.reply(getLang("resetWarnSuccess"));
 				break;
 			}
 			default: {
-				if (role < 1)
+				if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
 					return message.reply(getLang("noPermission4"));
 				let reason, uid;
 				if (event.messageReply) {

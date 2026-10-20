@@ -1,3 +1,4 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 module.exports = {
   config: {
     name: "thdclean",
@@ -24,10 +25,11 @@ module.exports = {
     threadsData,
     message,
     role,
-    api
+    api,
+    event
   }) {
     try {
-      if (role < 2) {
+      if (!hasCurrentUserPermission(event.senderID, 2, event.threadID)) {
         return message.reply(
           "❌ | You don't have permission."
         );

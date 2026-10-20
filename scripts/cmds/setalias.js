@@ -1,3 +1,5 @@
+const { hasCurrentUserPermission } = require("../utils/rolePermissions");
+
 module.exports = {
 	config: {
 		name: "setalias",
@@ -84,7 +86,7 @@ module.exports = {
 				const alias = args[1].toLowerCase();
 
 				if (args[3] == '-g') {
-					if (role > 1) {
+					if (hasCurrentUserPermission(event.senderID, 2, event.threadID)) {
 						const globalAliasesData = await globalData.get('setalias', 'data', []);
 						const globalAliasesExist = globalAliasesData.find(item => item.aliases.includes(alias));
 						if (globalAliasesExist)
@@ -133,7 +135,7 @@ module.exports = {
 					return message.reply(getLang("commandNotExist", commandName));
 
 				if (args[3] == '-g') {
-					if (role > 1) {
+					if (hasCurrentUserPermission(event.senderID, 2, event.threadID)) {
 						const globalAliasesData = await globalData.get('setalias', 'data', []);
 						const globalAliasesThisCommand = globalAliasesData.find(aliasData => aliasData.commandName == commandName);
 						if (!globalAliasesThisCommand || !globalAliasesThisCommand.aliases.includes(alias))
