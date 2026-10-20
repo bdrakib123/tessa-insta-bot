@@ -40,6 +40,12 @@ function hasRolePermission(userRole, requiredRole) {
     return true;
   }
 
+  // Role 5 commands are owner-only.
+  // Higher roles must not inherit owner-only permission.
+  if (need === 5) {
+    return role === 5;
+  }
+
   const permissions = getRolePermissions();
 
   return Array.isArray(permissions[role]) &&
