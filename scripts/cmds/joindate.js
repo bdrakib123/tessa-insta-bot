@@ -6,7 +6,7 @@ const {
     saveJoinTime,
     saveMigrationJoinTime,
     updateName
-} = require("../../utils/joindateData");
+} = require("../utils/joindateData");
 
 module.exports = {
     config: {
@@ -26,6 +26,10 @@ module.exports = {
             await init();
 
             const threadID = String(event.threadID);
+
+            console.log(
+                `[JOINDATE DEBUG] threadID=${threadID} senderID=${event.senderID}`
+            );
 
             let targetID = null;
 
@@ -71,9 +75,18 @@ module.exports = {
             /*
              * Get existing JoinDate
              */
+            console.log(
+                `[JOINDATE DEBUG] lookup threadID=${threadID} userID=${targetID}`
+            );
+
             let data = await getJoinData(
                 threadID,
                 targetID
+            );
+
+            console.log(
+                "[JOINDATE DEBUG] lookup result:",
+                data
             );
 
             /*

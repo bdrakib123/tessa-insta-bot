@@ -10,7 +10,7 @@ module.exports = async function (api, createLine) {
 
      // Initialize JoinDates table after Sequelize is ready
      try {
-             const joindateData = require(path.join(__dirname, '..', '..', 'utils', 'joindateData.js'));
+             const joindateData = require(path.join(__dirname, '..', '..', 'scripts', 'utils', 'joindateData.js'));
              await joindateData.init();
              log.info('DATABASE', 'JoinDates table initialized');
      }
