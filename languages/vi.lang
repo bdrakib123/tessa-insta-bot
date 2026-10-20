@@ -153,3 +153,4 @@ app.notPermissionChangeFbstate=Bạn không có quyền thay đổi fbstate!
 app.notFoundFbstate=Vui lòng nhập fbstate!
 app.changedFbstateSuccess=Thay đổi fbstate thành công!
 app.serverError=Server đã xảy ra lỗi, vui lòng thử lại sau!
+handlerEvents.onlyOwner=╭─「 👑 BOT OWNER 」\n│ Permission required.\n│ 📌 Command : %1\n│ 👑 Access  : Bot Owner\n╰───────────────

@@ -332,8 +332,6 @@ function isBannedOrOnlyAdmin(
     }
 
     // ADMIN ONLY MODE
-    const adminOnlyRole = getRole(threadData, senderID);
-
     const canBypassAdminOnly =
         hasUserRolePermission(senderID, 2, threadData);
 
@@ -367,7 +365,6 @@ function isBannedOrOnlyAdmin(
     if (isGroup === true) {
 
         // ONLY ADMIN BOX
-        const senderRole = getRole(threadData, senderID);
         const canBypassOnlyAdminBox =
                 hasUserRolePermission(senderID, 1, threadData);
 
@@ -491,7 +488,6 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
             // Role 1, 2 and 4 are protected from automatic ban.
             // Keep these outside the try block because the warning
             // section below also needs protectedRole.
-            const senderRole = getRole(threadData, senderID);
             const protectedRole = hasUserRolePermission(senderID, 1, threadData);
 
             try {
@@ -1001,6 +997,10 @@ const isAdminBot = isAdmin(senderID);
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyPremium", commandName));
                     else if (needRole == 4)
                         return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyDev", commandName));
+                    else if (needRole == 5)
+                        return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyOwner", commandName));
+                    else
+                        return;
                 }
                 else {
                     return true;
@@ -1251,6 +1251,8 @@ const isAdminBot = isAdmin(senderID);
                         return await message.reply(`⚠ | This command requires premium access (Role 3). Contact an admin to get premium status.`);
                     else if (needRole == 4)
                         return await message.reply(`⚠ | This command is for developers only (Role 4). Highest permission level required.`);
+                    else if (needRole == 5)
+                        return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyOwner", commandName));
                 }
                 else {
                     return true;
@@ -1314,6 +1316,8 @@ const isAdminBot = isAdmin(senderID);
                         return await message.reply(`⚠ | This command requires premium access (Role 3). Contact an admin to get premium status.`);
                     else if (needRole == 4)
                         return await message.reply(`⚠ | This command is for developers only (Role 4). Highest permission level required.`);
+                    else if (needRole == 5)
+                        return await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyOwner", commandName));
                 }
                 else {
                     return true;

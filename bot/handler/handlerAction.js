@@ -113,84 +113,131 @@ module.exports = (
 			// =========================
 			case "message_reaction": {
 
-				onReaction();
+    onReaction();
 
-				try {
+    try {
 
-					const reactorID =
-						event.senderID || event.userID;
+        const reactorID = String(
+            event.senderID || event.userID || ""
+        );
 
-					const reaction = event.reaction;
+        const messageData = event.messageReply;
 
-					const messageData = event.messageReply;
+        console.log("[REACTION]", {
+            reaction: event.reaction,
+            reactorID,
+            messageID: messageData?.messageID,
+            targetID: messageData?.senderID,
+            threadID: event.threadID
+        });
 
-					// Safety check
-					if (!messageData)
-						break;
+        // Reaction target message না থাকলে stop
+        if (
+            !messageData?.messageID ||
+            !messageData?.senderID
+        )
+            break;
 
-					const targetID = messageData.senderID;
+        const targetID = String(messageData.senderID);
 
-					if (!targetID)
-						break;
+        // নিজের message-এ reaction দিয়ে action নয়
+        if (targetID === reactorID)
+            break;
 
-					// Prevent self reaction action
-					if (targetID == reactorID)
-						break;
+        const config = global.GoatBot.config;
 
-					const config = global.GoatBot.config;
-                                        const adminBot = config.adminBot || [];
-                                        const ownerBot = (config.ownerBot || []).map(String);
+        const adminBot =
+            (config.adminBot || []).map(String);
 
-                                        const isAdmin =
-                                                adminBot.includes(reactorID) ||
-                                                ownerBot.includes(String(reactorID));
+        const ownerBot =
+            (config.ownerBot || []).map(String);
 
-                                        const isTargetAdmin =
-                                                adminBot.includes(targetID) ||
-                                                ownerBot.includes(String(targetID));
+        const isAdmin =
+            adminBot.includes(reactorID) ||
+            ownerBot.includes(reactorID);
 
-					// =========================
-					// 🙂 UNSEND BOT MESSAGE
-					// =========================
-					if (reaction == "🙂") {
+        const botID =
+            String(api.getCurrentUserID());
 
-						if (
-							targetID == api.getCurrentUserID() &&
-							messageData.messageID
-						) {
+        // =========================
+        // 🙂 UNSEND BOT MESSAGE
+        // =========================
+        if (event.reaction === "🙂") {
 
-							message.unsend(
-								messageData.messageID
-							);
-						}
-					}
+            if (
+                targetID === botID &&
+                messageData.messageID
+            ) {
 
-					// =========================
-					// 👎 ADMIN KICK USER
-					// =========================
-					if (reaction == "👎" && isAdmin) {
+                console.log(
+                    "[REACTION UNSEND]",
+                    messageData.messageID
+                );
 
-						// Prevent kicking admin
-						if (isTargetAdmin)
-							break;
+                await message.unsend(
+                    messageData.messageID,
+                    event.threadID
+                );
+            }
 
-						api.removeUserFromGroup(
-							targetID,
-							event.threadID,
-							err => {
-								if (err)
-									console.log("[Kick Error]", err);
-							}
-						);
-					}
+            break;
+        }
 
-				}
-				catch (e) {
-					console.log("[Reaction Error]", e);
-				}
+        // =========================
+        // 👎 ADMIN KICK USER
+        // =========================
+        if (event.reaction === "👎") {
 
-				break;
-			}
+            if (!isAdmin) {
+
+                console.log(
+                    "[REACTION KICK] Reactor is not admin:",
+                    reactorID
+                );
+
+                break;
+            }
+
+            // Admin / Owner protected
+            const isTargetAdmin =
+                adminBot.includes(targetID) ||
+                ownerBot.includes(targetID);
+
+            if (isTargetAdmin) {
+
+                console.log(
+                    "[REACTION KICK] Target is protected:",
+                    targetID
+                );
+
+                break;
+            }
+
+            console.log(
+                "[REACTION KICK]",
+                targetID,
+                "from",
+                event.threadID
+            );
+
+            await api.removeUserFromGroup(
+                targetID,
+                event.threadID
+            );
+        }
+
+    }
+    catch (e) {
+
+        console.error(
+            "[Reaction Error]",
+            e
+        );
+    }
+
+    break;
+}
+
 
 			// =========================
 			// TYPING EVENT

@@ -109,6 +109,7 @@ handlerEvents.onlyAdmin=╭─「 👑 ADMIN ONLY 」\n│ Permission required.\
 handlerEvents.onlyAdminBot2=╭─「 🛡️ BOT ADMIN 」\n│ Permission required.\n│ 📌 Command : %1\n│ 🛡️ Access  : Bot Admin\n╰───────────────
 handlerEvents.onlyPremium=╭─「 💎 BOT PREMIUM 」\n│ Permission required.\n│ 📌 Command : %1\n│ 💎 Access  : Bot Premium\n╰───────────────
 handlerEvents.onlyDev=╭─「 ⚡ BOT DEV 」\n│ Permission required.\n│ 📌 Command : %1\n│ ⚡ Access  : Bot Developer\n╰───────────────
+handlerEvents.onlyOwner=╭─「 👑 BOT OWNER 」\n│ Permission required.\n│ 📌 Command : %1\n│ 👑 Access  : Bot Owner\n╰───────────────
 # bot/autoUptime.js
 autoUptime.autoUptimeTurnedOn=╭─「 🚀 AUTO UPTIME 」\n│ ✅ AutoUptime mode is now active.\n│ 🤖 Bot will automatically maintain\n│ its uptime service.\n╰───────────────
 # database/controller/index.js
