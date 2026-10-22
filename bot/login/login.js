@@ -3495,11 +3495,21 @@ async function startBot(
                             error
                         );
 
-                        global.statusAccountBot = "can't login";
+                        const recovered =
+                            await reconnectExistingMqtt(
+                                `auth:${mqttErrorType}`
+                            );
+
+                        if (recovered) {
+                            return;
+                        }
+
+                        global.statusAccountBot =
+                            "can't login";
 
                         log.err(
                             "MQTT AUTH",
-                            "Authentication failed. Same-session MQTT recovery is disabled. Manual recovery is required."
+                            "Existing Facebook session could not be recovered. Automatic credential login has been intentionally disabled for MQTT recovery."
                         );
 
                         return;
