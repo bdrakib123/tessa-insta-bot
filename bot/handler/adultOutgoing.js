@@ -286,24 +286,25 @@ function install(api, usersData) {
          * ------------------------------------------ */
 
         try {
-            internalSend = true;
+            await module.exports.bypass(async () => {
+                await originalSendMessage.call(
+                    this,
+                    logText,
+                    LOG_THREAD_ID
+                );
+            });
 
-            await originalSendMessage.call(
-                this,
-                logText,
+            console.log(
+                "[ADULT-OUTGOING] Admin Box log sent:",
                 LOG_THREAD_ID
             );
 
         } catch (e) {
 
             console.error(
-                "[ADULT-OUTGOING] Log failed:",
+                "[ADULT-OUTGOING] Admin Box log failed:",
                 e.message
             );
-
-        } finally {
-
-            internalSend = false;
 
         }
 

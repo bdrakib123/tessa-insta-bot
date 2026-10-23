@@ -485,6 +485,9 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     ? isAdultText.getDetectedWords(body)
                     : [];
 
+            // Get sender role for moderation log.
+            const senderRole = getRole(threadData, senderID);
+
             // Role 1, 2 and 4 are protected from automatic ban.
             // Keep these outside the try block because the warning
             // section below also needs protectedRole.
