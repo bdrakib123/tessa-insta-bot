@@ -13,7 +13,8 @@ module.exports = {
   },
 
   onStart: async function ({ message, usersData }) {
-    const data = global.__spamCache;
+    const spamTracker = require("../utils/spamTracker");
+    const data = await spamTracker.getData();
 
     if (!data || !data.users)
       return message.reply("❌ Spam user data not available yet.");

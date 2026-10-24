@@ -13,7 +13,8 @@ module.exports = {
   },
 
   onStart: async function ({ message }) {
-    const data = global.__spamCache;
+    const spamTracker = require("../utils/spamTracker");
+    const data = await spamTracker.getData();
 
     if (!data || !data.commands)
       return message.reply("❌ Spam command data not available yet.");

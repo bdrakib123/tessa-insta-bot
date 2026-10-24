@@ -13,7 +13,8 @@ module.exports = {
   },
 
   onStart: async function ({ message, threadsData }) {
-    const data = global.__spamCache;
+    const spamTracker = require("../utils/spamTracker");
+    const data = await spamTracker.getData();
 
     if (!data || !data.threads)
       return message.reply("❌ Spam group data not available yet.");

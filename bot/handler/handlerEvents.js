@@ -8,33 +8,12 @@ const {
     hasUserRolePermission
 } = require("../../scripts/utils/rolePermissions");
 
-const spamPath = `${process.cwd()}/spamData.json`;
+const spamTracker = require("../../scripts/utils/spamTracker");
 
-global.__spamCache = global.__spamCache || {
+global.__spamRateCache = global.__spamRateCache || {
   userRate: {},
-  groupRate: {},
-  threads: {},
-  users: {},
-  commands: {},
-  dirty: false
+  groupRate: {}
 };
-
-if (!global.__spamFlushInterval) {
-  global.__spamFlushInterval = setInterval(() => {
-    if (!global.__spamCache.dirty) return;
-
-    try {
-      fs.writeJsonSync(
-        spamPath,
-        global.__spamCache,
-        { spaces: 2 }
-      );
-
-      global.__spamCache.dirty = false;
-    }
-    catch {}
-  }, 15000);
-}
 
 async function spamProtect(
   api,
@@ -44,7 +23,7 @@ async function spamProtect(
   threadsData
 ) {
   const now = Date.now();
-  const data = global.__spamCache;
+  const data = global.__spamRateCache;
 
   data.userRate[senderID] =
     (data.userRate[senderID] || []).filter(
@@ -60,14 +39,13 @@ async function spamProtect(
 
   data.groupRate[threadID].push(now);
 
-  data.users[senderID] =
-    (data.users[senderID] || 0) + 1;
-
-  data.threads[threadID] =
-    (data.threads[threadID] || 0) + 1;
-
-  data.commands[commandName] =
-    (data.commands[commandName] || 0) + 1;
+  spamTracker.record({
+    threadID,
+    senderID,
+    commandName
+  }).catch(err => {
+    console.error("[SPAM-TRACKER]", err?.message || err);
+  });
 
   // USER SPAM
   if (data.userRate[senderID].length >= 8) {
@@ -120,8 +98,7 @@ async function spamProtect(
     catch {}
   }
 
-  data.dirty = true;
-    }
+}
 
 const nullAndUndefined = [undefined, null];
 

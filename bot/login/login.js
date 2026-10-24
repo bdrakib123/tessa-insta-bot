@@ -3794,6 +3794,11 @@ After approval, the bot will be activated automatically.`,
                 } else return;
               }
 
+              // API CALL TRACKER
+              // Install once on the actual WonFCA API object.
+              const apiTracker = require("../../scripts/utils/apiTracker.js");
+              apiTracker.install(api);
+
               const handlerAction = require("../handler/handlerAction.js")(
                 api,
                 threadModel,

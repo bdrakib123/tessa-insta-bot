@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { createCanvas } = require("canvas");
+const apiTracker = require("../utils/apiTracker");
 
 module.exports = {
   config: {
@@ -24,8 +25,32 @@ module.exports = {
 
   onStart: async function ({ api, event, usersData, threadsData }) {
     try {
-      const infoMsg = await api.sendMessage("⚡ DATA ANALYZING...", event.threadID);
+
+      // =====================================================
+      // REAL API TIMER
+      // Measures actual sendMessage() duration.
+      // No subtraction / fake calculation.
+      // =====================================================
+
+      const apiStart = process.hrtime.bigint();
+
+      const infoMsg = await api.sendMessage(
+        "⚡ DATA ANALYZING...",
+        event.threadID
+      );
+
+      const apiNs = process.hrtime.bigint() - apiStart;
+      const apiMs = Number(apiNs) / 1e6;
+
       const messageIDToEdit = infoMsg.messageID;
+
+      // =====================================================
+      // BOT PROCESSING TIMER
+      // Starts AFTER initial API response.
+      // Measures bot-side work independently.
+      // =====================================================
+
+      const botStart = process.hrtime.bigint();
 
       const allUsers = await usersData.getAll();
       const allThreads = await threadsData.getAll();
@@ -46,10 +71,13 @@ module.exports = {
       };
 
       const startSnap = snapshotCPU();
-      const startTime = Date.now();
 
       setTimeout(async () => {
-        const latency = Date.now() - startTime;
+
+        // REAL BOT PROCESSING TIME
+        const botNs = process.hrtime.bigint() - botStart;
+        const botMs = Number(botNs) / 1e6;
+
         const endSnap = snapshotCPU();
 
         let totalUsage = 0;
@@ -73,6 +101,49 @@ module.exports = {
         const uptimeBot = formatTime(process.uptime());
         const uptimeSys = formatTime(os.uptime());
         const platform = os.platform();
+
+        // =====================================================
+        // REAL API CALL STATISTICS
+        // =====================================================
+
+        const apiStats = apiTracker.getStats();
+
+        const apiCalls = apiStats.total || 0;
+        const apiSuccess = apiStats.success || 0;
+        const apiErrors = apiStats.errors || 0;
+        const apiLast1m = apiStats.last1m || 0;
+        const apiLast5m = apiStats.last5m || 0;
+
+        // =====================================================
+        // STATUS
+        // =====================================================
+
+        const botStatus =
+          botMs < 100
+            ? "EXCELLENT"
+            : botMs < 300
+            ? "FAST"
+            : botMs < 600
+            ? "NORMAL"
+            : botMs < 1200
+            ? "SLOW"
+            : "HIGH";
+
+        const apiStatus =
+          apiMs < 150
+            ? "EXCELLENT"
+            : apiMs < 300
+            ? "FAST"
+            : apiMs < 600
+            ? "NORMAL"
+            : apiMs < 1200
+            ? "SLOW"
+            : "HIGH";
+
+        const apiRate =
+          apiCalls > 0
+            ? ((apiSuccess / apiCalls) * 100).toFixed(1)
+            : "0.0";
         const node = process.version;
         const arch = process.arch;
 
@@ -95,7 +166,7 @@ module.exports = {
         // CANVAS DESIGN SETTINGS
         // ==========================================
         const WIDTH = 1400;
-        const HEIGHT = 1950;
+        const HEIGHT = 2200;
         const canvas = createCanvas(WIDTH, HEIGHT);
         const ctx = canvas.getContext("2d");
 
@@ -331,21 +402,49 @@ module.exports = {
         stackedBigRow("BOT LIFETIME", uptimeBot, 100, 285);
         stackedBigRow("SERVER TIME", uptimeSys, 100, 365);
 
-        // 2. NETWORK LATENCY (HALF WIDTH LEFT)
-        card(60, 480, 620, 290, "Network Latency");
-        let pingColor = latency < 150 ? "#00FF88" : latency < 300 ? "#FFC107" : COLOR_PINK;
+        // 2. REAL LATENCY (HALF WIDTH LEFT)
+        card(60, 480, 620, 330, "Real-Time Latency");
 
-        ctx.font = "bold 80px sans-serif";
-        shadow(pingColor, 25);
-        ctx.fillStyle = pingColor;
-        ctx.fillText(`${latency} ms`, 100, 630);
+        const botColor =
+          botMs < 100
+            ? "#00FF88"
+            : botMs < 300
+            ? COLOR_CYAN
+            : botMs < 600
+            ? "#FFC107"
+            : COLOR_PINK;
+
+        const apiColor =
+          apiMs < 150
+            ? "#00FF88"
+            : apiMs < 300
+            ? COLOR_CYAN
+            : apiMs < 600
+            ? "#FFC107"
+            : COLOR_PINK;
+
+        ctx.font = "bold 66px sans-serif";
+        shadow(botColor, 25);
+        ctx.fillStyle = botColor;
+        ctx.fillText(`${botMs.toFixed(0)} ms`, 100, 615);
         clearShadow();
 
-        borderedInfoRow("API Gateway", `${Math.max(latency - 40, 0)}ms`, 100, 690);
-        borderedInfoRow("Bot Core", `${Math.min(latency, 40)}ms`, 100, 740);
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillStyle = COLOR_CYAN;
+        ctx.fillText("BOT PROCESSING", 105, 655);
+
+        ctx.font = "bold 48px sans-serif";
+        shadow(apiColor, 20);
+        ctx.fillStyle = apiColor;
+        ctx.fillText(`${apiMs.toFixed(0)} ms`, 100, 730);
+        clearShadow();
+
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillStyle = COLOR_PURPLE;
+        ctx.fillText("FACEBOOK API", 105, 765);
 
         // 3. HOST ENVIRONMENT (HALF WIDTH RIGHT)
-        card(720, 480, 620, 290, "Host Environment");
+        card(720, 480, 620, 330, "Host Environment");
         shadow(COLOR_CYAN, 20);
         ctx.font = "bold 48px sans-serif";
         ctx.fillStyle = "#FFFFFF";
@@ -353,7 +452,7 @@ module.exports = {
         clearShadow();
 
         borderedInfoRow("Platform OS", platform.toUpperCase(), 760, 690);
-        borderedInfoRow("System Arch", arch, 760, 740);
+        borderedInfoRow("System Arch", arch, 760, 750);
 
         // 4. PROCESSOR (CPU) (HALF WIDTH LEFT)
         card(60, 800, 620, 290, "Processor CPU");
@@ -369,14 +468,59 @@ module.exports = {
         borderedInfoRow("Heap Usage", `${heap.toFixed(1)} MB`, 760, 960);
         progressBar(760, 1015, 540, 28, Math.min((rss / 1024) * 100, 100), COLOR_PINK, COLOR_PURPLE);
 
+        // 6. API CALL ANALYTICS
+        card(60, 1120, 1280, 270, "API Call Analytics");
+
+        borderedInfoRow(
+          "Total Calls",
+          `${apiCalls}`,
+          100,
+          1205
+        );
+
+        borderedInfoRow(
+          "Successful",
+          `${apiSuccess}`,
+          100,
+          1270
+        );
+
+        borderedInfoRow(
+          "Errors",
+          `${apiErrors}`,
+          100,
+          1335
+        );
+
+        borderedInfoRow(
+          "Last 1 Minute",
+          `${apiLast1m}`,
+          720,
+          1205
+        );
+
+        borderedInfoRow(
+          "Last 5 Minutes",
+          `${apiLast5m}`,
+          720,
+          1270
+        );
+
+        borderedInfoRow(
+          "Success Rate",
+          `${apiRate}%`,
+          720,
+          1335
+        );
+
         // 6. GLOBAL SYSTEM RAM (FULL WIDTH - FIXED DYNAMIC NO-OVERLAP LAYOUT)
-        card(60, 1120, 1280, 270, "Global System RAM");
+        card(60, 1420, 1280, 270, "Global System RAM");
 
         ctx.font = "bold 52px sans-serif";
         ctx.fillStyle = "#FFFFFF";
         textShadow();
         const usedRamStr = `${usedRAM.toFixed(2)} GB`;
-        ctx.fillText(usedRamStr, 100, 1235);
+        ctx.fillText(usedRamStr, 100, 1535);
         clearShadow();
 
         // Calculate dynamic X offset for total RAM text
@@ -385,39 +529,39 @@ module.exports = {
         ctx.font = "bold 36px sans-serif";
         ctx.fillStyle = COLOR_CYAN;
         const totalRamStr = ` / ${totalRAM.toFixed(2)} GB`;
-        ctx.fillText(totalRamStr, 100 + usedRamWidth + 15, 1235);
+        ctx.fillText(totalRamStr, 100 + usedRamWidth + 15, 1535);
 
         // Calculate dynamic X offset for percentage text
         const totalRamWidth = ctx.measureText(totalRamStr).width;
 
         ctx.font = "bold 36px sans-serif";
         ctx.fillStyle = COLOR_PINK;
-        ctx.fillText(`(${ramPercent.toFixed(1)}%)`, 100 + usedRamWidth + 15 + totalRamWidth + 25, 1235);
+        ctx.fillText(`(${ramPercent.toFixed(1)}%)`, 100 + usedRamWidth + 15 + totalRamWidth + 25, 1535);
 
         // Progress Bar
-        progressBar(100, 1285, 1200, 48, ramPercent, COLOR_CYAN, COLOR_PURPLE);
+        progressBar(100, 1585, 1200, 48, ramPercent, COLOR_CYAN, COLOR_PURPLE);
 
         // 7. DATABASE INSIGHTS (HALF WIDTH LEFT)
-        card(60, 1420, 620, 280, "Database Insights");
-        borderedInfoRow("Total Registered Users", `${allUsers.length}`, 100, 1530);
-        borderedInfoRow("Active Group Threads", `${allThreads.length}`, 100, 1610);
+        card(60, 1730, 620, 280, "Database Insights");
+        borderedInfoRow("Total Registered Users", `${allUsers.length}`, 100, 1840);
+        borderedInfoRow("Active Group Threads", `${allThreads.length}`, 100, 1910);
 
         // 8. ENGINE SPECIFICATIONS (HALF WIDTH RIGHT)
-        card(720, 1420, 620, 280, "Engine Specs");
-        borderedInfoRow("Node Version", node, 760, 1510);
-        borderedInfoRow("V8 Engine", process.versions.v8.substring(0,6) + "...", 760, 1570);
-        borderedInfoRow("Canvas Engine", "v2.11.2", 760, 1630);
+        card(720, 1730, 620, 280, "Engine Specs");
+        borderedInfoRow("Node Version", node, 760, 1820);
+        borderedInfoRow("V8 Engine", process.versions.v8.substring(0,6) + "...", 760, 1880);
+        borderedInfoRow("Canvas Engine", "v2.11.2", 760, 1940);
 
         // --- FOOTER ---
         ctx.textAlign = "center";
         ctx.font = "bold 30px sans-serif";
         ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
-        ctx.fillText("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", 700, 1840);
+        ctx.fillText("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", 700, 2080);
 
         shadow(COLOR_CYAN, 25);
         ctx.fillStyle = COLOR_CYAN;
         ctx.font = "bold 30px sans-serif";
-        ctx.fillText("THANKS FOR USEING TESSA BOT", 700, 1890);
+        ctx.fillText("THANKS FOR USEING TESSA BOT", 700, 2130);
         clearShadow();
         ctx.textAlign = "left";
 
@@ -435,7 +579,7 @@ module.exports = {
         api.unsendMessage(messageIDToEdit);
 
         api.sendMessage({
-          body: `🚀 Tessa Bot System\n\n⏱️ Uptime: ${uptimeBot}\n⚡ Latency: ${latency}ms\n🖥️ Server: ${host}`,
+          body: `🚀 Tessa Bot System\n\n⏱️ Uptime: ${uptimeBot}\n🤖 Bot MS: ${botMs.toFixed(0)}ms\n🌐 API MS: ${apiMs.toFixed(0)}ms\n📡 API Calls: ${apiCalls}\n🖥️ Server: ${host}`,
           attachment: fs.createReadStream(cachePath)
         }, event.threadID, (err) => {
           if (fs.existsSync(cachePath)) {
