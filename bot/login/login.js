@@ -3747,7 +3747,7 @@ async function startBot(
 
 To activate the bot in this group, please contact the bot administrator.
 
-https://www.facebook.com/profile.php?id=61595053149246
+https://www.facebook.com/profile.php?id=100054756955048
 
 After approval, the bot will be activated automatically.`,
                   event.threadID
