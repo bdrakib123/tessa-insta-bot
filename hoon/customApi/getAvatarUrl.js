@@ -1,46 +1,75 @@
 const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
 
-let cachedFunc = null;
-
-async function loadFromGitHub() {
-  if (cachedFunc) return cachedFunc;
+async function getAvatarUrl(uid) {
+  if (!uid) return null;
 
   try {
-    const res = await axios.get(
-      "https://raw.githubusercontent.com/bdrakib123/bot-api-base/main/api/fbAvatar.js"
-    );
+    uid = String(uid).trim();
 
-    const module = { exports: {} };
+    const cacheDir = path.join(__dirname, "..", "cache");
 
-    const func = new Function(
-      "module",
-      "exports",
-      "require",
-      "__dirname",
-      res.data
-    );
-
-    func(module, module.exports, require, __dirname);
-
-    if (!module.exports.getAvatarUrl) {
-      throw new Error("Function not found");
+    if (!fs.existsSync(cacheDir)) {
+      fs.mkdirSync(cacheDir, { recursive: true });
     }
 
-    cachedFunc = module.exports.getAvatarUrl;
-    return cachedFunc;
+    // একই UID-এর জন্য একই file
+    const filePath = path.join(
+      cacheDir,
+      `avatar_${uid}.jpg`
+    );
+
+    // Cache bypass
+    const cacheBust =
+      `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+    const url =
+      "https://rakib-api.vercel.app/api/fb-avatar";
+
+    console.log(`🖼️ Fetching fresh avatar: ${uid}`);
+
+    const res = await axios.get(url, {
+      params: {
+        uid,
+        apikey: "rakib69",
+        cb: cacheBust
+      },
+
+      responseType: "arraybuffer",
+
+      timeout: 30000,
+
+      headers: {
+        "Cache-Control": "no-cache, no-store, max-age=0",
+        "Pragma": "no-cache",
+        "Expires": "0"
+      }
+    });
+
+    if (!res.data || !res.data.length) {
+      throw new Error("Empty avatar response");
+    }
+
+    // পুরোনো file থাকলে replace হবে
+    fs.writeFileSync(filePath, res.data);
+
+    console.log(
+      `✅ Avatar updated: ${filePath} (${res.data.length} bytes)`
+    );
+
+    return filePath;
 
   } catch (err) {
-    console.error("GitHub API load error:", err.message);
+    console.error(
+      "❌ fbAvatar API error:",
+      err.message
+    );
+
     return null;
   }
 }
 
-// 👇 এটা pp.js use করবে
-async function getAvatarUrl(uid) {
-  const fn = await loadFromGitHub();
-  if (!fn) return null;
-
-  return await fn(uid);
-}
-
-module.exports = { getAvatarUrl };
+module.exports = {
+  getAvatarUrl
+};
