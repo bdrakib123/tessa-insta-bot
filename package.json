@@ -110,9 +110,9 @@
     "yt-search": "^2.12.1"
   },
   "scripts": {
-    "start": "set NODE_ENV=&& node index.js",
-    "dev": "set NODE_ENV=development&& node index.js",
-    "prod": "set NODE_ENV=production&& node index.js"
+    "start": "NODE_ENV=production node index.js",
+    "dev": "NODE_ENV=development node index.js",
+    "prod": "NODE_ENV=production node index.js"
   },
   "author": "NTKhang",
   "license": "MIT",

@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log*
+.git
+.gitignore
+Dockerfile
+.dockerignore
+*.bak
+*.backup
+.env
+.env.*
+.DS_Store
+coverage
+.cache

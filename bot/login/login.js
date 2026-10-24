@@ -3449,6 +3449,20 @@ async function startBot(
             }
 
             async function callBackListen(error, event) {
+    if (error) {
+        const errorType = classifyLoginError(error);
+        const errorText = getLoginErrorText(error);
+
+        if (errorType === "checkpoint") {
+            log.err(
+                "MQTT CHECKPOINT",
+                `Facebook checkpoint detected: ${errorText}`
+            );
+            global.statusAccountBot = "can't login";
+            return;
+        }
+    }
+
                 if (error) {
                     global.responseUptimeCurrent = responseUptimeError;
 
