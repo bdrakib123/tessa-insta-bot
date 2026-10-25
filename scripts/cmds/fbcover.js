@@ -34,7 +34,7 @@ fbcover name | subname | email | phone | team | uid | template
 
 Example:
 
-fbcover Hoon | Akaima | hoon@gmail.com | 01700000000 | MAKIMA-WORLD | 100054756955048 | 5
+fbcover Hoon | Akaima | hoon@gmail.com | 01700000000 | MAKIMA-WORLD | 61595053149246 | 5
 
 Template:
 1 = CYBER IDENTITY

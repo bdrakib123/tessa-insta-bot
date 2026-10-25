@@ -72,7 +72,7 @@ module.exports = {
           `👤 𝗡𝗮𝗺𝗲 : 𝐇𝐎𝐎𝐍\n` +
           `🛠️ 𝗥𝗼𝗹𝗲 : Supporter & Owner\n` +
           `🌐 𝗣𝗿𝗼𝗷𝗲𝗰𝘁 : TESSA BOT\n` +
-          `📩 𝗦𝘂𝗽𝗽𝗼𝗿𝘁 : https://www.facebook.com/profile.php?id=100054756955048\n\n` +
+          `📩 𝗦𝘂𝗽𝗽𝗼𝗿𝘁 : https://www.facebook.com/profile.php?id=61595053149246\n\n` +
           `━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `📚 𝗤𝗨𝗜𝗖𝗞 𝗦𝗧𝗔𝗥𝗧\n\n` +
           `➜ help\n` +
