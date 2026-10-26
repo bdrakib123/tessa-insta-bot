@@ -1884,119 +1884,251 @@ async function startBot(
 
     /*
      * =============================================================
-     * MAIN LOGIN
-     *
-     * tokensViaAPI()
-     *      ↓
-     * loginViaAPI()
-     *      ↓
-     * API cookies
-     *      ↓
-     * AppState
-     *      ↓
-     * existing WonFCA login()
-     *
-     * No fallback to the old email/password scraper here.
-     * =============================================================
-     */
-
-    /*
-     * =============================================================
      * MAIN LOGIN FLOW
      *
-     * 1. minhdong.site -> tokensViaAPI()
-     * 2. Saved AppState
-     * 3. Existing Backup AppState
-     * 4. Existing config email/password fallback
+     * 1. Saved AppState / account.txt
+     * 2. Existing backup AppState
+     * 3. Config email/password fallback
      *
-     * Backup + password recovery below remains untouched.
+     * Token API is intentionally NOT used as the primary login.
+     * This prevents an external Token API outage (HTTP 530, etc.)
+     * from blocking Facebook login.
      * =============================================================
      */
 
+    let savedAppStateLoaded = false;
+
+    /*
+     * -------------------------------------------------------------
+     * PRIMARY: existing saved AppState / account.txt
+     * -------------------------------------------------------------
+     */
     try {
-      if (
-        !facebookAccount ||
-        !facebookAccount.email ||
-        !facebookAccount.password
-      ) {
+      if (!existsSync(dirAccount)) {
         throw new Error(
-          "Facebook email/password are required for API login"
+          `Saved account file not found: ${dirAccount}`
         );
       }
 
-      const twoFactor =
-        facebookAccount.twoFactor ||
-        facebookAccount.two_factor ||
-        facebookAccount["2fa"] ||
-        facebookAccount["2FASecret"] ||
-        null;
+      const accountText =
+        readFileSync(
+          dirAccount,
+          "utf8"
+        ).trim();
 
-      const apiBaseUrl =
-        process.env.WONFCA_API_SERVER ||
-        undefined;
-
-      log.info(
-        "LOGIN FACEBOOK",
-        "Using tokensViaAPI() as the main login method..."
-      );
-
-      const tokenResult =
-        await runTokensViaAPI(
-          facebookAccount.email,
-          facebookAccount.password,
-          twoFactor,
-          apiBaseUrl,
-          reason
-        );
-
-      if (
-        !tokenResult ||
-        tokenResult.status !== true
-      ) {
+      if (!accountText) {
         throw new Error(
-          tokenResult?.message ||
-          "API login failed"
+          "Saved account/AppState file is empty"
         );
       }
 
+      /*
+       * JSON AppState
+       */
+      try {
+        let savedState =
+          JSON.parse(accountText);
+
+        if (Array.isArray(savedState)) {
+          if (
+            savedState.some(
+              (item) =>
+                item &&
+                item.name
+            )
+          ) {
+            savedState =
+              savedState.map((item) => {
+                item.key = item.name;
+                delete item.name;
+                return item;
+              });
+          }
+
+          savedState =
+            savedState
+              .map((item) => ({
+                ...item,
+                domain:
+                  item.domain ||
+                  ".facebook.com",
+                path:
+                  item.path ||
+                  "/",
+                hostOnly:
+                  typeof item.hostOnly === "boolean"
+                    ? item.hostOnly
+                    : false,
+                creation:
+                  item.creation ||
+                  new Date().toISOString(),
+                lastAccessed:
+                  item.lastAccessed ||
+                  new Date().toISOString()
+              }))
+              .filter(
+                (item) =>
+                  item &&
+                  item.key &&
+                  item.value &&
+                  item.key !== "x-referer"
+              );
+
+          if (savedState.length > 0) {
+            appState =
+              savedState;
+
+            savedAppStateLoaded =
+              true;
+          }
+        }
+      } catch {}
+
+      /*
+       * Cookie string
+       */
       if (
-        !Array.isArray(tokenResult.cookies) ||
-        tokenResult.cookies.length === 0
+        !savedAppStateLoaded &&
+        /(?:^|;)\s*(c_user|xs|fr|datr|sb)=/i.test(
+          accountText
+        )
       ) {
+        const cookieState =
+          accountText
+            .split(";")
+            .map((part) => {
+              const index =
+                part.indexOf("=");
+
+              if (index === -1)
+                return null;
+
+              const key =
+                part
+                  .slice(0, index)
+                  .trim();
+
+              const value =
+                part
+                  .slice(index + 1)
+                  .trim();
+
+              if (!key || !value)
+                return null;
+
+              return {
+                key,
+                value,
+                domain:
+                  ".facebook.com",
+                path: "/",
+                hostOnly: false,
+                creation:
+                  new Date().toISOString(),
+                lastAccessed:
+                  new Date().toISOString()
+              };
+            })
+            .filter(
+              (item) =>
+                item &&
+                item.key &&
+                item.value &&
+                item.key !== "x-referer"
+            );
+
+        if (cookieState.length > 0) {
+          appState =
+            cookieState;
+
+          savedAppStateLoaded =
+            true;
+        }
+      }
+
+      /*
+       * Netscape cookie file
+       */
+      if (
+        !savedAppStateLoaded &&
+        typeof isNetScapeCookie ===
+          "function" &&
+        isNetScapeCookie(accountText)
+      ) {
+        const netscapeState =
+          netScapeToCookies(
+            accountText
+          );
+
+        if (
+          Array.isArray(netscapeState) &&
+          netscapeState.length > 0
+        ) {
+          appState =
+            netscapeState.filter(
+              (item) =>
+                item &&
+                item.key &&
+                item.value &&
+                item.key !== "x-referer"
+            );
+
+          savedAppStateLoaded =
+            appState.length > 0;
+        }
+      }
+
+      /*
+       * Legacy EAAAA token
+       */
+      if (
+        !savedAppStateLoaded &&
+        accountText.startsWith("EAAAA")
+      ) {
+        try {
+          const legacyState =
+            await getAppStateToLogin(false);
+
+          if (
+            Array.isArray(legacyState) &&
+            legacyState.length > 0
+          ) {
+            appState =
+              filterKeysAppState(
+                legacyState
+              );
+
+            savedAppStateLoaded =
+              appState.length > 0;
+          }
+        } catch (legacyError) {
+          log.warn(
+            "LOGIN FACEBOOK",
+            `Legacy AppState recovery failed: ${
+              legacyError?.message ||
+              legacyError
+            }`
+          );
+        }
+      }
+
+      if (!savedAppStateLoaded) {
         throw new Error(
-          "API login succeeded but returned no Facebook cookies"
+          "No valid saved AppState found"
         );
       }
 
       appState =
-        tokenResult.cookies
-          .filter(
-            (cookie) =>
-              cookie &&
-              (cookie.key || cookie.name) &&
-              cookie.value !== undefined &&
-              cookie.value !== null
-          )
-          .map((cookie) => ({
-            key:
-              cookie.key ||
-              cookie.name,
-            value:
-              String(cookie.value),
-            domain:
-              cookie.domain ||
-              ".facebook.com",
-            path:
-              cookie.path ||
-              "/"
-          }));
+        filterKeysAppState(
+          appState
+        );
 
       if (
         !Array.isArray(appState) ||
         appState.length === 0
       ) {
         throw new Error(
-          "API login returned an empty AppState"
+          "Saved AppState is empty after filtering"
         );
       }
 
@@ -2012,329 +2144,27 @@ async function startBot(
 
       log.info(
         "LOGIN FACEBOOK",
-        `API login successful${tokenResult.uid ? ` — UID=${tokenResult.uid}` : ""}`
+        `Saved AppState loaded successfully (${appState.length} cookies)`
       );
 
-    } catch (apiError) {
-      /*
-       * =============================================================
-       * API FAILED
-       *
-       * DO NOT EXIT.
-       *
-       * Try the old saved AppState first.
-       * Backup/config recovery remains below.
-       * =============================================================
-       */
-
+    } catch (savedStateError) {
       log.warn(
         "LOGIN FACEBOOK",
-        `minhdong.site API login failed: ${
-          apiError?.message || apiError
+        `Saved AppState unavailable: ${
+          savedStateError?.message ||
+          savedStateError
         }`
       );
 
-      global.statusAccountBot = "can't login";
-
-      let savedAppStateLoaded = false;
-
       /*
-       * -------------------------------------------------------------
-       * FALLBACK #1
-       * Existing saved AppState / account.txt
+       * Leave appState empty.
+       * The existing WonFCA login callback will continue through:
        *
-       * We intentionally avoid getAppStateToLogin(true) here because
-       * that function can immediately switch to email/password.
-       * -------------------------------------------------------------
+       * Backup AppState
+       *       ↓
+       * Config email/password
        */
-
-      try {
-        if (!existsSync(dirAccount)) {
-          throw new Error(
-            `Saved account file not found: ${dirAccount}`
-          );
-        }
-
-        const accountText =
-          readFileSync(
-            dirAccount,
-            "utf8"
-          ).trim();
-
-        if (!accountText) {
-          throw new Error(
-            "Saved account/AppState file is empty"
-          );
-        }
-
-        /*
-         * JSON AppState
-         */
-        try {
-          let savedState =
-            JSON.parse(accountText);
-
-          if (Array.isArray(savedState)) {
-            if (
-              savedState.some(
-                (item) =>
-                  item &&
-                  item.name
-              )
-            ) {
-              savedState =
-                savedState.map((item) => {
-                  item.key = item.name;
-                  delete item.name;
-                  return item;
-                });
-            }
-
-            savedState =
-              savedState
-                .map((item) => ({
-                  ...item,
-                  domain:
-                    item.domain ||
-                    ".facebook.com",
-                  path:
-                    item.path ||
-                    "/",
-                  hostOnly:
-                    typeof item.hostOnly === "boolean"
-                      ? item.hostOnly
-                      : false,
-                  creation:
-                    item.creation ||
-                    new Date().toISOString(),
-                  lastAccessed:
-                    item.lastAccessed ||
-                    new Date().toISOString()
-                }))
-                .filter(
-                  (item) =>
-                    item &&
-                    item.key &&
-                    item.value &&
-                    item.key !== "x-referer"
-                );
-
-            if (
-              savedState.length > 0
-            ) {
-              appState =
-                savedState;
-
-              savedAppStateLoaded =
-                true;
-            }
-          }
-        } catch {}
-
-        /*
-         * Cookie string
-         */
-        if (
-          !savedAppStateLoaded &&
-          /(?:^|;)\s*(c_user|xs|fr|datr|sb)=/i.test(
-            accountText
-          )
-        ) {
-          const cookieState =
-            accountText
-              .split(";")
-              .map((part) => {
-                const index =
-                  part.indexOf("=");
-
-                if (index === -1)
-                  return null;
-
-                const key =
-                  part
-                    .slice(0, index)
-                    .trim();
-
-                const value =
-                  part
-                    .slice(index + 1)
-                    .trim();
-
-                if (!key || !value)
-                  return null;
-
-                return {
-                  key,
-                  value,
-                  domain:
-                    ".facebook.com",
-                  path: "/",
-                  hostOnly: false,
-                  creation:
-                    new Date().toISOString(),
-                  lastAccessed:
-                    new Date().toISOString()
-                };
-              })
-              .filter(
-                (item) =>
-                  item &&
-                  item.key &&
-                  item.value &&
-                  item.key !==
-                    "x-referer"
-              );
-
-          if (
-            cookieState.length > 0
-          ) {
-            appState =
-              cookieState;
-
-            savedAppStateLoaded =
-              true;
-          }
-        }
-
-        /*
-         * Netscape cookie file
-         */
-        if (
-          !savedAppStateLoaded &&
-          typeof isNetScapeCookie ===
-            "function" &&
-          isNetScapeCookie(accountText)
-        ) {
-          const netscapeState =
-            netScapeToCookies(
-              accountText
-            );
-
-          if (
-            Array.isArray(
-              netscapeState
-            ) &&
-            netscapeState.length > 0
-          ) {
-            appState =
-              netscapeState.filter(
-                (item) =>
-                  item &&
-                  item.key &&
-                  item.value &&
-                  item.key !==
-                    "x-referer"
-              );
-
-            savedAppStateLoaded =
-              appState.length > 0;
-          }
-        }
-
-        /*
-         * EAAAA legacy token
-         */
-        if (
-          !savedAppStateLoaded &&
-          accountText.startsWith(
-            "EAAAA"
-          )
-        ) {
-          try {
-            const legacyState =
-              await getAppStateToLogin(
-                false
-              );
-
-            if (
-              Array.isArray(
-                legacyState
-              ) &&
-              legacyState.length > 0
-            ) {
-              appState =
-                filterKeysAppState(
-                  legacyState
-                );
-
-              savedAppStateLoaded =
-                appState.length > 0;
-            }
-          } catch (legacyError) {
-            log.warn(
-              "LOGIN FACEBOOK",
-              `Legacy AppState recovery failed: ${
-                legacyError?.message ||
-                legacyError
-              }`
-            );
-          }
-        }
-
-        if (!savedAppStateLoaded) {
-          throw new Error(
-            "No valid saved AppState found"
-          );
-        }
-
-        appState =
-          filterKeysAppState(
-            appState
-          );
-
-        if (
-          !Array.isArray(appState) ||
-          appState.length === 0
-        ) {
-          throw new Error(
-            "Saved AppState is empty after filtering"
-          );
-        }
-
-        if (
-          facebookAccount.i_user &&
-          typeof pushI_user ===
-            "function"
-        ) {
-          pushI_user(
-            appState,
-            facebookAccount.i_user
-          );
-        }
-
-        log.info(
-          "LOGIN FACEBOOK",
-          `Saved AppState loaded successfully (${appState.length} cookies)`
-        );
-
-      } catch (savedStateError) {
-        /*
-         * -----------------------------------------------------------
-         * Saved AppState failed.
-         *
-         * DO NOT EXIT.
-         *
-         * The existing loginBot() below will handle:
-         *   Backup AppState
-         *   then Config email/password fallback.
-         * -----------------------------------------------------------
-         */
-
-        log.warn(
-          "LOGIN FACEBOOK",
-          `Saved AppState fallback failed: ${
-            savedStateError?.message ||
-            savedStateError
-          }`
-        );
-
-        appState = [];
-
-        log.warn(
-          "LOGIN FACEBOOK",
-          "Continuing to existing backup/config recovery..."
-        );
-      }
+      appState = [];
     }
 
     changeFbStateByCode = true;

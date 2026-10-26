@@ -45,7 +45,5 @@
       "allow": true
     }
   },
-  "commandUnload": [
-    "gchat.js"
-  ]
+  "commandUnload": []
 }

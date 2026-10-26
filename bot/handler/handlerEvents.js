@@ -444,31 +444,6 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         const botID = String(api.getCurrentUserID());
         const isBotMessage = String(senderID) === botID;
 
-        // ==================== SPAM TRACKER ====================
-        // Count EVERY incoming user message:
-        // command -> actual command name
-        // normal chat -> __chat__
-        // bot's own messages are ignored
-        if (!isBotMessage && typeof body === "string" && body.trim()) {
-            const rawCommandName = body.startsWith(getPrefix(threadID))
-                ? body
-                    .slice(getPrefix(threadID).length)
-                    .trim()
-                    .split(/ +/)[0]
-                    ?.toLowerCase() || "__chat__"
-                : "__chat__";
-
-            spamProtect(
-                api,
-                threadID,
-                senderID,
-                rawCommandName,
-                threadsData
-            ).catch(err => {
-                console.error("[SPAM-PROTECT]", err?.message || err);
-            });
-        }
-
         let threadData = global.db.allThreadData.find(t => t.threadID == threadID);
         let userData = global.db.allUserData.find(u => u.userID == senderID);
 
@@ -879,6 +854,16 @@ const isAdminBot = isAdmin(senderID);
 
             if (!command) {
                 if (usedPrefix && !hideNotiMessage.commandNotFound) {
+                    // Count only invalid prefix commands that actually
+                    // receive a bot response.
+                    spamTracker.record({
+                        threadID,
+                        senderID,
+                        commandName: commandName || "__invalid_command__"
+                    }).catch(err => {
+                        console.error("[SPAM-TRACKER]", err?.message || err);
+                    });
+
                     if (!commandName) {
                         return await message.reply(
                             utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyPrefix", prefix)
@@ -1039,6 +1024,15 @@ const isAdminBot = isAdmin(senderID);
                     removeCommandNameFromBody
                 });
 
+                // Count only successfully executed commands.
+                spamTracker.record({
+                    threadID,
+                    senderID,
+                    commandName
+                }).catch(err => {
+                    console.error("[SPAM-TRACKER]", err?.message || err);
+                });
+
                 await logAdminCommand({
                     command,
                     api,
@@ -1102,6 +1096,17 @@ const isAdminBot = isAdmin(senderID);
                                 return;
                             try {
                                 await handler();
+
+                                // Count only onChat handlers that actually execute.
+                                // Plain messages with no bot response are NOT counted.
+                                spamTracker.record({
+                                    threadID,
+                                    senderID,
+                                    commandName
+                                }).catch(err => {
+                                    console.error("[SPAM-TRACKER]", err?.message || err);
+                                });
+
                                 log.info("onChat", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
                             }
                             catch (err) {

@@ -3,7 +3,7 @@ module.exports = {
 		name: "limit",
 		version: "1.0",
 		author: "Hoon",
-		role: 5,
+		role: 4,
 		countDown: 5,
 		shortDescription: "২০ মিনিটে গ্রুপ-ভিত্তিক Message Limit System",
 		category: "System"
