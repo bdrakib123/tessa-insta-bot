@@ -89,7 +89,8 @@
     "uriMongodb": "mongodb+srv://GoatBot:goatbot1234@goatbot.an3ugni.mongodb.net/goatbot",
     "autoSyncWhenStart": false,
     "autoRefreshThreadInfoFirstTime": true,
-    "notes": "mongodb recommended"
+    "notes": "mongodb and postgresql supported",
+    "uriPostgresql": "postgresql://neondb_owner:npg_4uPeM1ECNyGA@ep-calm-math-a120fyg0-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
   },
   "timeZone": "Asia/Dhaka",
   "credentials": {

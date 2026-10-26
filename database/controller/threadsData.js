@@ -60,7 +60,8 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 	const pathThreadsData = path.join(__dirname, "..", "data/threadsData.json");
 
 	switch (databaseType) {
-		case "mongodb": {
+		case "mongodb":
+            case "postgresql": {
 			// delete keys '_id' and '__v' in all threads
 			Threads = (await threadModel.find({}).lean()).map(thread => _.omit(thread, ["_id", "__v"]));
 			break;
@@ -99,6 +100,7 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 				case "create": {
 					switch (databaseType) {
 						case "mongodb":
+            case "postgresql":
 						case "sqlite": {
 							let dataCreated = await threadModel.create(threadData);
 							dataCreated = databaseType == "mongodb" ?
@@ -143,7 +145,8 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 								dataWillChange[key] = threadData[key];
 
 					switch (databaseType) {
-						case "mongodb": {
+						case "mongodb":
+            case "postgresql": {
                                                         let dataUpdated = await threadModel.findOneAndUpdate(
                                                                 { threadID },
                                                                 { $set: dataWillChange },
@@ -199,6 +202,7 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 						global.db.allThreadData.splice(index, 1);
 						switch (databaseType) {
 							case "mongodb":
+            case "postgresql":
 								await threadModel.deleteOne({ threadID });
 								break;
 							case "sqlite":

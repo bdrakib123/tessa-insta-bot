@@ -1,10 +1,6 @@
-const path = require("path");
-const { Sequelize } = require("sequelize");
-
 let spamModel = null;
 let initPromise = null;
 let writeQueue = Promise.resolve();
-let sequelize = null;
 
 async function init() {
     if (spamModel)
@@ -16,46 +12,16 @@ async function init() {
     initPromise = (async () => {
         if (global.db?.spamModel) {
             spamModel = global.db.spamModel;
-            await spamModel.sync({ force: false });
+
+            if (typeof spamModel.sync === "function")
+                await spamModel.sync({ force: false });
+
             return spamModel;
         }
 
-        const path = require("path");
-        const { Sequelize } = require("sequelize");
-
-        const dbPath = path.join(
-            process.cwd(),
-            "database",
-            "data",
-            "data.sqlite"
-        );
-
-        const sequelize = new Sequelize({
-            dialect: "sqlite",
-            storage: dbPath,
-            logging: false,
-            retry: {
-                max: 5,
-                match: [
-                    /SQLITE_BUSY/,
-                    /SQLITE_LOCKED/
-                ]
-            }
-        });
-
-        await sequelize.query("PRAGMA journal_mode = WAL;");
-        await sequelize.query("PRAGMA busy_timeout = 10000;");
-        await sequelize.query("PRAGMA synchronous = NORMAL;");
-
-        const model = require("../../database/models/sqlite/spam.js")(sequelize);
-
-        await model.sync({ force: false });
-
-        spamModel = model;
-
-        console.log("[SPAM-TRACKER] SQLite model initialized");
-
-        return spamModel;
+        // Spam statistics require PostgreSQL.
+        // Do NOT fallback to SQLite.
+        return null;
     })();
 
     try {
@@ -86,11 +52,15 @@ async function getModel() {
 
 async function increment(type, key) {
     if (!key)
-        return;
+        return null;
+
+    const model = await getModel();
+
+    // PostgreSQL unavailable → don't write spam data anywhere else.
+    if (!model)
+        return null;
 
     const job = async () => {
-        const model = await getModel();
-
         const [row, created] = await model.findOrCreate({
             where: {
                 type,
@@ -134,6 +104,9 @@ async function record({ threadID, senderID, commandName }) {
 async function getTop(type, limit = 10) {
     const model = await getModel();
 
+    if (!model)
+        return [];
+
     return model.findAll({
         where: { type },
         order: [["count", "DESC"]],
@@ -144,6 +117,9 @@ async function getTop(type, limit = 10) {
 
 async function getCount(type, key) {
     const model = await getModel();
+
+    if (!model)
+        return 0;
 
     const row = await model.findOne({
         where: {
@@ -158,6 +134,15 @@ async function getCount(type, key) {
 
 async function getStats() {
     const model = await getModel();
+
+    if (!model) {
+        return {
+            total: 0,
+            users: {},
+            threads: {},
+            commands: {}
+        };
+    }
 
     const rows = await model.findAll({
         raw: true

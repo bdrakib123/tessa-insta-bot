@@ -34,6 +34,7 @@ module.exports = async function (databaseType, globalModel, fakeGraphql) {
 
 	switch (databaseType) {
 		case "mongodb":
+            case "postgresql":
 			// delete keys '_id' and '__v' in all global data
 			GlobalData = (await globalModel.find({}).lean()).map(item => _.omit(item, ["_id", "__v"]));
 			break;
@@ -62,6 +63,7 @@ module.exports = async function (databaseType, globalModel, fakeGraphql) {
 				case "create": {
 					switch (databaseType) {
 						case "mongodb":
+            case "postgresql":
 						case "sqlite": {
 							let dataCreated = await globalModel.create(data);
 							dataCreated = databaseType == "mongodb" ?
@@ -103,7 +105,8 @@ module.exports = async function (databaseType, globalModel, fakeGraphql) {
 								dataWillChange[key] = data[key];
 
 					switch (databaseType) {
-						case "mongodb": {
+						case "mongodb":
+            case "postgresql": {
 							let dataUpdated = await globalModel.findOneAndUpdate({ key }, dataWillChange, { returnDocument: 'after' });
 							dataUpdated = _.omit(dataUpdated._doc, ["_id", "__v"]);
 							global.db.allGlobalData[index] = dataUpdated;

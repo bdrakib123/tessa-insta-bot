@@ -61,12 +61,15 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 	const pathUsersData = path.join(__dirname, "..", "data/usersData.json");
 
 	switch (databaseType) {
-		case "mongodb": {
-			// delete keys '_id' and '__v' in all users
-			Users = (await userModel.find({}).lean()).map(user => _.omit(user, ["_id", "__v"]));
-			break;
-		}
-		case "sqlite": {
+		case "mongodb":
+                case "postgresql": {
+                        // MongoDB-style flow for MongoDB + PostgreSQL
+                        Users = (await userModel.find({}).lean())
+                                .map(user => _.omit(user, ["_id", "__v"]));
+                        break;
+                }
+
+                case "sqlite": {
 			Users = (await userModel.findAll()).map(user => user.get({ plain: true }));
 			break;
 		}
@@ -100,6 +103,7 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 				case "create": {
 					switch (databaseType) {
 						case "mongodb":
+            case "postgresql":
 						case "sqlite": {
 							let dataCreated = await userModel.create(userData);
 							dataCreated = databaseType === "mongodb" ?
@@ -144,7 +148,8 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 								dataWillChange[key] = userData[key];
 
 					switch (databaseType) {
-						case "mongodb": {
+						case "mongodb":
+            case "postgresql": {
                                                     if (Object.prototype.hasOwnProperty.call(dataWillChange, "gender")) {
                                                             dataWillChange.gender = normalizeGender(dataWillChange.gender);
                                                     }
@@ -177,6 +182,7 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 						global.db.allUserData.splice(index, 1);
 						switch (databaseType) {
 							case "mongodb":
+            case "postgresql":
 								await userModel.deleteOne({ userID });
 								break;
 							case "sqlite":

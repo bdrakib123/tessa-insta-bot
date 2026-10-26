@@ -29,6 +29,8 @@ function fakeGraphql(query, data, obj = {}) {
 
 module.exports = async function (api) {
 	var threadModel, userModel, dashBoardModel, globalModel, sequelize = null;
+        var postgresSpamModel = null;
+        var postgresSequelize = null;
 	switch (databaseType) {
 		case "mongodb": {
 			const spin = ora({
@@ -90,11 +92,94 @@ module.exports = async function (api) {
 			}
 			break;
 		}
-		default:
+            case "postgresql": {
+                    const spin = ora({
+                            text: "Connecting PostgreSQL...",
+                            spinner: "dots"
+                    }).start();
+
+                    try {
+                            const uriPostgresql =
+                                    String(config.database.uriPostgresql || "").trim();
+
+                            if (!uriPostgresql) {
+                                    throw new Error(
+                                            "PostgreSQL URI is missing in config.json."
+                                    );
+                            }
+
+                            var {
+                                    threadModel,
+                                    userModel,
+                                    dashBoardModel,
+                                    globalModel,
+                                    noteModel,
+                                    spamModel,
+                                    sequelize
+                            } = await require("../connectDB/connectPostgreSQL.js")(uriPostgresql);
+
+                            spin.succeed("PostgreSQL connected successfully.");
+                            log.info("POSTGRESQL", "PostgreSQL database connected successfully.");
+                    }
+                    catch (err) {
+                            spin.fail("PostgreSQL connection failed.");
+                            log.err("POSTGRESQL", "PostgreSQL connection error", err);
+                            process.exit();
+                    }
+
+                    break;
+            }
+            default:
 			break;
 	}
 
-	const threadsData = await require("./threadsData.js")(databaseType, threadModel, api, fakeGraphql);
+	// PostgreSQL runs alongside MongoDB.
+// PostgreSQL stores ONLY spam statistics.
+        if (databaseType === "mongodb") {
+                const uriPostgresql =
+                        String(config.database.uriPostgresql || "").trim();
+
+                if (uriPostgresql) {
+                        const pgSpin = ora({
+                                text: "Connecting PostgreSQL (spam)...",
+                                spinner: "dots"
+                        }).start();
+
+                        try {
+                                const pgDatabase =
+                                        await require("../connectDB/connectPostgreSQL.js")(
+                                                uriPostgresql,
+                                                { spamOnly: true }
+                                        );
+
+                                postgresSpamModel = pgDatabase.spamModel;
+                                postgresSequelize = pgDatabase.sequelize;
+
+                                pgSpin.stop();
+                                log.info(
+                                        "POSTGRESQL",
+                                        "╭─「 🟢 SPAM DATABASE ONLINE 」\n│ ✅ PostgreSQL connected successfully."
+                                );
+                        }
+                        catch (err) {
+                                pgSpin.fail(
+                                        "PostgreSQL spam database connection failed."
+                                );
+
+                                log.err(
+                                        "POSTGRESQL",
+                                        "PostgreSQL spam database connection error",
+                                        err
+                                );
+
+                                // MongoDB continues even if PostgreSQL fails.
+                                postgresSpamModel = null;
+                                postgresSequelize = null;
+                        }
+                }
+        }
+
+        const threadsData = await require("./threadsData.js")(databaseType, threadModel, api, fakeGraphql);
 	const usersData = await require("./usersData.js")(databaseType, userModel, api, fakeGraphql);
 	const dashBoardData = await require("./dashBoardData.js")(databaseType, dashBoardModel, fakeGraphql);
 	const globalData = await require("./globalData.js")(databaseType, globalModel, fakeGraphql);
@@ -106,14 +191,22 @@ module.exports = async function (api) {
 		dashBoardModel,
 		globalModel,
             noteModel,
-  spamModel,
+  spamModel: postgresSpamModel || spamModel,
 		threadsData,
 		usersData,
 		dashBoardData,
 		globalData,
-		sequelize
+		sequelize,
+                postgresSequelize
 	};
-        require("../../scripts/utils/spamTracker").setModel(spamModel);
+        if (postgresSpamModel) {
+                require("../../scripts/utils/spamTracker").setModel(postgresSpamModel);
+
+
+        }
+        else if (spamModel) {
+                require("../../scripts/utils/spamTracker").setModel(spamModel);
+        }
 
 	return {
 		threadModel,

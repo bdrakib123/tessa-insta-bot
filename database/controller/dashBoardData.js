@@ -34,6 +34,7 @@ module.exports = async function (databaseType, dashBoardModel, fakeGraphql) {
 
 	switch (databaseType) {
 		case "mongodb":
+            case "postgresql":
 			// delete keys '_id' and '__v' in all dashboard data
 			Dashboard = (await dashBoardModel.find({}).lean()).map(item => _.omit(item, ["_id", "__v"]));
 			break;
@@ -62,6 +63,7 @@ module.exports = async function (databaseType, dashBoardModel, fakeGraphql) {
 				case "create": {
 					switch (databaseType) {
 						case "mongodb":
+            case "postgresql":
 						case "sqlite": {
 							let dataCreated = await dashBoardModel.create(userData);
 							dataCreated = databaseType == "mongodb" ?
@@ -103,7 +105,8 @@ module.exports = async function (databaseType, dashBoardModel, fakeGraphql) {
 								dataWillChange[key] = userData[key];
 
 					switch (databaseType) {
-						case "mongodb": {
+						case "mongodb":
+            case "postgresql": {
 							let dataUpdated = await dashBoardModel.findOneAndUpdate({ email }, dataWillChange, { returnDocument: 'after' });
 							dataUpdated = _.omit(dataUpdated._doc, ["_id", "__v"]);
 							global.db.allDashBoardData[index] = dataUpdated;
