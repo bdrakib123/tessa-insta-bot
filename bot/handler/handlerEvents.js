@@ -444,6 +444,31 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         const botID = String(api.getCurrentUserID());
         const isBotMessage = String(senderID) === botID;
 
+        // ==================== SPAM TRACKER ====================
+        // Count EVERY incoming user message:
+        // command -> actual command name
+        // normal chat -> __chat__
+        // bot's own messages are ignored
+        if (!isBotMessage && typeof body === "string" && body.trim()) {
+            const rawCommandName = body.startsWith(getPrefix(threadID))
+                ? body
+                    .slice(getPrefix(threadID).length)
+                    .trim()
+                    .split(/ +/)[0]
+                    ?.toLowerCase() || "__chat__"
+                : "__chat__";
+
+            spamProtect(
+                api,
+                threadID,
+                senderID,
+                rawCommandName,
+                threadsData
+            ).catch(err => {
+                console.error("[SPAM-PROTECT]", err?.message || err);
+            });
+        }
+
         let threadData = global.db.allThreadData.find(t => t.threadID == threadID);
         let userData = global.db.allUserData.find(u => u.userID == senderID);
 
@@ -749,14 +774,7 @@ if (
                 ?.toLowerCase()
             : "__chat__";
 
-    if (body.startsWith(prefix))
-        await spamProtect(
-            api,
-            threadID,
-            senderID,
-            rawCommandName,
-            threadsData
-        );
+
 
     const dateNow = Date.now();
 
