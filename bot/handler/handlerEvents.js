@@ -39,14 +39,6 @@ async function spamProtect(
 
   data.groupRate[threadID].push(now);
 
-  spamTracker.record({
-    threadID,
-    senderID,
-    commandName
-  }).catch(err => {
-    console.error("[SPAM-TRACKER]", err?.message || err);
-  });
-
   // USER SPAM
   if (data.userRate[senderID].length >= 8) {
     try {
