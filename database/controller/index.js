@@ -28,7 +28,7 @@ function fakeGraphql(query, data, obj = {}) {
 }
 
 module.exports = async function (api) {
-	var threadModel, userModel, dashBoardModel, globalModel, sequelize = null;
+	var threadModel, userModel, dashBoardModel, globalModel, noteModel, sequelize = null;
         var postgresSpamModel = null;
         var postgresSpamEventModel = null;
         var postgresSequelize = null;
@@ -50,10 +50,12 @@ module.exports = async function (api) {
 			process.stderr.clearLine = function () { };
 			spin.start();
 			try {
-				var { threadModel, userModel, dashBoardModel, globalModel } = await require("../connectDB/connectMongoDB.js")(config.database.uriMongodb);
+				var { threadModel, userModel, dashBoardModel, globalModel, noteModel } = await require("../connectDB/connectMongoDB.js")(config.database.uriMongodb);
 				spin.stop();
 				process.stderr.clearLine = defaultClearLine;
 				log.info("MONGODB", getText("indexController", "connectMongoDBSuccess"));
+                                console.log("[NOTE-DEBUG] MongoDB noteModel =", !!noteModel);
+                                console.log("[NOTE-DEBUG] MongoDB noteModel name =", noteModel?.modelName || "undefined");
 			}
 			catch (err) {
 				spin.stop();
@@ -80,7 +82,7 @@ module.exports = async function (api) {
 			process.stderr.clearLine = function () { };
 			spin.start();
 			try {
-				var { threadModel, userModel, dashBoardModel, globalModel, noteModel, spamModel, sequelize } = await require("../connectDB/connectSqlite.js")();
+				var { threadModel, userModel, dashBoardModel, globalModel, spamModel, sequelize } = await require("../connectDB/connectSqlite.js")();
 				process.stderr.clearLine = defaultClearLine;
 				spin.stop();
 				log.info("SQLITE", getText("indexController", "connectMySQLSuccess"));
@@ -114,7 +116,6 @@ module.exports = async function (api) {
                                     userModel,
                                     dashBoardModel,
                                     globalModel,
-                                    noteModel,
                                     spamModel,
                                     sequelize
                             } = await require("../connectDB/connectPostgreSQL.js")(uriPostgresql);
@@ -157,6 +158,7 @@ module.exports = async function (api) {
                                 postgresSpamEventModel = pgDatabase.spamEventModel;
                                 postgresSequelize = pgDatabase.sequelize;
 
+
                                 pgSpin.stop();
                                 log.info(
                                         "POSTGRESQL",
@@ -192,7 +194,7 @@ module.exports = async function (api) {
 		userModel,
 		dashBoardModel,
 		globalModel,
-            noteModel,
+		noteModel,
   spamModel: postgresSpamModel,
                 spamEventModel: postgresSpamEventModel,
 		threadsData,
@@ -216,7 +218,6 @@ module.exports = async function (api) {
 		userModel,
 		dashBoardModel,
 		globalModel,
-            noteModel,
                 spamModel,
 		threadsData,
 		usersData,

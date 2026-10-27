@@ -5,6 +5,7 @@ module.exports = async function (uriConnect) {
 	const userModel = require("../models/mongodb/user.js");
 	const dashBoardModel = require("../models/mongodb/userDashBoard.js");
 	const globalModel = require("../models/mongodb/global.js");
+        const noteModel = require("../models/mongodb/note.js");
 
 	await mongoose.connect(uriConnect, {
 		useNewUrlParser: true,
@@ -15,6 +16,7 @@ module.exports = async function (uriConnect) {
 		threadModel,
 		userModel,
 		dashBoardModel,
-		globalModel
+		globalModel,
+                noteModel
 	};
 };

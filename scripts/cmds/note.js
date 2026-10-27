@@ -5,113 +5,90 @@ module.exports = {
     config: {
         name: "note",
         aliases: ["notes"],
-        version: "1.0",
+        version: "2.2",
         author: "Hoon",
         countDown: 3,
         role: 3,
-        shortDescription: {
-            en: "Manage personal notes"
-        },
-        description: {
-            en: "Add, list and delete user notes"
-        },
+        shortDescription: { en: "Manage personal notes" },
+        description: { en: "Add, list and delete user notes" },
         category: "user"
     },
 
     onStart: async function ({ event, api, message, args }) {
         try {
-            console.log("[NOTE DEBUG] global.db exists:", !!global.db);
-            console.log("[NOTE DEBUG] noteModel exists:", !!global.db?.noteModel);
-            console.log("[NOTE DEBUG] db keys:", global.db ? Object.keys(global.db) : []);
-
             const Note = global.db?.noteModel;
 
             if (!Note)
                 return message.reply("❌ Note database is not ready.");
 
-            /*
-             * Target user:
-             * 1. Reply
-             * 2. Mention
-             * 3. Yourself
-             */
             let targetID;
 
             if (event.messageReply?.senderID) {
                 targetID = event.messageReply.senderID;
-            }
-            else if (event.mentions && Object.keys(event.mentions).length > 0) {
+            } else if (
+                event.mentions &&
+                Object.keys(event.mentions).length > 0
+            ) {
                 targetID = Object.keys(event.mentions)[0];
-            }
-            else {
+            } else {
                 targetID = event.senderID;
             }
 
-            // Facebook name
+            targetID = String(targetID);
+
             let targetName = "Unknown User";
 
             try {
                 const info = await api.getUserInfo(targetID);
                 targetName = info?.[targetID]?.name || targetName;
-            }
-            catch {}
+            } catch {}
 
             const action = String(args?.[0] || "").toLowerCase();
 
-            /*
-             * Help
-             */
             if (!action || ["help", "-h", "--help"].includes(action)) {
                 return message.reply(
-`📝 NOTE COMMAND
-
-━━━━━━━━━━━━━━━━━━
-➕ note add <text>
-   Add a new note
-
-📄 Reply to a message:
-   note add
-
-📄 Reply to a TXT file:
-   note add
-
-📋 note list
-   Show notes
-
-🗑️ note del <number>
-   Delete a note
-
-━━━━━━━━━━━━━━━━━━
-🎯 Reply/Mention করলে
-নোট ওই user-এর account-এ যাবে।
-
-না করলে নিজের note-এ যাবে।`
+                    "📝 NOTE COMMAND\n\n" +
+                    "━━━━━━━━━━━━━━━━━━\n" +
+                    "➕ note add <text>\n" +
+                    "   Add a new note\n\n" +
+                    "📄 Message reply করে:\n" +
+                    "   note add\n\n" +
+                    "📄 TXT file reply করে:\n" +
+                    "   note add\n\n" +
+                    "📋 note list\n" +
+                    "   Show notes\n\n" +
+                    "🗑️ note del <number>\n" +
+                    "   Delete a note\n\n" +
+                    "━━━━━━━━━━━━━━━━━━\n" +
+                    "🎯 Reply/Mention করলে\n" +
+                    "নোট ওই user-এর account-এ যাবে।\n\n" +
+                    "না করলে নিজের note-এ যাবে।"
                 );
             }
 
-            /*
-             * LIST
-             */
             if (["list", "ls", "show"].includes(action)) {
-                const notes = await Note.findAll({
-                    where: {
-                        userID: String(targetID)
-                    },
-                    order: [["noteNumber", "ASC"]]
-                });
+                const notes = await Note.find({
+                    userID: targetID
+                })
+                    .sort({ noteNumber: 1 })
+                    .lean();
 
                 if (!notes.length) {
                     return message.reply(
-                        `📝 ${targetName}-এর কোনো note নেই।`
+                        "📝 " + targetName + "-এর কোনো note নেই।"
                     );
                 }
 
                 let text =
-`📝 ${targetName}-এর Notes
-━━━━━━━━━━━━━━━━━━\n`;
+                    "📝 " + targetName + "-এর Notes\n" +
+                    "━━━━━━━━━━━━━━━━━━";
 
                 for (const note of notes) {
-                    text += `\n${note.noteNumber}. ${note.content}`;
+                    text +=
+                        "\n\n" +
+                        note.noteNumber +
+                        ". " +
+                        note.content;
                 }
 
                 text += "\n━━━━━━━━━━━━━━━━━━";
@@ -119,50 +96,52 @@ module.exports = {
                 return message.reply(text);
             }
 
-            /*
-             * DELETE
-             */
             if (["del", "delete", "remove", "rm"].includes(action)) {
                 const number = Number(args[1]);
 
                 if (!Number.isInteger(number) || number < 1) {
                     return message.reply(
-                        "❌ সঠিক note number দাও।\n\nExample: note del 1"
+                        "❌ সঠিক note number দাও.\n\n" +
+                        "Example:\n" +
+                        "note del 1"
                     );
                 }
 
                 const note = await Note.findOne({
-                    where: {
-                        userID: String(targetID),
-                        noteNumber: number
-                    }
+                    userID: targetID,
+                    noteNumber: number
                 });
 
                 if (!note) {
                     return message.reply(
-                        `❌ Note #${number} পাওয়া যায়নি।`
+                        "❌ Note #" +
+                        number +
+                        " পাওয়া যায়নি।"
                     );
                 }
 
-                await note.destroy();
+                await Note.deleteOne({
+                    _id: note._id
+                });
 
-                /*
-                 * Renumber remaining notes
-                 */
-                const remaining = await Note.findAll({
-                    where: {
-                        userID: String(targetID)
-                    },
-                    order: [["noteNumber", "ASC"]]
+                const remaining = await Note.find({
+                    userID: targetID
+                }).sort({
+                    noteNumber: 1
                 });
 
                 for (let i = 0; i < remaining.length; i++) {
                     const newNumber = i + 1;
 
                     if (remaining[i].noteNumber !== newNumber) {
-                        await remaining[i].update({
-                            noteNumber: newNumber
-                        });
+                        await Note.updateOne(
+                            { _id: remaining[i]._id },
+                            {
+                                $set: {
+                                    noteNumber: newNumber
+                                }
+                            }
+                        );
                     }
                 }
 
@@ -173,60 +152,54 @@ module.exports = {
                 );
 
                 return message.reply(
-                    `✅ Note #${number} deleted.\n` +
-                    `📊 এখন মোট ${remaining.length}টি note আছে।`
+                    "✅ Note #" +
+                    number +
+                    " deleted!\n\n" +
+                    "📊 এখন মোট " +
+                    remaining.length +
+                    "টি note আছে।"
                 );
             }
 
-            /*
-             * ADD
-             */
             if (["add", "new", "save"].includes(action)) {
-                let content = args.slice(1).join(" ").trim();
+                let content = args
+                    .slice(1)
+                    .join(" ")
+                    .trim();
 
-                /*
-                 * If no text was provided, try replied message/TXT.
-                 */
                 if (!content && event.messageReply) {
-                    content = await getReplyContent(event.messageReply);
+                    content = await getReplyContent(
+                        event.messageReply
+                    );
                 }
 
                 if (!content) {
                     return message.reply(
-`❌ Note content পাওয়া যায়নি।
-
-Example:
-note add আজকে server update করতে হবে
-
-অথবা কোনো message/TXT reply করে:
-note add`
+                        "❌ Note content পাওয়া যায়নি.\n\n" +
+                        "Example:\n" +
+                        "note add আজকে server update করতে হবে\n\n" +
+                        "অথবা কোনো message/TXT reply করে:\n" +
+                        "note add"
                     );
                 }
 
-                /*
-                 * Get next serial number
-                 */
                 const last = await Note.findOne({
-                    where: {
-                        userID: String(targetID)
-                    },
-                    order: [["noteNumber", "DESC"]]
-                });
+                    userID: targetID
+                })
+                    .sort({ noteNumber: -1 })
+                    .lean();
 
                 const nextNumber = last
                     ? Number(last.noteNumber) + 1
                     : 1;
 
                 const note = await Note.create({
-                    userID: String(targetID),
+                    userID: targetID,
                     userName: targetName,
                     noteNumber: nextNumber,
                     content
                 });
 
-                /*
-                 * Save TXT copy
-                 */
                 await saveTxtFile(
                     targetID,
                     targetName,
@@ -235,21 +208,25 @@ note add`
                 );
 
                 return message.reply(
-`✅ Note added successfully!
-
-👤 User: ${targetName}
-🔢 Note: #${note.noteNumber}
-
-📝 ${content}`
+                    "✅ Note added successfully!\n\n" +
+                    "👤 User: " +
+                    targetName +
+                    "\n" +
+                    "🔢 Note: #" +
+                    note.noteNumber +
+                    "\n\n" +
+                    "📝 " +
+                    content
                 );
             }
 
             return message.reply(
-                "❌ Unknown note action.\n\nUse: note help"
+                "❌ Unknown note action.\n\n" +
+                "Use:\n" +
+                "note help"
             );
 
-        }
-        catch (error) {
+        } catch (error) {
             console.error("[NOTE ERROR]", error);
 
             return message.reply(
@@ -260,21 +237,24 @@ note add`
 };
 
 
-/*
- * Read replied message / TXT attachment
- */
 async function getReplyContent(reply) {
-    // Normal replied message
-    if (typeof reply.body === "string" && reply.body.trim()) {
+    if (
+        typeof reply.body === "string" &&
+        reply.body.trim()
+    ) {
         return reply.body.trim();
     }
 
-    if (typeof reply.message === "string" && reply.message.trim()) {
+    if (
+        typeof reply.message === "string" &&
+        reply.message.trim()
+    ) {
         return reply.message.trim();
     }
 
-    // Attachments
-    const attachments = Array.isArray(reply.attachments)
+    const attachments = Array.isArray(
+        reply.attachments
+    )
         ? reply.attachments
         : [];
 
@@ -286,7 +266,9 @@ async function getReplyContent(reply) {
             ""
         ).toLowerCase();
 
-        const type = String(att?.type || "").toLowerCase();
+        const type = String(
+            att?.type || ""
+        ).toLowerCase();
 
         return (
             name.endsWith(".txt") ||
@@ -295,97 +277,104 @@ async function getReplyContent(reply) {
         );
     });
 
-    if (!txtAttachment?.url) {
+    if (!txtAttachment?.url)
         return "";
-    }
 
     try {
-        const response = await fetch(txtAttachment.url);
+        const response = await fetch(
+            txtAttachment.url
+        );
 
         if (!response.ok) {
             throw new Error(
-                `TXT download failed: ${response.status}`
+                "TXT download failed: " +
+                response.status
             );
         }
 
-        return (await response.text()).trim();
-    }
-    catch (error) {
-        console.error("[NOTE TXT ERROR]", error);
+        return (
+            await response.text()
+        ).trim();
+
+    } catch (error) {
+        console.error(
+            "[NOTE TXT ERROR]",
+            error
+        );
+
         return "";
     }
 }
 
 
-/*
- * Safe folder name
- */
 function safeName(name) {
     return String(name || "Unknown")
-        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+        .replace(
+            /[<>:"/\\|?*\x00-\x1F]/g,
+            "_"
+        )
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 80) || "Unknown";
 }
 
 
-/*
- * Notes/<FacebookName_UID>/
- */
 function getUserFolder(userID, userName) {
     return path.join(
         process.cwd(),
         "notes",
-        `${safeName(userName)}_${userID}`
+        safeName(userName) + "_" + userID
     );
 }
 
 
-/*
- * Save one TXT file
- */
 async function saveTxtFile(
     userID,
     userName,
     number,
     content
 ) {
-    const folder = getUserFolder(userID, userName);
+    const folder = getUserFolder(
+        userID,
+        userName
+    );
 
     await fs.ensureDir(folder);
 
     await fs.writeFile(
-        path.join(folder, `${number}.txt`),
+        path.join(
+            folder,
+            number + ".txt"
+        ),
         content,
         "utf8"
     );
 }
 
 
-/*
- * Rebuild TXT folder after delete
- */
 async function rebuildTxtFolder(
     Note,
     userID,
     userName
 ) {
-    const folder = getUserFolder(userID, userName);
+    const folder = getUserFolder(
+        userID,
+        userName
+    );
 
     await fs.emptyDir(folder);
 
-    const notes = await Note.findAll({
-        where: {
-            userID: String(userID)
-        },
-        order: [["noteNumber", "ASC"]]
-    });
+    const notes = await Note.find({
+        userID: String(userID)
+    })
+        .sort({ noteNumber: 1 })
+        .lean();
 
     for (const note of notes) {
         await fs.writeFile(
             path.join(
                 folder,
-                `${note.noteNumber}.txt`
+                note.noteNumber + ".txt"
             ),
             note.content,
             "utf8"
