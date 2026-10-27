@@ -28,7 +28,15 @@ module.exports = {
       return message.reply("ℹ️ No spam data found.");
 
     // top 3 commands overall
-    const topCommands = Object.entries(cache.commands || {})
+    const normalizedCommands = {};
+
+    for (const [cmd, count] of Object.entries(cache.commands || {})) {
+      const name = String(cmd).replace(/^command:/, "");
+      normalizedCommands[name] =
+        (normalizedCommands[name] || 0) + Number(count || 0);
+    }
+
+    const topCommands = Object.entries(normalizedCommands)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([cmd, count], i) => `${i + 1}. ${cmd} → ${count}`)

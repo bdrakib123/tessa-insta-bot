@@ -151,7 +151,7 @@ return randomFallback();
 } 
 
 /* ================= COMMAND ================= */
-module.exports.onStart = async ({ api, event, args }) => {
+module.exports.onStart = async ({ api, event, args, message }) => {
 
   const uid = event.senderID;
   const msg = args.join(" ").trim();
@@ -160,24 +160,19 @@ module.exports.onStart = async ({ api, event, args }) => {
     ? await chat(msg)
     : toBoldFont("hmm bby 😽");
 
-  api.sendMessage(
-    reply,
-    event.threadID,
-    (err, info) => {
-      if (!err) {
-        global.GoatBot.onReply.set(info.messageID, {
-          commandName: "bot",
-          author: uid,
-          text: reply
-        });
-      }
-    },
-    event.messageID
-  );
+  await message.reply(reply, (err, info) => {
+    if (!err) {
+      global.GoatBot.onReply.set(info.messageID, {
+        commandName: "bot",
+        author: uid,
+        text: reply
+      });
+    }
+  });
 };
 
 /* ================= REPLY ================= */
-module.exports.onReply = async ({ api, event, Reply }) => {
+module.exports.onReply = async ({ api, event, Reply, message }) => {
   try {
 
     if (event.senderID !== Reply.author) return;
@@ -200,20 +195,15 @@ module.exports.onReply = async ({ api, event, Reply }) => {
 
     const reply = await chat(userReply);
 
-    api.sendMessage(
-      reply,
-      event.threadID,
-      (err, info) => {
-        if (!err) {
-          global.GoatBot.onReply.set(info.messageID, {
-            commandName: "bot",
-            author: event.senderID,
-            text: reply
-          });
-        }
-      },
-      event.messageID
-    );
+    await message.reply(reply, (err, info) => {
+      if (!err) {
+        global.GoatBot.onReply.set(info.messageID, {
+          commandName: "bot",
+          author: event.senderID,
+          text: reply
+        });
+      }
+    });
 
   } catch (e) {
     console.error("Reply error:", e);
@@ -221,7 +211,7 @@ module.exports.onReply = async ({ api, event, Reply }) => {
 };
 
 /* ================= AUTO CHAT ================= */
-module.exports.onChat = async ({ api, event }) => {
+module.exports.onChat = async ({ api, event, message }) => {
   try {
 
     if (event.senderID === api.getCurrentUserID()) return;
@@ -276,20 +266,15 @@ module.exports.onChat = async ({ api, event }) => {
 
       const reply = toBoldFont(randomReply());
 
-      api.sendMessage(
-        reply,
-        event.threadID,
-        (err, info) => {
-          if (!err) {
-            global.GoatBot.onReply.set(info.messageID, {
-              commandName: "bot",
-              author: event.senderID,
-              text: reply
-            });
-          }
-        },
-        event.messageID
-      );
+      await message.reply(reply, (err, info) => {
+        if (!err) {
+          global.GoatBot.onReply.set(info.messageID, {
+            commandName: "bot",
+            author: event.senderID,
+            text: reply
+          });
+        }
+      });
       return;
     }
 
@@ -300,20 +285,15 @@ module.exports.onChat = async ({ api, event }) => {
         const userText = text.slice(t.length).trim();
         const reply = await chat(userText);
 
-        api.sendMessage(
-          reply,
-          event.threadID,
-          (err, info) => {
-            if (!err) {
-              global.GoatBot.onReply.set(info.messageID, {
-                commandName: "bot",
-                author: event.senderID,
-                text: reply
-              });
-            }
-          },
-          event.messageID
-        );
+        await message.reply(reply, (err, info) => {
+          if (!err) {
+            global.GoatBot.onReply.set(info.messageID, {
+              commandName: "bot",
+              author: event.senderID,
+              text: reply
+            });
+          }
+        });
 
         return;
       }

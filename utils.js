@@ -16,6 +16,20 @@ const log = require("./logger/log.js");
 const { isHexColor, colors } = require("./func/colors.js");
 const Prism = require("./func/prism.js");
 const spamTracker = require("./scripts/utils/spamTracker.js");
+const { AsyncLocalStorage } = require("async_hooks");
+
+const spamResponseContext = new AsyncLocalStorage();
+
+async function runSpamResponseContext(responseName, handler) {
+        return await spamResponseContext.run(
+                { responseName: String(responseName) },
+                handler
+        );
+}
+
+function getSpamResponseContext() {
+        return spamResponseContext.getStore()?.responseName || null;
+}
 
 const { config } = global.GoatBot;
 const { gmailAccount } = config.credentials;
@@ -555,7 +569,10 @@ function message(api, event) {
                 if (spamResponseTrackingPromise)
                         return spamResponseTrackingPromise;
 
-                const responseName = event.__spamResponseName;
+                const responseName =
+                        getSpamResponseContext() ||
+                        event.__spamResponseName ||
+                        null;
 
                 console.log(
                         "[SPAM-TRACK DEBUG]",
@@ -1436,6 +1453,8 @@ const utils = {
 	log,
 	logColor: require("./logger/logColor.js"),
 	message,
+        runSpamResponseContext,
+        getSpamResponseContext,
 	randomString,
 	randomNumber,
 	removeHomeDir,

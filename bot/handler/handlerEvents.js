@@ -847,25 +847,31 @@ const isAdminBot = isAdmin(senderID);
                 if (usedPrefix && !hideNotiMessage.commandNotFound) {
                     // Count only invalid prefix commands that actually
                     // receive a bot response.
-                    event.__spamResponseName =
+                    const spamResponseName =
                         `command:${commandName || "__invalid_command__"}`;
 
-                    if (!commandName) {
-                        return await message.reply(
-                            utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyPrefix", prefix)
-                        );
-                    } else {
-                        const similarCommands = findSimilarCommands(commandName);
-                        if (similarCommands.length > 0) {
-                            return await message.reply(
-                                utils.getText({ lang: langCode, head: "handlerEvents" }, "commandNotFoundWithSuggestion", commandName, prefix, similarCommands.join(", "))
-                            );
-                        } else {
-                            return await message.reply(
-                                utils.getText({ lang: langCode, head: "handlerEvents" }, "commandNotFound", commandName, prefix)
-                            );
+                    return await utils.runSpamResponseContext(
+                        spamResponseName,
+                        async () => {
+                            if (!commandName) {
+                                return await message.reply(
+                                    utils.getText({ lang: langCode, head: "handlerEvents" }, "onlyPrefix", prefix)
+                                );
+                            } else {
+                                const similarCommands = findSimilarCommands(commandName);
+
+                                if (similarCommands.length > 0) {
+                                    return await message.reply(
+                                        utils.getText({ lang: langCode, head: "handlerEvents" }, "commandNotFoundWithSuggestion", commandName, prefix, similarCommands.join(", "))
+                                    );
+                                } else {
+                                    return await message.reply(
+                                        utils.getText({ lang: langCode, head: "handlerEvents" }, "commandNotFound", commandName, prefix)
+                                    );
+                                }
+                            }
                         }
-                    }
+                    );
                 }
                 return;
             }
@@ -1003,15 +1009,18 @@ const isAdminBot = isAdmin(senderID);
                 createMessageSyntaxError(commandName);
                 const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
 
-                event.__spamResponseName = `command:${commandName}`;
-
-                await command.onStart({
-                    ...parameters,
-                    args,
-                    commandName,
-                    getLang: getText2,
-                    removeCommandNameFromBody
-                });
+                await utils.runSpamResponseContext(
+                    `command:${commandName}`,
+                    async () => {
+                        await command.onStart({
+                            ...parameters,
+                            args,
+                            commandName,
+                            getLang: getText2,
+                            removeCommandNameFromBody
+                        });
+                    }
+                );
 
                 await logAdminCommand({
                     command,
@@ -1075,11 +1084,12 @@ const isAdminBot = isAdmin(senderID);
                             if (isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, commandName, message, langCode))
                                 return;
                             try {
-                                // Set response context BEFORE the handler runs,
-                                // because the handler may call message.reply().
-                                event.__spamResponseName = `loop:${commandName}`;
-
-                                await handler();
+                                await utils.runSpamResponseContext(
+                                    `loop:${commandName}`,
+                                    async () => {
+                                        await handler();
+                                    }
+                                );
 
                                 log.info("onChat", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
                             }
@@ -1128,9 +1138,12 @@ const isAdminBot = isAdmin(senderID);
                     .then(async (handler) => {
                         if (typeof handler == "function") {
                             try {
-                                event.__spamResponseName = `event:onAnyEvent:${commandName}`;
-
-                                await handler();
+                                await utils.runSpamResponseContext(
+                                    `event:onAnyEvent:${commandName}`,
+                                    async () => {
+                                        await handler();
+                                    }
+                                );
                                 log.info("onAnyEvent", `${commandName} | ${senderID} | ${userData.name} | ${threadID}`);
                             }
                             catch (err) {
@@ -1181,9 +1194,12 @@ const isAdminBot = isAdmin(senderID);
                             if (isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, commandName, message, langCode))
                                 return;
                             try {
-                                event.__spamResponseName = `event:onFirstChat:${commandName}`;
-
-                                await handler();
+                                await utils.runSpamResponseContext(
+                                    `event:onFirstChat:${commandName}`,
+                                    async () => {
+                                        await handler();
+                                    }
+                                );
                                 log.info("onFirstChat", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
                             }
                             catch (err) {
@@ -1242,28 +1258,55 @@ const isAdminBot = isAdmin(senderID);
 
             const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
             const time = getTime("DD/MM/YYYY HH:mm:ss");
+
             try {
                 if (!command)
                     throw new Error(`Cannot find command with commandName: ${commandName}`);
+
                 const args = body ? body.split(/ +/) : [];
                 createMessageSyntaxError(commandName);
+
                 if (isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, commandName, message, langCode))
                     return;
 
-                event.__spamResponseName = `command:${commandName}`;
+                await utils.runSpamResponseContext(
+                    `command:${commandName}`,
+                    async () => {
+                        await command.onReply({
+                            ...parameters,
+                            Reply,
+                            args,
+                            commandName,
+                            getLang: getText2
+                        });
+                    }
+                );
 
-                await command.onReply({
-                    ...parameters,
-                    Reply,
-                    args,
-                    commandName,
-                    getLang: getText2
-                });
-                log.info("onReply", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
+                log.info(
+                    "onReply",
+                    `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`
+                );
             }
             catch (err) {
-                log.err("onReply", `An error occurred when calling the command onReply ${commandName}`, err);
-                await message.reply(utils.getText({ lang: langCode, head: "handlerEvents" }, "errorOccurred3", time, commandName, removeHomeDir(err.stack ? err.stack.split("\n").slice(0, 5).join("\n") : JSON.stringify(err, null, 2))));
+                log.err(
+                    "onReply",
+                    `An error occurred when calling the command onReply ${commandName}`,
+                    err
+                );
+
+                await message.reply(
+                    utils.getText(
+                        { lang: langCode, head: "handlerEvents" },
+                        "errorOccurred3",
+                        time,
+                        commandName,
+                        removeHomeDir(
+                            err.stack
+                                ? err.stack.split("\n").slice(0, 5).join("\n")
+                                : JSON.stringify(err, null, 2)
+                        )
+                    )
+                );
             }
         }
 
@@ -1316,16 +1359,21 @@ const isAdminBot = isAdmin(senderID);
                 const args = [];
                 createMessageSyntaxError(commandName);
 
-                event.__spamResponseName = `event:reaction:${commandName}`;
                 if (isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, commandName, message, langCode))
                     return;
-                await command.onReaction({
-                    ...parameters,
-                    Reaction,
-                    args,
-                    commandName,
-                    getLang: getText2
-                });
+
+                await utils.runSpamResponseContext(
+                    `event:reaction:${commandName}`,
+                    async () => {
+                        await command.onReaction({
+                            ...parameters,
+                            Reaction,
+                            args,
+                            commandName,
+                            getLang: getText2
+                        });
+                    }
+                );
                 log.info("onReaction", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${event.reaction}`);
             }
             catch (err) {
@@ -1351,9 +1399,12 @@ const isAdminBot = isAdmin(senderID);
                         getLang: getText2
                     });
                     if (typeof handler == "function") {
-                        event.__spamResponseName = `event:${commandName}`;
-
-                        await handler();
+                        await utils.runSpamResponseContext(
+                            `event:${commandName}`,
+                            async () => {
+                                await handler();
+                            }
+                        );
                         log.info("EVENT COMMAND", `Event: ${commandName} | ${author} | ${userData.name} | ${threadID}`);
                     }
                 }
@@ -1396,9 +1447,12 @@ const isAdminBot = isAdmin(senderID);
                     .then(async (handler) => {
                         if (typeof handler == "function") {
                             try {
-                                event.__spamResponseName = `event:onEvent:${commandName}`;
-
-                                await handler();
+                                await utils.runSpamResponseContext(
+                                    `event:onEvent:${commandName}`,
+                                    async () => {
+                                        await handler();
+                                    }
+                                );
                                 log.info("onEvent", `${commandName} | ${author} | ${userData.name} | ${threadID}`);
                             }
                             catch (err) {
