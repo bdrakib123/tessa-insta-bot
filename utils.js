@@ -15,6 +15,7 @@ const ora = require("ora");
 const log = require("./logger/log.js");
 const { isHexColor, colors } = require("./func/colors.js");
 const Prism = require("./func/prism.js");
+const spamTracker = require("./scripts/utils/spamTracker.js");
 
 const { config } = global.GoatBot;
 const { gmailAccount } = config.credentials;
@@ -538,6 +539,74 @@ function jsonStringifyColor(obj, filter, indent, level) {
 
 function message(api, event) {
 
+        // ==================== SPAM RESPONSE TRACKER ====================
+
+        // One incoming event = maximum one spam count.
+        // Counting happens ONLY after an outgoing message succeeds.
+        let spamResponseTracked = false;
+        let spamResponseTrackingPromise = null;
+
+        async function trackSuccessfulResponse() {
+                if (spamResponseTracked)
+                        return;
+
+                // Prevent multiple simultaneous sends from creating
+                // multiple tracker writes for the same incoming event.
+                if (spamResponseTrackingPromise)
+                        return spamResponseTrackingPromise;
+
+                const responseName = event.__spamResponseName;
+
+                console.log(
+                        "[SPAM-TRACK DEBUG]",
+                        JSON.stringify({
+                                responseName: responseName || null,
+                                threadID: event.threadID || null,
+                                senderID: event.senderID || event.userID || null
+                        })
+                );
+
+                // No response context = do not count.
+                // Plain incoming text therefore remains untracked.
+                if (!responseName) {
+                        console.log("[SPAM-TRACK DEBUG] NO RESPONSE CONTEXT");
+                        return;
+                }
+
+                spamResponseTrackingPromise = (async () => {
+                        try {
+                                console.log(
+                                        "[SPAM-TRACK DEBUG] RECORD START",
+                                        responseName
+                                );
+
+                                await spamTracker.record({
+                                        threadID: event.threadID,
+                                        senderID: event.senderID || event.userID,
+                                        commandName: responseName
+                                });
+
+                                spamResponseTracked = true;
+
+                                console.log(
+                                        "[SPAM-TRACK DEBUG] RECORD SUCCESS",
+                                        responseName
+                                );
+                        }
+                        catch (err) {
+                                console.error(
+                                        "[SPAM-TRACKER]",
+                                        err?.message || err
+                                );
+                        }
+                        finally {
+                                spamResponseTrackingPromise = null;
+                        }
+                })();
+
+                return spamResponseTrackingPromise;
+        }
+
         // ==================== ADULT RESPONSE LOGGER ====================
 
         // ==================== ERROR HANDLER ====================
@@ -566,11 +635,16 @@ function message(api, event) {
 
 
 
-                                return await api.sendMessage(
+                                const result = await api.sendMessage(
                                         form,
                                         event.threadID,
                                         callback
                                 );
+
+                                // Count only after successful outgoing response.
+                                await trackSuccessfulResponse();
+
+                                return result;
                         }
                         catch (err) {
                                 if (JSON.stringify(err).includes('spam')) {
@@ -606,6 +680,10 @@ function message(api, event) {
                                         `[MESSAGE DEBUG] sendMessage() SUCCESS | ` +
                                         `thread=${event.threadID} | result=${JSON.stringify(result)?.slice(0, 300)}`
                                 );
+
+                                // IMPORTANT:
+                                // Track only after Facebook send succeeds.
+                                await trackSuccessfulResponse();
 
                                 return result;
                         }

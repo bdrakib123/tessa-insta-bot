@@ -215,6 +215,47 @@ module.exports = async function (uriConnect, options = {}) {
         ]
     });
 
+    class SpamEvent extends Model {}
+    SpamEvent.init({
+        id: {
+            type: DataTypes.BIGINT,
+            autoIncrement: true,
+            primaryKey: true
+        },
+        type: {
+            type: DataTypes.STRING,
+            allowNull: false
+        },
+        key: {
+            type: DataTypes.STRING,
+            allowNull: false
+        },
+        threadID: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
+        senderID: {
+            type: DataTypes.STRING,
+            allowNull: true
+        }
+    }, {
+        sequelize,
+        modelName: "PostgreSQLSpamEvent",
+        tableName: "spam_events",
+        timestamps: true,
+        indexes: [
+            {
+                fields: ["createdAt"]
+            },
+            {
+                fields: ["type", "createdAt"]
+            },
+            {
+                fields: ["key", "createdAt"]
+            }
+        ]
+    });
+
     function wrap(ModelClass) {
         function document(instance) {
             if (!instance)
@@ -315,8 +356,14 @@ module.exports = async function (uriConnect, options = {}) {
             force: false
         });
 
+        await SpamEvent.sync({
+            alter: false,
+            force: false
+        });
+
         return {
             spamModel: SpamStat,
+            spamEventModel: SpamEvent,
             sequelize
         };
     }
@@ -333,6 +380,7 @@ module.exports = async function (uriConnect, options = {}) {
         globalModel: wrap(Global),
         noteModel: Note,
         spamModel: SpamStat,
+        spamEventModel: SpamEvent,
         sequelize
     };
 };

@@ -30,6 +30,7 @@ function fakeGraphql(query, data, obj = {}) {
 module.exports = async function (api) {
 	var threadModel, userModel, dashBoardModel, globalModel, sequelize = null;
         var postgresSpamModel = null;
+        var postgresSpamEventModel = null;
         var postgresSequelize = null;
 	switch (databaseType) {
 		case "mongodb": {
@@ -153,6 +154,7 @@ module.exports = async function (api) {
                                         );
 
                                 postgresSpamModel = pgDatabase.spamModel;
+                                postgresSpamEventModel = pgDatabase.spamEventModel;
                                 postgresSequelize = pgDatabase.sequelize;
 
                                 pgSpin.stop();
@@ -191,7 +193,8 @@ module.exports = async function (api) {
 		dashBoardModel,
 		globalModel,
             noteModel,
-  spamModel: postgresSpamModel || spamModel,
+  spamModel: postgresSpamModel,
+                spamEventModel: postgresSpamEventModel,
 		threadsData,
 		usersData,
 		dashBoardData,
@@ -200,12 +203,12 @@ module.exports = async function (api) {
                 postgresSequelize
 	};
         if (postgresSpamModel) {
-                require("../../scripts/utils/spamTracker").setModel(postgresSpamModel);
+                const spamTracker = require("../../scripts/utils/spamTracker");
 
+                spamTracker.setModel(postgresSpamModel);
 
-        }
-        else if (spamModel) {
-                require("../../scripts/utils/spamTracker").setModel(spamModel);
+                if (postgresSpamEventModel)
+                        spamTracker.setEventModel(postgresSpamEventModel);
         }
 
 	return {

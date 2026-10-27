@@ -16,8 +16,7 @@ module.exports = async function () {
 
 	await sequelize.sync({ force: false });
         await spamModel.sync({ force: false });
-        require("../../scripts/utils/spamTracker").setModel(spamModel);
-
+   
 	return {
 		threadModel,
 		userModel,

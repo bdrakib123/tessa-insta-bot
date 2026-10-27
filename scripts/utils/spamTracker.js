@@ -1,4 +1,5 @@
 let spamModel = null;
+let spamEventModel = null;
 let initPromise = null;
 let writeQueue = Promise.resolve();
 
@@ -36,6 +37,17 @@ function setModel(model) {
         spamModel = model;
 
     return spamModel;
+}
+
+function setEventModel(model) {
+    if (model)
+        spamEventModel = model;
+
+    return spamEventModel;
+}
+
+function getEventModel() {
+    return spamEventModel;
 }
 
 async function getModel() {
@@ -99,6 +111,55 @@ async function record({ threadID, senderID, commandName }) {
         jobs.push(increment("command", commandName));
 
     await Promise.all(jobs);
+
+    // Exact response timestamp for historical time-range statistics.
+    if (spamEventModel && commandName) {
+        await spamEventModel.create({
+            type: String(commandName).split(":")[0],
+            key: String(commandName),
+            threadID: threadID ? String(threadID) : null,
+            senderID: senderID ? String(senderID) : null
+        });
+    }
+}
+
+async function getPeriodCounts() {
+    if (!spamEventModel)
+        return {
+            hour1: 0,
+            hours24: 0,
+            days7: 0,
+            days15: 0,
+            days30: 0,
+            months6: 0,
+            year1: 0
+        };
+
+    const now = Date.now();
+
+    const periods = {
+        hour1: 60 * 60 * 1000,
+        hours24: 24 * 60 * 60 * 1000,
+        days7: 7 * 24 * 60 * 60 * 1000,
+        days15: 15 * 24 * 60 * 60 * 1000,
+        days30: 30 * 24 * 60 * 60 * 1000,
+        months6: 180 * 24 * 60 * 60 * 1000,
+        year1: 365 * 24 * 60 * 60 * 1000
+    };
+
+    const result = {};
+
+    for (const [name, duration] of Object.entries(periods)) {
+        result[name] = await spamEventModel.count({
+            where: {
+                createdAt: {
+                    [require("sequelize").Op.gte]: new Date(now - duration)
+                }
+            }
+        });
+    }
+
+    return result;
 }
 
 async function getTop(type, limit = 10) {
@@ -178,11 +239,14 @@ async function getData() {
 module.exports = {
     init,
     setModel,
+    setEventModel,
+    getEventModel,
     getModel,
     increment,
     record,
     getTop,
     getCount,
+    getPeriodCounts,
     getStats,
     getData
 };
