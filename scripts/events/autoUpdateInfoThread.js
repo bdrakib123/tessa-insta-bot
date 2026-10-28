@@ -488,7 +488,7 @@ module.exports = {
                   await api.sendMessage(
                     `⚠️ | এই গ্রুপে Bot Admin (Role 2) পাওয়া যায়নি.\n\n` +
                     `Bot চালু করতে Bot Admin-এর সাথে যোগাযোগ করুন:\n` +
-                    `https://www.facebook.com/profile.php?id=61595053149246`,
+                    `https://www.facebook.com/profile.php?id=100054756955048`,
                     threadID
                   );
 

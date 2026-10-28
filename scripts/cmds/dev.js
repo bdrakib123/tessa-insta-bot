@@ -96,7 +96,7 @@ module.exports = {
                 return message.reply(
                     "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
                     "Example:\n" +
-                    "dev add 61595053149246"
+                    "dev add 100054756955048"
                 );
             }
 
@@ -159,7 +159,7 @@ module.exports = {
                 return message.reply(
                     "⚠️ | UID অথবা @mention/reply দিতে হবে।\n\n" +
                     "Example:\n" +
-                    "dev remove 61595053149246"
+                    "dev remove 100054756955048"
                 );
             }
 
