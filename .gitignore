@@ -83,3 +83,7 @@ data/login-health/
 bot/login/loginMbasic.js.backup-20261015-133233
 data/
 notes/
+
+# SIMMA temporary backups
+scripts/cmds/bot.js.bak.simma-listen
+scripts/cmds/simma-listen.js.bak.*

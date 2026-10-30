@@ -7,7 +7,7 @@ module.exports.config = {
   name: "simma-teach",
   aliases: [
     "teach",
-    "bby teach"
+    "bbyteach"
   ],
   version: "1.0",
   author: "Hoon",

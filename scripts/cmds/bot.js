@@ -4,7 +4,6 @@ const API_KEY = "rakib69";
 
 const CHAT_API   = "https://rakib-api.vercel.app/api/simma-chat";
 const AI_API     = "https://rakib-api.vercel.app/api/simma-ct";
-const LISTEN_API = "https://rakib-api.vercel.app/api/simma-listen";
 
 const triggers = [
   "bby",
@@ -182,16 +181,6 @@ module.exports.onReply = async ({ api, event, Reply, message }) => {
 
     const botMessage = Reply.text;
     if (!botMessage) return;
-
-    // 🔥 AUTO LEARN
-    axios.get(LISTEN_API, {
-      params: {
-        question: botMessage,
-        reply: userReply,
-        isReply: true,
-        apikey: API_KEY
-      }
-    }).catch(() => {});
 
     const reply = await chat(userReply);
 
