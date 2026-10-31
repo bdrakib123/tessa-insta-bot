@@ -51,35 +51,37 @@ module.exports = {
 			messageID: msg.messageID
 		});
 
-		setTimeout(async () => {
+		const expiryTimer = setTimeout(async () => {
 			const poll = polls.get(msg.messageID);
 			if (!poll) return;
 
-			const count = Array(options.length).fill(0);
+			try {
+				const count = Array(options.length).fill(0);
+				for (const option of Object.values(poll.votes))
+					count[option]++;
 
-			for (const uid in poll.votes) {
-				count[poll.votes[uid]]++;
+				let result = `📊 POLL RESULT\n\n❓ ${poll.question}\n\n`;
+				options.forEach((opt, i) => {
+					result += `${i + 1}️⃣ ${opt}: ${count[i]} vote(s)\n`;
+				});
+
+				const winner = Math.max(...count);
+				const winnerIndex = count.indexOf(winner);
+				if (winner > 0)
+					result += `\n🏆 Winner: ${options[winnerIndex]}`;
+				result += `\n👥 Total Votes: ${Object.keys(poll.votes).length}`;
+				await message.reply(result);
 			}
-
-			let result = `📊 POLL RESULT\n\n❓ ${poll.question}\n\n`;
-
-			options.forEach((opt, i) => {
-				result += `${i + 1}️⃣ ${opt}: ${count[i]} vote(s)\n`;
-			});
-
-			const winner = Math.max(...count);
-			const winnerIndex = count.indexOf(winner);
-
-			if (winner > 0)
-				result += `\n🏆 Winner: ${options[winnerIndex]}`;
-
-			result += `\n👥 Total Votes: ${Object.keys(poll.votes).length}`;
-
-			await message.reply(result);
-
-			polls.delete(msg.messageID);
-			global.GoatBot.onReply.delete(msg.messageID);
+			catch (error) {
+				console.error("[POLL] Failed to publish results:", error);
+			}
+			finally {
+				polls.delete(msg.messageID);
+				global.GoatBot.onReply.delete(msg.messageID);
+				clearTimeout(expiryTimer);
+			}
 		}, 300000);
+		expiryTimer.unref?.();
 	},
 
 	onReply: async function ({ event, message, Reply }) {
@@ -111,6 +113,6 @@ module.exports = {
 
 		text += `\n👥 Total Votes: ${Object.keys(poll.votes).length}`;
 
-		message.reply(text);
+		await message.reply(text);
 	}
 };

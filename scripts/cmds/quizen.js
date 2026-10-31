@@ -55,10 +55,9 @@ A / B / C / D`;
 
       const info = await message.reply(quizText);
 
-      const timer = setTimeout(() => {
-        ACTIVE_QUIZ_EN.delete(uid);
+      const timer = setTimeout(async () => {
         try {
-          api.editMessage(
+          await api.editMessage(
 `⌛ Time's up!
 
 ❓ Question:
@@ -68,8 +67,14 @@ ${q.question}
 ${answer}) ${q[answer]}`,
             info.messageID
           );
-        } catch {}
+        } catch (error) {
+          console.warn("[QUIZ EN] Failed to update expired quiz:", error.message);
+        } finally {
+          ACTIVE_QUIZ_EN.delete(uid);
+          global.GoatBot.onReply.delete(info.messageID);
+        }
       }, 40000);
+      timer.unref?.();
 
       ACTIVE_QUIZ_EN.set(uid, true);
 

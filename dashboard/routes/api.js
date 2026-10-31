@@ -1,4 +1,4 @@
-const stream = require("stream");
+const fs = require("fs-extra");
 const express = require("express");
 const path = require("path");
 const mimeDB = require("mime-db");
@@ -127,7 +127,7 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 						message: "type illegal"
 					});
 
-				if (!checkAuthConfigDashboardOfThread(threadID, userID))
+				if (!await checkAuthConfigDashboardOfThread(req.threadData || threadID, userID))
 					return res.status(400).json({
 						status: "error",
 						error: "PERMISSION_DENIED",
@@ -143,7 +143,7 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 					});
 
 				let dataOfLocation = await threadsData.get(threadID, `data.${type}`, []);
-				files = Object.values(files);
+				files = Object.values(files).flat();
 				if (files.length > 20) {
 					return res.status(400).json({
 						status: "error",
@@ -160,79 +160,63 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 					});
 				}
 
-				let i = 0;
-
-				const pendingUpload = files.reduce((arr, file) => {
-					if (isVideoFile(file.mimetype)) {
-						if (file.size > 83 * 1024 * 1024) {
-							arr.push({
-								count: i++,
-								rootName: file.name,
-								file: Promise.reject({
-									error: "FILE_TOO_LARGE",
-									message: "File too large, max size is 83MB"
-								})
-							});
-							return arr;
-						}
-					}
-					else {
-						if (file.size > 25 * 1024 * 1024) {
-							arr.push({
-								count: i++,
-								rootName: file.name,
-								file: Promise.reject({
-									error: "FILE_TOO_LARGE",
-									message: "File too large, max size is 25MB"
-								})
-							});
-							return arr;
-						}
-					}
-
-					const bufferStream = new stream.PassThrough();
-					bufferStream.end(file.data);
-					const newFileName = `${commandName}_${threadID}_${userID}_${global.utils.getTime()}.${path.extname(file.name).split(".")[1] || mimeDB[file.mimetype]?.extensions?.[0] || "unknow"}`;
-					arr.push({
-						count: i++,
-						rootName: file.name,
-						file: drive.uploadFile(newFileName, bufferStream),
-						newFileName
-					});
-					return arr;
-				}, []);
-
 				const success = [], failed = [];
+				for (const [count, file] of files.entries()) {
+					const maxFileSize = isVideoFile(file.mimetype)
+						? 83 * 1024 * 1024
+						: 25 * 1024 * 1024;
+					if (file.size > maxFileSize) {
+						failed.push({
+							error: "FILE_TOO_LARGE",
+							message: `File too large, max size is ${isVideoFile(file.mimetype) ? 83 : 25}MB`,
+							rootName: file.name,
+							count
+						});
+						if (file.tempFilePath)
+							await fs.unlink(file.tempFilePath).catch(() => {});
+						continue;
+					}
 
-				for (const item of pendingUpload) {
+					const extension =
+						path.extname(file.name).slice(1) ||
+						mimeDB[file.mimetype]?.extensions?.[0] ||
+						"unknow";
+					const newFileName =
+						`${commandName}_${threadID}_${userID}_${global.utils.getTime()}.${extension}`;
 					try {
-						const file = await item.file;
+						const uploadStream = fs.createReadStream(file.tempFilePath);
+						const uploadedFile = await drive.uploadFile(newFileName, uploadStream);
 						success.push({
-							// ...file,
-							id: file.id,
-							mimeType: file.mimeType,
-							webContentLink: file.webContentLink,
-							webViewLink: file.webViewLink,
-							iconLink: file.iconLink,
-							thumbnailLink: file.thumbnailLink,
-							createdTime: file.createdTime,
-							fileExtension: file.fileExtension,
-							size: file.size,
-							imageMediaMetadata: file.imageMediaMetadata || null,
-							fullFileExtension: file.fullFileExtension,
-							urlDownload: drive.getUrlDownload(file.id),
-							rootName: item.rootName,
-							count: item.count,
-							newFileName: item.newFileName
+							id: uploadedFile.id,
+							mimeType: uploadedFile.mimeType,
+							webContentLink: uploadedFile.webContentLink,
+							webViewLink: uploadedFile.webViewLink,
+							iconLink: uploadedFile.iconLink,
+							thumbnailLink: uploadedFile.thumbnailLink,
+							createdTime: uploadedFile.createdTime,
+							fileExtension: uploadedFile.fileExtension,
+							size: uploadedFile.size,
+							imageMediaMetadata: uploadedFile.imageMediaMetadata || null,
+							fullFileExtension: uploadedFile.fullFileExtension,
+							urlDownload: drive.getUrlDownload(uploadedFile.id),
+							rootName: file.name,
+							count,
+							newFileName
 						});
 					}
 					catch (err) {
 						failed.push({
 							error: err.error,
 							message: err.message,
-							rootName: item.rootName,
-							count: item.count
+							rootName: file.name,
+							count
 						});
+					}
+					finally {
+						if (file.tempFilePath)
+							await fs.unlink(file.tempFilePath).catch(error => {
+								console.warn("[DASHBOARD UPLOAD] Failed to remove temporary upload:", error.message);
+							});
 					}
 				}
 
@@ -242,6 +226,12 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 					await threadsData.set(threadID, dataOfLocation, `data.${type}`);
 				}
 				catch (err) {
+					global.utils.log.err("DASHBOARD UPLOAD", "Failed to save uploaded file references", err);
+					return res.status(500).json({
+						status: "error",
+						error: "FILE_REFERENCE_SAVE_FAILED",
+						message: "Files were uploaded but could not be attached to this thread"
+					});
 				}
 
 				res.type("json").send(JSON.stringify({
@@ -255,7 +245,7 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 		.post("/thread/setData/:slug", [isAuthenticated, isVeryfiUserIDFacebook, checkHasAndInThread, apiLimiter], async function (req, res) {
 			const { slug } = req.params;
 			const { threadID, type } = req.body;
-			if (!checkAuthConfigDashboardOfThread(threadID, req.user.facebookUserID))
+			if (!await checkAuthConfigDashboardOfThread(req.threadData || threadID, req.user.facebookUserID))
 				return res.status(400).json({
 					status: "error",
 					error: "PERMISSION_DENIED",
@@ -339,7 +329,7 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 					message: e.message
 				});
 			}
-		})
+		});
 
 	// .get("/getThreadsData/:userID", [isAuthenticated, isVeryfiUserIDFacebook], async (req, res) => {
 	// 	if (!req.params.userID) {

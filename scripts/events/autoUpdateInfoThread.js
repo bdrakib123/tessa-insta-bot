@@ -3,7 +3,6 @@ const activeThreads = require("../utils/activeThreads");
 const {
   hasRuntimeActivationRole
 } = require("../utils/runtimeRole");
-const checkedRuntimeThreads = new Set();
 
 /**
  * ==========================================
@@ -181,7 +180,6 @@ module.exports = {
        * every time the bot starts.
        */
       activeThreads.clear();
-      checkedRuntimeThreads.clear();
 
       const allThreads =
         Array.isArray(global.db?.allThreadData)
@@ -815,7 +813,6 @@ module.exports = {
              * Runtime authorization must immediately stop.
              */
             activeThreads.remove(threadID);
-            checkedRuntimeThreads.delete(String(threadID));
 
             /*
              * Reset the Role-2 notification flag when the
@@ -886,9 +883,6 @@ module.exports = {
               );
             } else {
               activeThreads.remove(threadID);
-              checkedRuntimeThreads.delete(
-                String(threadID)
-              );
 
               console.log(
                 `[Runtime Auth] ${threadID}: Role 2 left -> INACTIVE`

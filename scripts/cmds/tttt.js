@@ -156,6 +156,7 @@ module.exports = {
       delete global.game[gameKey];
 
     }, GAME_TIME);
+    game.timer.unref?.();
 
 
     // ========================================

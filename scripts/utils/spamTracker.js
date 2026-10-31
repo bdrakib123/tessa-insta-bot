@@ -1,7 +1,6 @@
 let spamModel = null;
 let spamEventModel = null;
 let initPromise = null;
-let writeQueue = Promise.resolve();
 
 async function init() {
     if (spamModel)
@@ -83,19 +82,13 @@ async function increment(type, key) {
             }
         });
 
-        if (!created) {
+        if (!created)
             await row.increment("count");
-            await row.reload();
-        }
 
         return row;
     };
 
-    const result = writeQueue.then(job, job);
-
-    writeQueue = result.catch(() => {});
-
-    return await result;
+    return await job();
 }
 
 async function record({ threadID, senderID, commandName }) {

@@ -49,6 +49,8 @@ const BOT_FILE = "./tessa.js";
 let child = null;
 let shuttingDown = false;
 let restartTimer = null;
+let forceExitTimer = null;
+let serverClosed = false;
 let restartCount = 0;
 
 const MAX_RESTARTS = 10;
@@ -198,7 +200,7 @@ process.on("unhandledRejection", error => {
 function startTessa() {
     if (shuttingDown) return;
 
-    if (child && !child.killed) {
+    if (child && child.exitCode === null && child.signalCode === null) {
         log.warn(
             "TESSA",
             "Bot process is already running"
@@ -294,6 +296,10 @@ function startTessa() {
                 "TESSA",
                 "Bot process closed during shutdown."
             );
+            if (serverClosed) {
+                clearTimeout(forceExitTimer);
+                process.exit(0);
+            }
             return;
         }
 
@@ -365,8 +371,8 @@ function shutdown(signal) {
         }
     }
 
-    const forceExitTimer = setTimeout(() => {
-        if (child && !child.killed) {
+    forceExitTimer = setTimeout(() => {
+        if (child && child.exitCode === null && child.signalCode === null) {
             try {
                 child.kill("SIGKILL");
             }
@@ -385,13 +391,19 @@ function shutdown(signal) {
 
     try {
         server.close(() => {
-            if (!child || child.killed) {
+            serverClosed = true;
+            if (!child) {
+                clearTimeout(forceExitTimer);
                 process.exit(0);
             }
         });
     }
     catch {
-        process.exit(0);
+        serverClosed = true;
+        if (!child) {
+            clearTimeout(forceExitTimer);
+            process.exit(0);
+        }
     }
 }
 

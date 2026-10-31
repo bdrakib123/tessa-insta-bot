@@ -1,6 +1,7 @@
 const createFuncMessage = global.utils.message;
 const handlerCheckDB = require("./handlerCheckData.js");
 const adultOutgoing = require("./adultOutgoing.js");
+const handlerCache = new WeakMap();
 
 module.exports = (
 	api,
@@ -13,6 +14,22 @@ module.exports = (
 	dashBoardData,
 	globalData
 ) => {
+	const dependencies = [
+		threadModel,
+		userModel,
+		dashBoardModel,
+		globalModel,
+		usersData,
+		threadsData,
+		dashBoardData,
+		globalData
+	];
+	const cached = api && handlerCache.get(api);
+	if (
+		cached &&
+		dependencies.every((dependency, index) => dependency === cached.dependencies[index])
+	)
+		return cached.handler;
 
 	const handlerEvents = require(
 		process.env.NODE_ENV == "development"
@@ -30,13 +47,11 @@ module.exports = (
 		globalData
 	);
 
-	return async function (event) {
+	const handler = async function (event) {
 
-                // Global outgoing 18+ protection
-                adultOutgoing.install(api, usersData);
-                adultOutgoing.setEvent(event, usersData);
+		adultOutgoing.install(api, usersData);
 
-                // Give outgoing filter the current user's event
+		return adultOutgoing.runWithEvent(event, usersData, async () => {
 
 		// Anti Inbox
 		if (
@@ -269,5 +284,11 @@ module.exports = (
 			default:
 				break;
 		}
+		});
 	};
+
+	if (api)
+		handlerCache.set(api, { dependencies, handler });
+
+	return handler;
 };

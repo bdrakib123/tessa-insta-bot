@@ -132,6 +132,7 @@ async function logAdminCommand({
     senderID,
     userData,
     usersData,
+    threadData,
     threadID,
     commandName,
     args,
@@ -204,26 +205,28 @@ async function logAdminCommand({
          * GROUP NAME
          * ================================================= */
 
-        let groupName = "Unknown Group";
+        let groupName =
+            threadData?.threadName ||
+            threadData?.name ||
+            "Unknown Group";
 
-        try {
-            if (typeof api?.getThreadInfo === "function") {
-
-                const threadInfo =
-                    await api.getThreadInfo(threadID);
-
+        if (
+            groupName === "Unknown Group" &&
+            typeof api?.getThreadInfo === "function"
+        ) {
+            try {
+                const threadInfo = await api.getThreadInfo(threadID);
                 groupName =
                     threadInfo?.threadName ||
                     threadInfo?.name ||
                     "Unknown Group";
             }
-        }
-        catch (err) {
-
-            console.error(
-                "[COMMAND LOGGER] Failed to get group name:",
-                err.message
-            );
+            catch (err) {
+                console.error(
+                    "[COMMAND LOGGER] Failed to get group name:",
+                    err.message
+                );
+            }
         }
 
 

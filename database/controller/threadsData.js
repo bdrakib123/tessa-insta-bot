@@ -199,7 +199,6 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 				}
 				case "delete": {
 					if (index != -1) {
-						global.db.allThreadData.splice(index, 1);
 						switch (databaseType) {
 							case "mongodb":
             case "postgresql":
@@ -209,11 +208,16 @@ module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
 								await threadModel.destroy({ where: { threadID } });
 								break;
 							case "json":
-								writeJsonSync(pathThreadsData, global.db.allThreadData, optionsWriteJSON);
+								writeJsonSync(
+									pathThreadsData,
+									global.db.allThreadData.filter((_, itemIndex) => itemIndex !== index),
+									optionsWriteJSON
+								);
 								break;
 							default:
 								break;
 						}
+						global.db.allThreadData.splice(index, 1);
 					}
 					break;
 				}

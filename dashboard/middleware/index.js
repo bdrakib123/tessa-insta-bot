@@ -51,6 +51,11 @@ module.exports = function (checkAuthConfigDashboardOfThread) {
 		},
 
 		isWaitVerifyAccount(req, res, next) {
+			const pending = req.session.waitVerifyAccount;
+			if (pending?.expiresAt && pending.expiresAt <= Date.now()) {
+				delete req.session.waitVerifyAccount;
+			}
+
 			if (req.session.waitVerifyAccount)
 				return next();
 
@@ -65,54 +70,66 @@ module.exports = function (checkAuthConfigDashboardOfThread) {
 		},
 
 		async checkHasAndInThread(req, res, next) {
-			const userID = req.user.facebookUserID;
-			const threadID = isPostMethod(req) ? req.body.threadID : req.params.threadID;
-			const threadData = await threadsData.get(threadID);
+			try {
+				const userID = req.user.facebookUserID;
+				const threadID = isPostMethod(req) ? req.body.threadID : req.params.threadID;
+				const threadData = await threadsData.get(threadID);
 
-			if (!threadData) {
-				if (isPostMethod(req))
-					return res.status(401).send({
-						status: "error",
-						error: "PERMISSION_DENIED",
-						message: "Không tìm thấy nhóm này"
-					});
+				if (!threadData) {
+					if (isPostMethod(req))
+						return res.status(401).send({
+							status: "error",
+							error: "PERMISSION_DENIED",
+							message: "Không tìm thấy nhóm này"
+						});
 
-				req.flash("errors", { msg: "Thread not found" });
-				return res.redirect("/dashboard");
+					req.flash("errors", { msg: "Thread not found" });
+					return res.redirect("/dashboard");
+				}
+
+				const isMember = Array.isArray(threadData.members) && threadData.members.some(m =>
+					String(m.userID) === String(userID) && m.inGroup === true
+				);
+				if (!isMember) {
+					if (isPostMethod(req))
+						return res.status(401).send({
+							status: "error",
+							error: "PERMISSION_DENIED",
+							message: "Bạn không phải là thành viên nhóm này"
+						});
+
+					req.flash("errors", { msg: "Bạn không ở trong nhóm chat này" });
+					return res.redirect("/dashboard");
+				}
+				req.threadData = threadData;
+				return next();
 			}
-
-			const findMember = threadData.members.find(m => m.userID == userID && m.inGroup == true);
-			if (!findMember) {
-				if (isPostMethod(req))
-					return res.status(401).send({
-						status: "error",
-						error: "PERMISSION_DENIED",
-						message: "Bạn không phải là thành viên nhóm này"
-					});
-
-				req.flash("errors", { msg: "Bạn không ở trong nhóm chat này" });
-				return res.redirect("/dashboard");
+			catch (error) {
+				return next(error);
 			}
-			req.threadData = threadData;
-			next();
 		},
 
 		async middlewareCheckAuthConfigDashboardOfThread(req, res, next) {
-			const threadID = isPostMethod(req) ? req.body.threadID : req.params.threadID;
-			if (checkAuthConfigDashboardOfThread(threadID, req.user.facebookUserID))
-				return next();
+			try {
+				const threadID = isPostMethod(req) ? req.body.threadID : req.params.threadID;
+				if (await checkAuthConfigDashboardOfThread(req.threadData || threadID, req.user.facebookUserID))
+					return next();
 
-			if (isPostMethod(req))
-				return res.status(401).send({
-					status: "error",
-					error: "PERMISSION_DENIED",
-					message: "Bạn không có quyền chinh sửa nhóm này"
+				if (isPostMethod(req))
+					return res.status(401).send({
+						status: "error",
+						error: "PERMISSION_DENIED",
+						message: "Bạn không có quyền chinh sửa nhóm này"
+					});
+
+				req.flash("errors", {
+					msg: "[!] Chỉ quản trị viên của nhóm chat hoặc những thành viên được cho phép mới có thể chỉnh sửa dashboard"
 				});
-
-			req.flash("errors", {
-				msg: "[!] Chỉ quản trị viên của nhóm chat hoặc những thành viên được cho phép mới có thể chỉnh sửa dashboard"
-			});
-			return res.redirect("/dashboard");
+				return res.redirect("/dashboard");
+			}
+			catch (error) {
+				return next(error);
+			}
 		},
 
 		async isAdmin(req, res, next) {
@@ -120,7 +137,7 @@ module.exports = function (checkAuthConfigDashboardOfThread) {
 			const ownerBot = (global.GoatBot.config.ownerBot || []).map(String);
 
                     if (
-                        !global.GoatBot.config.adminBot.includes(userID) &&
+                        !(global.GoatBot.config.adminBot || []).some(id => String(id) === String(userID)) &&
                         !ownerBot.includes(String(userID))
                     ) {
 				if (isPostMethod(req))

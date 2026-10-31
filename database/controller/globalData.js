@@ -132,13 +132,17 @@ module.exports = async function (databaseType, globalModel, fakeGraphql) {
 				}
 				case "remove": {
 					if (index != -1) {
-						global.db.allGlobalData.splice(index, 1);
 						if (databaseType == "mongodb")
+							await globalModel.deleteOne({ key });
+						else if (databaseType == "postgresql")
 							await globalModel.deleteOne({ key });
 						else if (databaseType == "sqlite")
 							await globalModel.destroy({ where: { key } });
-						else
-							writeJsonSync(pathGlobalData, global.db.allGlobalData, optionsWriteJSON);
+						else {
+							const remainingData = global.db.allGlobalData.filter((_, itemIndex) => itemIndex !== index);
+							writeJsonSync(pathGlobalData, remainingData, optionsWriteJSON);
+						}
+						global.db.allGlobalData.splice(index, 1);
 					}
 					break;
 				}

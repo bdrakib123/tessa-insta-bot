@@ -132,13 +132,19 @@ module.exports = async function (databaseType, dashBoardModel, fakeGraphql) {
 				}
 				case "remove": {
 					if (index != -1) {
-						global.db.allDashBoardData.splice(index, 1);
 						if (databaseType == "mongodb")
+							await dashBoardModel.deleteOne({ email });
+						else if (databaseType == "postgresql")
 							await dashBoardModel.deleteOne({ email });
 						else if (databaseType == "sqlite")
 							await dashBoardModel.destroy({ where: { email } });
 						else
-							writeJsonSync(pathDashBoardData, global.db.allDashBoardData, optionsWriteJSON);
+							writeJsonSync(
+								pathDashBoardData,
+								global.db.allDashBoardData.filter((_, itemIndex) => itemIndex !== index),
+								optionsWriteJSON
+							);
+						global.db.allDashBoardData.splice(index, 1);
 					}
 					break;
 				}
@@ -364,7 +370,7 @@ module.exports = async function (databaseType, dashBoardModel, fakeGraphql) {
 		return new Promise((resolve, reject) => {
 			taskQueue.push(async function () {
 				try {
-					if (typeof threadID != "string") {
+					if (typeof email != "string") {
 						throw new CustomError({
 							name: "INVALID_EMAIL",
 							message: `The first argument (email) must be a string, not a ${typeof email}`

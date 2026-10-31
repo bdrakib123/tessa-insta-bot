@@ -54,11 +54,9 @@ A / B / C / D`;
 
       const info = await message.reply(quizText);
 
-      const timer = setTimeout(() => {
-        ACTIVE_FLAG.delete(uid);
-
+      const timer = setTimeout(async () => {
         try {
-          api.editMessage(
+          await api.editMessage(
 `⌛ সময় শেষ!
 
 ${q.question}
@@ -67,8 +65,14 @@ ${q.question}
 ${answer}) ${q[answer]}`,
             info.messageID
           );
-        } catch {}
+        } catch (error) {
+          console.warn("[FLAG QUIZ] Failed to update expired quiz:", error.message);
+        } finally {
+          ACTIVE_FLAG.delete(uid);
+          global.GoatBot.onReply.delete(info.messageID);
+        }
       }, 40000);
+      timer.unref?.();
 
       ACTIVE_FLAG.set(uid, true);
 

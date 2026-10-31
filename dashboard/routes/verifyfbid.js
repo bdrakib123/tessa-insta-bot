@@ -3,13 +3,22 @@ const router = express.Router();
 const { findUid, getText } = global.utils;
 
 module.exports = function ({ isAuthenticated, randomNumberApikey, expireVerifyCode, isVerifyRecaptcha, dashBoardData, api, createLimiter, config }) {
+	function getValidVerification(req) {
+		const verification = req.session.waitVerify;
+		if (verification?.expiresAt && verification.expiresAt <= Date.now()) {
+			delete req.session.waitVerify;
+			return null;
+		}
+		return verification || null;
+	}
+
 	router
 		.get("/", isAuthenticated, (req, res) => {
 			req.session.redirectTo = req.query.redirect;
 			res.render("verifyfbid");
 		})
 		.get("/submit-code", [isAuthenticated, function (req, res, next) {
-			if (!req.session.waitVerify)
+			if (!getValidVerification(req))
 				return res.redirect("/verifyfbid");
 			next();
 		}], (req, res) => {
@@ -35,12 +44,9 @@ module.exports = function ({ isAuthenticated, randomNumberApikey, expireVerifyCo
 			req.session.waitVerify = {
 				fbid,
 				code,
-				email: req.user.email
+				email: req.user.email,
+				expiresAt: Date.now() + expireVerifyCode
 			};
-
-			setTimeout(() => {
-				delete req.session.waitVerify;
-			}, expireVerifyCode);
 
 			try {
 				await api.sendMessage(getText("verifyfbid", "sendCode", code, config.dashBoard.expireVerifyCode / 60000, global.GoatBot.config.language), fbid);
@@ -66,14 +72,15 @@ module.exports = function ({ isAuthenticated, randomNumberApikey, expireVerifyCo
 			});
 		})
 		.post("/submit-code", [isAuthenticated, function (req, res, next) {
-			if (!req.session.waitVerify)
+			if (!getValidVerification(req))
 				return res.redirect("/verifyfbid");
 			next();
 		}, createLimiter(1000 * 60 * 5, 20)], async (req, res) => {
 			const { code } = req.body;
 			const user = await dashBoardData.get(req.user.email);
-			if (code == req.session.waitVerify.code) {
-				const fbid = req.session.waitVerify.fbid;
+			const verification = getValidVerification(req);
+			if (verification && code == verification.code) {
+				const fbid = verification.fbid;
 				console.log(`User ${user.email} verify fbid ${fbid}`);
 				delete req.session.waitVerify;
 				await dashBoardData.set(user.email, { facebookUserID: fbid });

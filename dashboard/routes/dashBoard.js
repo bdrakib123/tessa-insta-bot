@@ -12,7 +12,7 @@ module.exports = function ({ isAuthenticated, isVeryfiUserIDFacebook, checkHasAn
 			const { threadData } = req;
 			let authConfigDashboard = true;
 			const warnings = [];
-			if (!checkAuthConfigDashboardOfThread(threadData, req.user.facebookUserID)) {
+			if (!await checkAuthConfigDashboardOfThread(threadData, req.user.facebookUserID)) {
 				warnings.push({ msg: "[!] Chỉ quản trị viên của nhóm chat hoặc những thành viên được cho phép mới có thể chỉnh sửa dashboard" });
 				authConfigDashboard = false;
 			}

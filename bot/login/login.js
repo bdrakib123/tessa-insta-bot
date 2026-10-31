@@ -5,6 +5,52 @@ process.stdout.write(
 const defaultRequire = require;
 
 global.notifiedThreads = global.notifiedThreads || {};
+const NOTIFIED_THREAD_TTL = 30 * 60 * 1000;
+
+if (global.notifiedThreadsCleanupTimer) {
+  clearTimeout(global.notifiedThreadsCleanupTimer);
+  global.notifiedThreadsCleanupTimer = null;
+}
+
+function scheduleNotifiedThreadsCleanup() {
+  if (global.notifiedThreadsCleanupTimer)
+    return;
+
+  let nextExpiry = Infinity;
+  for (const timestamp of Object.values(global.notifiedThreads))
+    nextExpiry = Math.min(nextExpiry, timestamp + NOTIFIED_THREAD_TTL);
+
+  if (!Number.isFinite(nextExpiry))
+    return;
+
+  global.notifiedThreadsCleanupTimer = setTimeout(() => {
+    global.notifiedThreadsCleanupTimer = null;
+    const now = Date.now();
+
+    for (const [threadID, timestamp] of Object.entries(global.notifiedThreads)) {
+      if (now - timestamp >= NOTIFIED_THREAD_TTL)
+        delete global.notifiedThreads[threadID];
+    }
+
+    scheduleNotifiedThreadsCleanup();
+  }, Math.max(0, nextExpiry - Date.now()));
+
+  global.notifiedThreadsCleanupTimer.unref?.();
+}
+
+scheduleNotifiedThreadsCleanup();
+if (global.notifiedThreadsCleanup) {
+  process.off("exit", global.notifiedThreadsCleanup);
+}
+global.notifiedThreadsCleanup = () => {
+  if (global.notifiedThreadsCleanupTimer) {
+    clearTimeout(global.notifiedThreadsCleanupTimer);
+    global.notifiedThreadsCleanupTimer = null;
+  }
+  process.off("exit", global.notifiedThreadsCleanup);
+  global.notifiedThreadsCleanup = null;
+};
+process.once("exit", global.notifiedThreadsCleanup);
 
 function decode(text) {
   text = Buffer.from(text, "hex").toString("utf-8");
@@ -34,20 +80,27 @@ function logDiagnostic(prefix, message) {
 }
 
 const mqtt = require("mqtt");
-const originalMqttEmit = mqtt.Client.prototype.emit;
-mqtt.Client.prototype.emit = function (event, ...args) {
-  if (
-    ["error", "close", "disconnect"].includes(event) &&
-    this.options?.clientId === "mqttwsclient"
-  ) {
-    logDiagnostic(
-      "DIAG-MQTT",
-      `event=${event} connected=${Boolean(this.connected)}`
-    );
-  }
+const mqttEmitPatchKey = Symbol.for("hoon-tessa.mqtt-emit-patch");
+if (!mqtt.Client.prototype[mqttEmitPatchKey]) {
+  const originalMqttEmit = mqtt.Client.prototype.emit;
+  mqtt.Client.prototype.emit = function (event, ...args) {
+    if (
+      ["error", "close", "disconnect"].includes(event) &&
+      this.options?.clientId === "mqttwsclient"
+    ) {
+      logDiagnostic(
+        "DIAG-MQTT",
+        `event=${event} connected=${Boolean(this.connected)}`
+      );
+    }
 
-  return originalMqttEmit.call(this, event, ...args);
-};
+    return originalMqttEmit.call(this, event, ...args);
+  };
+  Object.defineProperty(mqtt.Client.prototype, mqttEmitPatchKey, {
+    value: true,
+    configurable: false
+  });
+}
 
 async function runTokensViaAPI(
   email,
@@ -1783,7 +1836,10 @@ async function getAppStateToLogin(loginWithEmail) {
 }
 
 function stopListening(keyListen) {
-  keyListen = keyListen || Object.keys(callbackListenTime).pop();
+  const callbackKeys = keyListen
+    ? [keyListen]
+    : Object.keys(callbackListenTime);
+  keyListen = keyListen || callbackKeys.pop();
 
   return new Promise((resolve) => {
     let api = global.GoatBot.fcaApi;
@@ -1794,8 +1850,10 @@ function stopListening(keyListen) {
 
       settled = true;
 
-      if (keyListen && callbackListenTime[keyListen])
-        callbackListenTime[keyListen] = () => {};
+      for (const key of callbackKeys)
+        delete callbackListenTime[key];
+      if (keyListen)
+        delete callbackListenTime[keyListen];
 
       resolve();
     };
@@ -2654,7 +2712,7 @@ async function startBot(
                   global.refreshCookieTimer = null;
                 }
 
-                async function refreshCookie() {
+                const refreshCookie = async () => {
                   try {
                     log.info(
                       "REFRESH COOKIE",
@@ -2701,7 +2759,7 @@ async function startBot(
                       facebookAccount.intervalGetNewCookie * 60 * 1000
                     );
                   }
-                }
+                };
 
                 global.refreshCookieTimer = setTimeout(
                   refreshCookie,
@@ -2912,23 +2970,25 @@ async function startBot(
             );
 
             // ———————————— CHECK AUTO LOAD SCRIPTS ———————————— //
+            for (const watcherName of ["cmdsWatcher", "eventsWatcher"]) {
+              const watcher = global[watcherName];
+              if (!watcher)
+                continue;
+
+              try {
+                watcher.close();
+              } catch (error) {
+                log.warn("AUTO LOAD SCRIPTS", `Failed to close ${watcherName}: ${error.message}`);
+              }
+
+              global[watcherName] = null;
+            }
+            if (global.scriptWatcherCleanup) {
+              process.off("exit", global.scriptWatcherCleanup);
+              global.scriptWatcherCleanup = null;
+            }
+
             if (global.GoatBot.config.autoLoadScripts?.enable == true) {
-              if (global.cmdsWatcher) {
-                try {
-                  global.cmdsWatcher.close();
-                } catch {}
-
-                global.cmdsWatcher = null;
-              }
-
-              if (global.eventsWatcher) {
-                try {
-                  global.eventsWatcher.close();
-                } catch {}
-
-                global.eventsWatcher = null;
-              }
-
               const ignoreCmds =
                 global.GoatBot.config.autoLoadScripts.ignoreCmds
                   ?.replace(/[ ,]+/g, " ")
@@ -2943,6 +3003,8 @@ async function startBot(
               global.cmdsWatcher = watch(
                 `${process.cwd()}/scripts/cmds`,
                 async (event, filename) => {
+                  if (!filename)
+                    return;
                   if (filename.endsWith(".js")) {
                     if (
                       ignoreCmds.includes(filename) ||
@@ -3006,6 +3068,8 @@ async function startBot(
               global.eventsWatcher = watch(
                 `${process.cwd()}/scripts/events`,
                 async (event, filename) => {
+                  if (!filename)
+                    return;
                   if (filename.endsWith(".js")) {
                     if (
                       ignoreEvents.includes(filename) ||
@@ -3065,6 +3129,30 @@ async function startBot(
                   }
                 }
               );
+
+              for (const watcherName of ["cmdsWatcher", "eventsWatcher"]) {
+                const watcher = global[watcherName];
+                watcher?.on("error", error => {
+                  log.warn("AUTO LOAD SCRIPTS", `${watcherName} failed: ${error.message}`);
+                  watcher.close();
+                  if (global[watcherName] === watcher)
+                    global[watcherName] = null;
+                });
+              }
+
+              if (global.scriptWatcherCleanup)
+                process.off("exit", global.scriptWatcherCleanup);
+              global.scriptWatcherCleanup = () => {
+                for (const watcherName of ["cmdsWatcher", "eventsWatcher"]) {
+                  try {
+                    global[watcherName]?.close();
+                  } catch {}
+                  global[watcherName] = null;
+                }
+                process.off("exit", global.scriptWatcherCleanup);
+                global.scriptWatcherCleanup = null;
+              };
+              process.once("exit", global.scriptWatcherCleanup);
             }
 
             // ——————————————————— DASHBOARD ——————————————————— //
@@ -3125,7 +3213,21 @@ async function startBot(
             let intervalCheckLiveCookieAndRelogin = false;
 
             // MQTT recovery state
-            let mqttRecoveryRunning = false;
+            const mqttLifecycle =
+              global.__tessaMqttLifecycle ||
+              (global.__tessaMqttLifecycle = {
+                recoveryRunning: false,
+                restartRunning: false,
+                generation: 0
+              });
+            mqttLifecycle.generation = (mqttLifecycle.generation || 0) + 1;
+            const mqttGeneration = mqttLifecycle.generation;
+            if (global.__tessaMqttRestartCleanup)
+              global.__tessaMqttRestartCleanup();
+            else if (global.intervalRestartListenMqtt) {
+              clearInterval(global.intervalRestartListenMqtt);
+              delete global.intervalRestartListenMqtt;
+            }
             let mqttRecoveryLastAt = 0;
             let mqttRecoveryFailures = 0;
 
@@ -3170,7 +3272,9 @@ async function startBot(
             }
 
             async function reconnectExistingMqtt(reason = "unknown") {
-                if (mqttRecoveryRunning) {
+                if (mqttLifecycle.generation !== mqttGeneration)
+                    return false;
+                if (mqttLifecycle.recoveryRunning || mqttLifecycle.restartRunning) {
                     log.warn(
                         "MQTT RECOVERY",
                         "Recovery already running. Duplicate recovery ignored."
@@ -3188,7 +3292,7 @@ async function startBot(
                     return false;
                 }
 
-                mqttRecoveryRunning = true;
+                mqttLifecycle.recoveryRunning = true;
                 mqttRecoveryLastAt = now;
 
                 try {
@@ -3198,10 +3302,6 @@ async function startBot(
                     );
 
                     const oldKey = Object.keys(callbackListenTime).pop();
-
-                    if (oldKey && callbackListenTime[oldKey]) {
-                        callbackListenTime[oldKey] = () => {};
-                    }
 
                     const currentApi =
                         global.GoatBot.fcaApi || api;
@@ -3225,6 +3325,8 @@ async function startBot(
                     }
 
                     await sleep(2000);
+                    if (mqttLifecycle.generation !== mqttGeneration)
+                        return false;
 
                     api = currentApi;
                     global.GoatBot.fcaApi = currentApi;
@@ -3274,7 +3376,7 @@ async function startBot(
 
                     return false;
                 } finally {
-                    mqttRecoveryRunning = false;
+                    mqttLifecycle.recoveryRunning = false;
                 }
             }
 
@@ -3563,7 +3665,7 @@ async function startBot(
 
                 if (
                   Date.now() - last <
-                  30 * 60 * 1000
+                  NOTIFIED_THREAD_TTL
                 ) {
                   return;
                 }
@@ -3571,6 +3673,7 @@ async function startBot(
                 global.notifiedThreads[
                   event.threadID
                 ] = Date.now();
+                scheduleNotifiedThreadsCleanup();
 
                 return api.sendMessage(
                   `⚠️ | This group is not authorized to use this bot.
@@ -3585,14 +3688,15 @@ After approval, the bot will be activated automatically.`,
               }
 
               if (event.messageID && event.type == "message") {
-                if (storage5Message.includes(event.messageID))
-                  Object.keys(callbackListenTime)
-                    .slice(0, -1)
-                    .forEach((key) => {
-                      callbackListenTime[key] = () => {};
-                    });
-                else storage5Message.push(event.messageID);
-                if (storage5Message.length > 5) storage5Message.shift();
+              if (storage5Message.includes(event.messageID)) {
+                const activeKey = Object.keys(callbackListenTime).pop();
+                for (const key of Object.keys(callbackListenTime)) {
+                  if (key !== activeKey)
+                    delete callbackListenTime[key];
+                }
+              }
+              else storage5Message.push(event.messageID);
+              if (storage5Message.length > 5) storage5Message.shift();
               }
 
               if (
@@ -3641,7 +3745,10 @@ After approval, the bot will be activated automatically.`,
                 globalData
               );
 
-              if (hasBanned === false) handlerAction(event);
+              if (hasBanned === false)
+                handlerAction(event).catch(error =>
+                  log.err("EVENT HANDLER", "Unhandled message event error", error)
+                );
               else return log.err("GBAN", getText("login", "youAreBanned"));
             }
 
@@ -3650,7 +3757,13 @@ After approval, the bot will be activated automatically.`,
               key = randomString(10) + (key || Date.now());
               callbackListenTime[key] = callBackListen;
               return function (error, event) {
-                callbackListenTime[key](error, event);
+                const callback = callbackListenTime[key];
+                if (!callback)
+                  return;
+
+                const result = callback(error, event);
+                if (result && typeof result.catch === "function")
+                  result.catch(error => log.err("LISTEN_MQTT", "Unhandled listener callback error", error));
               };
             }
 
@@ -3692,7 +3805,26 @@ After approval, the bot will be activated automatically.`,
                 }`;
                 nameUpTime.includes("localhost") &&
                   (nameUpTime = nameUpTime.replace("https", "http"));
-                await server.listen(PORT);
+                await new Promise((resolve, reject) => {
+                  const onListening = () => {
+                    server.off("error", onError);
+                    resolve();
+                  };
+                  const onError = error => {
+                    server.off("listening", onListening);
+                    reject(error);
+                  };
+
+                  server.once("listening", onListening);
+                  server.once("error", onError);
+                  try {
+                    server.listen(PORT);
+                  } catch (error) {
+                    server.off("listening", onListening);
+                    server.off("error", onError);
+                    reject(error);
+                  }
+                });
                 log.info(
                   "UPTIME",
                   getText("login", "openServerUptimeSuccess", nameUpTime)
@@ -3725,18 +3857,31 @@ After approval, the bot will be activated automatically.`,
                 logColor("#f5ab00", character);
               }
               const restart = setInterval(async function () {
+                if (mqttLifecycle.generation !== mqttGeneration) {
+                  clearInterval(restart);
+                  return;
+                }
                 if (restartListenMqtt.enable == false) {
                   clearInterval(restart);
+                  if (global.intervalRestartListenMqtt === restart)
+                    delete global.intervalRestartListenMqtt;
                   return log.warn(
                     "LISTEN_MQTT",
                     getText("login", "stopRestartListenMessage")
                   );
                 }
+
+                if (mqttLifecycle.restartRunning || mqttLifecycle.recoveryRunning)
+                  return;
+
+                mqttLifecycle.restartRunning = true;
                 try {
                   await stopListening();
                   await sleep(
                     restartListenMqtt.delayAfterStopListening || 2000
                   );
+                  if (mqttLifecycle.generation !== mqttGeneration)
+                    return;
                   global.GoatBot.Listening = api.listenMqtt(
                     createCallBackListen()
                   );
@@ -3754,9 +3899,22 @@ After approval, the bot will be activated automatically.`,
                     getText("login", "restartListenMessageError"),
                     e
                   );
+                } finally {
+                  mqttLifecycle.restartRunning = false;
                 }
               }, restartListenMqtt.timeRestart);
+              restart.unref?.();
               global.intervalRestartListenMqtt = restart;
+              const cleanupRestart = () => {
+                clearInterval(restart);
+                if (global.intervalRestartListenMqtt === restart)
+                  delete global.intervalRestartListenMqtt;
+                process.off("exit", cleanupRestart);
+                if (global.__tessaMqttRestartCleanup === cleanupRestart)
+                  global.__tessaMqttRestartCleanup = null;
+              };
+              global.__tessaMqttRestartCleanup = cleanupRestart;
+              process.once("exit", cleanupRestart);
             }
             require("../autoUptime.js");
             resolveLogin();

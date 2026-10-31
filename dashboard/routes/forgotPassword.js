@@ -2,18 +2,27 @@ const bcrypt = require("bcrypt");
 const expres = require("express");
 const router = expres.Router();
 
-module.exports = function ({ unAuthenticated, validateEmail, randomNumberApikey, transporter, generateEmailVerificationCode, expireVerifyCode, dashBoardData }) {
+module.exports = function ({ unAuthenticated, validateEmail, randomNumberApikey, transporter, generateEmailVerificationCode, expireVerifyCode, dashBoardData, createLimiter }) {
+	function getValidResetPassword(req) {
+		const resetPassword = req.session.resetPassword;
+		if (resetPassword?.expiresAt && resetPassword.expiresAt <= Date.now()) {
+			delete req.session.resetPassword;
+			return null;
+		}
+		return resetPassword || null;
+	}
+
 	router
 		.get("/", unAuthenticated, (req, res) => {
 			res.render("forgot-password");
 		})
 		.get("/submit-code", unAuthenticated, (req, res) => {
-			if (!req.session.resetPassword)
+			if (!getValidResetPassword(req))
 				return res.redirect("/forgot-password");
 			res.render("forgot-password-submit-code");
 		})
 		.get("/new-password", unAuthenticated, (req, res) => {
-			if (!req.session.resetPassword)
+			if (!getValidResetPassword(req))
 				return res.redirect("/forgot-password");
 			res.render("forgot-password-new-password");
 		})
@@ -44,16 +53,14 @@ module.exports = function ({ unAuthenticated, validateEmail, randomNumberApikey,
 			}
 			req.session.resetPassword = {
 				email,
-				code
+				code,
+				expiresAt: Date.now() + expireVerifyCode
 			};
 			res.redirect("/forgot-password/submit-code");
-			setTimeout((() => {
-				delete req.session.resetPassword.code;
-			}), expireVerifyCode);
 		})
-		.post("/submit-code", unAuthenticated, async (req, res) => {
+		.post("/submit-code", [unAuthenticated, createLimiter(1000 * 60 * 5, 20)], async (req, res) => {
 			const { code } = req.body;
-			const { resetPassword } = req.session;
+			const resetPassword = getValidResetPassword(req);
 			if (!resetPassword)
 				return res.redirect("/forgot-password");
 			if (code !== resetPassword.code) {
@@ -63,11 +70,12 @@ module.exports = function ({ unAuthenticated, validateEmail, randomNumberApikey,
 			res.redirect("/forgot-password/new-password");
 		})
 		.post("/new-password", unAuthenticated, async (req, res) => {
-			if (!req.session.resetPassword)
+			const resetPassword = getValidResetPassword(req);
+			if (!resetPassword)
 				return res.redirect("/forgot-password");
-			const email = req.session.resetPassword.email;
+			const email = resetPassword.email;
 			const { password, password_confirmation } = req.body;
-			if (password !== password_confirmation) {
+			if (typeof password !== "string" || typeof password_confirmation !== "string" || password !== password_confirmation) {
 				req.flash("errors", { msg: "Mật khẩu không khớp" });
 				return res.redirect("/forgot-password/new-password");
 			}
@@ -75,7 +83,7 @@ module.exports = function ({ unAuthenticated, validateEmail, randomNumberApikey,
 				req.flash("errors", { msg: "Mật khẩu phải có ít nhất 6 ký tự" });
 				return res.redirect("/forgot-password/new-password");
 			}
-			const hashPassword = bcrypt.hashSync(password, 10);
+			const hashPassword = await bcrypt.hash(password, 10);
 			await dashBoardData.set(email, { password: hashPassword });
 			delete req.session.resetPassword;
 			req.flash("success", { msg: "Đã thay đổi mật khẩu thành công" });

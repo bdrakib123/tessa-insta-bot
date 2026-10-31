@@ -5,6 +5,14 @@ const HEARTBEAT_INTERVAL = 30000; // 30 sec
 const TIMEOUT_LIMIT = 45000; // 45 sec
 
 const myInstanceId = `${os.hostname()}-${process.pid}`;
+const STATE_KEY = Symbol.for("hoon-tessa.autolock");
+const state = global[STATE_KEY] || (global[STATE_KEY] = {
+  heartbeat: null,
+  startPromise: null,
+  cleanupPromise: null,
+  signalHandlers: null,
+  started: false
+});
 
 const instanceSchema = new mongoose.Schema({
   _id: {
@@ -43,6 +51,13 @@ module.exports = {
   },
 
   onStart: async function () {
+    if (state.started)
+      return;
+
+    if (state.startPromise)
+      return state.startPromise;
+
+    state.startPromise = (async () => {
     try {
       const now = new Date();
 
@@ -87,8 +102,16 @@ module.exports = {
 
       console.log(`✅ Active instance: ${myInstanceId}`);
 
-      // Heartbeat
-      setInterval(async () => {
+      state.started = true;
+
+      if (state.heartbeat)
+        clearTimeout(state.heartbeat);
+
+      const heartbeat = async () => {
+        state.heartbeat = null;
+        if (!state.started)
+          return;
+
         try {
           await Instance.updateOne(
             {
@@ -101,11 +124,33 @@ module.exports = {
           );
         } catch (err) {
           console.error("❌ Heartbeat failed:", err.message);
+        } finally {
+          if (state.started) {
+            state.heartbeat = setTimeout(heartbeat, HEARTBEAT_INTERVAL);
+            state.heartbeat.unref?.();
+          }
         }
-      }, HEARTBEAT_INTERVAL);
+      };
+      state.heartbeat = setTimeout(heartbeat, HEARTBEAT_INTERVAL);
+      state.heartbeat.unref?.();
 
-      // Cleanup on exit
-      const cleanup = async () => {
+      const cleanup = () => {
+        if (state.cleanupPromise)
+          return state.cleanupPromise;
+
+        state.cleanupPromise = (async () => {
+          state.started = false;
+          if (state.heartbeat) {
+            clearTimeout(state.heartbeat);
+            state.heartbeat = null;
+          }
+
+          if (state.signalHandlers) {
+            process.off("SIGINT", state.signalHandlers.sigint);
+            process.off("SIGTERM", state.signalHandlers.sigterm);
+            state.signalHandlers = null;
+          }
+
         try {
           await Instance.deleteOne({
             _id: "main",
@@ -113,17 +158,35 @@ module.exports = {
           });
 
           console.log("🗑️ Instance lock removed");
-        } catch (e) {}
+          } catch (err) {
+            console.error("❌ Instance lock cleanup failed:", err.message);
+          }
 
-        process.exit(0);
+          process.exit(0);
+        })();
+
+        return state.cleanupPromise;
       };
 
-      process.on("SIGINT", cleanup);
-      process.on("SIGTERM", cleanup);
+      if (!state.signalHandlers) {
+        state.signalHandlers = {
+          sigint: cleanup,
+          sigterm: cleanup
+        };
+        process.on("SIGINT", state.signalHandlers.sigint);
+        process.on("SIGTERM", state.signalHandlers.sigterm);
+      }
 
     } catch (err) {
       console.error("❌ AutoLock Error:", err);
       process.exit(1);
+    }
+    })();
+
+    try {
+      return await state.startPromise;
+    } finally {
+      state.startPromise = null;
     }
   }
 };

@@ -41,6 +41,8 @@ if (!global.antispam) {
   global.antispam = new Map();
 }
 
+const pendingGroupStatus = new WeakMap();
+
 
 // ============================================================
 // CONFIG
@@ -56,6 +58,59 @@ const GROUP_WINDOW = 5 * 60 * 1000;
 const GROUP_LIMIT = 500;
 
 const NOTIFY_COOLDOWN = 60 * 1000;
+const STATE_CLEANUP_INTERVAL = 60 * 1000;
+
+const cleanupStateKey = Symbol.for("hoon-tessa.spamkick-cleanup");
+const cleanupState =
+  global[cleanupStateKey] ||
+  (global[cleanupStateKey] = { timer: null, exitHandler: null });
+
+function cleanupSpamState() {
+  const now = Date.now();
+  for (const [threadID, data] of global.antispam) {
+    for (const [uid, userData] of Object.entries(data.users || {})) {
+      cleanupUser(userData, now);
+      if (
+        userData.fastMessages.length === 0 &&
+        userData.kickMessages.length === 0 &&
+        !userData.kicking
+      )
+        delete data.users[uid];
+    }
+
+    for (const [key, timestamp] of Object.entries(data.notifications || {})) {
+      if (now - timestamp >= NOTIFY_COOLDOWN)
+        delete data.notifications[key];
+    }
+
+    data.groupMessages = (data.groupMessages || [])
+      .filter(timestamp => now - timestamp < GROUP_WINDOW);
+
+    if (
+      data.enabled !== false &&
+      Object.keys(data.users || {}).length === 0 &&
+      data.groupMessages.length === 0 &&
+      Object.keys(data.notifications || {}).length === 0
+    )
+      global.antispam.delete(threadID);
+  }
+}
+
+if (cleanupState.timer)
+  clearInterval(cleanupState.timer);
+cleanupState.timer = setInterval(cleanupSpamState, STATE_CLEANUP_INTERVAL);
+cleanupState.timer.unref?.();
+if (cleanupState.exitHandler)
+  process.off("exit", cleanupState.exitHandler);
+cleanupState.exitHandler = () => {
+  if (cleanupState.timer) {
+    clearInterval(cleanupState.timer);
+    cleanupState.timer = null;
+  }
+  process.off("exit", cleanupState.exitHandler);
+  cleanupState.exitHandler = null;
+};
+process.once("exit", cleanupState.exitHandler);
 
 
 // ============================================================
@@ -238,47 +293,62 @@ function getUserRole(threadData, senderID) {
 // ============================================================
 
 async function getGroupStatus(api, threadID) {
-
-  const result = {
-    threadInfo: null,
-    botID: "",
-    botIsAdmin: false,
-    adminIDs: []
-  };
-
-
-  try {
-
-    result.threadInfo =
-      await api.getThreadInfo(threadID);
-
-    result.adminIDs =
-      (result.threadInfo.adminIDs || []).map(admin =>
-        normalizeID(
-          typeof admin === "object"
-            ? admin.id
-            : admin
-        )
-      );
-
-
-    result.botID = getBotID(api);
-
-    if (result.botID) {
-      result.botIsAdmin =
-        result.adminIDs.includes(result.botID);
-    }
-
-  } catch (err) {
-
-    console.error(
-      "[SpamKick] getThreadInfo error:",
-      err.message
-    );
-
+  let requests = pendingGroupStatus.get(api);
+  if (!requests) {
+    requests = new Map();
+    pendingGroupStatus.set(api, requests);
   }
 
-  return result;
+  const key = normalizeID(threadID);
+  const pendingRequest = requests.get(key);
+  if (pendingRequest)
+    return pendingRequest;
+
+  const request = (async () => {
+    const result = {
+      threadInfo: null,
+      botID: "",
+      botIsAdmin: false,
+      adminIDs: []
+    };
+
+    try {
+      result.threadInfo =
+        await api.getThreadInfo(threadID);
+
+      result.adminIDs =
+        (result.threadInfo.adminIDs || []).map(admin =>
+          normalizeID(
+            typeof admin === "object"
+              ? admin.id
+              : admin
+          )
+        );
+
+      result.botID = getBotID(api);
+
+      if (result.botID) {
+        result.botIsAdmin =
+          result.adminIDs.includes(result.botID);
+      }
+    } catch (err) {
+      console.error(
+        "[SpamKick] getThreadInfo error:",
+        err.message
+      );
+    }
+
+    return result;
+  })();
+
+  requests.set(key, request);
+
+  try {
+    return await request;
+  } finally {
+    if (requests.get(key) === request)
+      requests.delete(key);
+  }
 }
 
 
@@ -469,6 +539,8 @@ module.exports.onChat = async function ({
    * Even protected roles are counted here.
    */
   data.groupMessages.push(now);
+  if (data.groupMessages.length > GROUP_LIMIT)
+    data.groupMessages.splice(0, data.groupMessages.length - GROUP_LIMIT);
 
 
   // ==========================================================
@@ -578,6 +650,8 @@ module.exports.onChat = async function ({
 
 
     protectedUser.fastMessages.push(now);
+    if (protectedUser.fastMessages.length > FAST_LIMIT)
+      protectedUser.fastMessages.splice(0, protectedUser.fastMessages.length - FAST_LIMIT);
 
 
     if (
@@ -671,6 +745,10 @@ module.exports.onChat = async function ({
   userData.kickMessages.push(
     now
   );
+  if (userData.fastMessages.length > FAST_LIMIT)
+    userData.fastMessages.splice(0, userData.fastMessages.length - FAST_LIMIT);
+  if (userData.kickMessages.length > KICK_LIMIT)
+    userData.kickMessages.splice(0, userData.kickMessages.length - KICK_LIMIT);
 
 
   // ==========================================================

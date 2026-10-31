@@ -15,6 +15,50 @@ const sep = path.sep;
 const currentConfig = require('./config.json');
 const langCode = currentConfig.language;
 const execSync = require('child_process').execSync;
+const repoRoot = path.resolve(process.cwd());
+const realRepoRoot = fs.realpathSync(repoRoot);
+axios.defaults.timeout = 30000;
+
+function resolveRepoPath(relativePath) {
+	if (typeof relativePath !== "string" || !relativePath.trim())
+		throw new Error("Update manifest contains an invalid path");
+
+	const normalizedPath = relativePath.replace(/\\/g, "/");
+	if (
+		path.isAbsolute(normalizedPath) ||
+		/^[A-Za-z]:/.test(normalizedPath) ||
+		normalizedPath.split("/").includes("..")
+	)
+		throw new Error(`Update manifest path escapes repository: ${relativePath}`);
+
+	const fullPath = path.resolve(repoRoot, normalizedPath);
+	const relativeToRoot = path.relative(repoRoot, fullPath);
+	if (
+		!relativeToRoot ||
+		relativeToRoot === ".." ||
+		relativeToRoot.startsWith(`..${path.sep}`) ||
+		path.isAbsolute(relativeToRoot)
+	)
+		throw new Error(`Update manifest path escapes repository: ${relativePath}`);
+
+	let existingPath = fullPath;
+	while (!fs.existsSync(existingPath)) {
+		const parentPath = path.dirname(existingPath);
+		if (parentPath === existingPath)
+			throw new Error(`Unable to resolve update path: ${relativePath}`);
+		existingPath = parentPath;
+	}
+	const realExistingPath = fs.realpathSync(existingPath);
+	const realRelativeToRoot = path.relative(realRepoRoot, realExistingPath);
+	if (
+		realRelativeToRoot === ".." ||
+		realRelativeToRoot.startsWith(`..${path.sep}`) ||
+		path.isAbsolute(realRelativeToRoot)
+	)
+		throw new Error(`Update manifest path escapes repository: ${relativePath}`);
+
+	return fullPath;
+}
 
 let pathLanguageFile = `${process.cwd()}/languages/${langCode}.lang`;
 if (!fs.existsSync(pathLanguageFile)) {
@@ -195,7 +239,7 @@ fs.copyFileSync = function (src, dest) {
 
 	for (const filePath in files) {
 		const description = files[filePath];
-		const fullPath = `${process.cwd()}/${filePath}`;
+		const fullPath = resolveRepoPath(filePath);
 		let getFile;
 		try {
 			const response = await axios.get(`https://github.com/ntkhang03/Goat-Bot-V2/raw/main/${filePath}`, {
@@ -265,7 +309,7 @@ fs.copyFileSync = function (src, dest) {
 
 	for (const filePath in deleteFiles) {
 		const description = deleteFiles[filePath];
-		const fullPath = `${process.cwd()}/${filePath}`;
+		const fullPath = resolveRepoPath(filePath);
 		if (fs.existsSync(fullPath)) {
 			if (fs.lstatSync(fullPath).isDirectory())
 				fs.removeSync(fullPath);

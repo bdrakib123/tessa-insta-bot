@@ -61,8 +61,9 @@ module.exports = {
 
 	onStart: async function ({ message, getLang, commandName, event }) {
 		// Check for updates
-		const { data: { version } } = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2/main/package.json");
-		const { data: versions } = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2/main/versions.json");
+		const requestOptions = { timeout: 30000 };
+		const { data: { version } } = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2/main/package.json", requestOptions);
+		const { data: versions } = await axios.get("https://raw.githubusercontent.com/ntkhang03/Goat-Bot-V2/main/versions.json", requestOptions);
 
 		const currentVersion = require("../../package.json").version;
 		if (compareVersion(version, currentVersion) < 1)
@@ -115,7 +116,7 @@ module.exports = {
 		if (userID != Reaction.authorID)
 			return;
 
-		const { data: lastCommit } = await axios.get('https://api.github.com/repos/ntkhang03/Goat-Bot-V2/commits/main');
+		const { data: lastCommit } = await axios.get('https://api.github.com/repos/ntkhang03/Goat-Bot-V2/commits/main', { timeout: 30000 });
 		const lastCommitDate = new Date(lastCommit.commit.committer.date);
 		// if < 5min then stop update and show message
 		if (new Date().getTime() - lastCommitDate.getTime() < 5 * 60 * 1000) {

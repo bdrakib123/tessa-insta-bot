@@ -179,7 +179,6 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 				}
 				case "remove": {
 					if (index != -1) {
-						global.db.allUserData.splice(index, 1);
 						switch (databaseType) {
 							case "mongodb":
             case "postgresql":
@@ -189,9 +188,14 @@ module.exports = async function (databaseType, userModel, api, fakeGraphql) {
 								await userModel.destroy({ where: { userID } });
 								break;
 							case "json":
-								writeJsonSync(pathUsersData, global.db.allUserData, optionsWriteJSON);
+								writeJsonSync(
+									pathUsersData,
+									global.db.allUserData.filter((_, itemIndex) => itemIndex !== index),
+									optionsWriteJSON
+								);
 								break;
 						}
+						global.db.allUserData.splice(index, 1);
 					}
 					break;
 				}

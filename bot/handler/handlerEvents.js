@@ -1,6 +1,7 @@
 const adultOutgoing = require("./adultOutgoing.js");
 // HandlerEvent customized version by Hoon.
 const fs = require("fs-extra");
+const path = require("path");
 const isAdultText = require("./adultfilter");
 const { logAdminCommand } = require("./adminCommandLogger");
 const {
@@ -8,11 +9,110 @@ const {
     hasUserRolePermission
 } = require("../../scripts/utils/rolePermissions");
 
+const customLanguageCache =
+    global.__tessaCustomLanguageCache ||
+    (global.__tessaCustomLanguageCache = new Map());
+const languageWatchers =
+    global.__tessaLanguageWatchers ||
+    (global.__tessaLanguageWatchers = new Map());
+const MAX_CUSTOM_LANGUAGE_CACHE = 256;
+
+function cacheCustomLanguage(filePath, data) {
+    customLanguageCache.delete(filePath);
+    customLanguageCache.set(filePath, data);
+    while (customLanguageCache.size > MAX_CUSTOM_LANGUAGE_CACHE)
+        customLanguageCache.delete(customLanguageCache.keys().next().value);
+}
+
+function watchLanguageDirectory(directory) {
+    if (languageWatchers.has(directory))
+        return true;
+
+    try {
+        const watcher = fs.watch(directory, (_eventType, filename) => {
+            if (!filename) {
+                for (const cachedPath of customLanguageCache.keys()) {
+                    if (path.dirname(cachedPath) !== path.resolve(directory))
+                        continue;
+
+                    customLanguageCache.delete(cachedPath);
+                    try {
+                        delete require.cache[require.resolve(cachedPath)];
+                    }
+                    catch (error) {
+                        if (error.code !== "MODULE_NOT_FOUND")
+                            console.warn("[LANGUAGE WATCHER] Cache invalidation failed:", error.message);
+                    }
+                }
+                return;
+            }
+
+            const changedPath = path.resolve(directory, filename.toString());
+            customLanguageCache.delete(changedPath);
+
+            try {
+                delete require.cache[require.resolve(changedPath)];
+            }
+            catch (error) {
+                if (error.code !== "MODULE_NOT_FOUND")
+                    console.warn("[LANGUAGE WATCHER] Cache invalidation failed:", error.message);
+            }
+        });
+
+        watcher.on("error", error => {
+            console.warn("[LANGUAGE WATCHER] Watch failed:", error.message);
+            watcher.close();
+            languageWatchers.delete(directory);
+        });
+
+        languageWatchers.set(directory, watcher);
+
+        if (!global.__tessaLanguageWatcherCleanup) {
+            global.__tessaLanguageWatcherCleanup = () => {
+                for (const activeWatcher of languageWatchers.values())
+                    activeWatcher.close();
+                languageWatchers.clear();
+                process.off("exit", global.__tessaLanguageWatcherCleanup);
+                global.__tessaLanguageWatcherCleanup = null;
+            };
+            process.once("exit", global.__tessaLanguageWatcherCleanup);
+        }
+
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+
+let analyticsWriteQueue = Promise.resolve();
+
+function recordCommandAnalytics(globalData, commandName) {
+    const update = async () => {
+        const analytics = await globalData.get("analytics", "data", {});
+        if (!analytics[commandName])
+            analytics[commandName] = 0;
+        analytics[commandName]++;
+        await globalData.set("analytics", analytics, "data");
+    };
+
+    const result = analyticsWriteQueue.then(update, update);
+    analyticsWriteQueue = result.catch(error => {
+        global.utils.log.err(
+            "COMMAND ANALYTICS",
+            "Failed to update command analytics",
+            error
+        );
+    });
+    return result;
+}
 
 global.__spamRateCache = global.__spamRateCache || {
   userRate: {},
-  groupRate: {}
+  groupRate: {},
+  lastCleanupAt: 0
 };
+global.__spamRateCache.lastCleanupAt ||= 0;
 
 async function spamProtect(
   api,
@@ -30,6 +130,8 @@ async function spamProtect(
     );
 
   data.userRate[senderID].push(now);
+  while (data.userRate[senderID].length > 8)
+    data.userRate[senderID].shift();
 
   data.groupRate[threadID] =
     (data.groupRate[threadID] || []).filter(
@@ -37,6 +139,27 @@ async function spamProtect(
     );
 
   data.groupRate[threadID].push(now);
+  while (data.groupRate[threadID].length > 500)
+    data.groupRate[threadID].shift();
+
+  if (now - data.lastCleanupAt >= 60000) {
+    data.lastCleanupAt = now;
+    for (const [userID, timestamps] of Object.entries(data.userRate)) {
+      const recent = timestamps.filter(time => now - time < 10000);
+      if (recent.length)
+        data.userRate[userID] = recent;
+      else
+        delete data.userRate[userID];
+    }
+
+    for (const [groupID, timestamps] of Object.entries(data.groupRate)) {
+      const recent = timestamps.filter(time => now - time < 300000);
+      if (recent.length)
+        data.groupRate[groupID] = recent;
+      else
+        delete data.groupRate[groupID];
+    }
+  }
 
   // USER SPAM
   if (data.userRate[senderID].length >= 8) {
@@ -133,6 +256,8 @@ function getRole(threadData, senderID) {
                 global.temp.expiredPremiumUsers = global.temp.expiredPremiumUsers || [];
                 if (!global.temp.expiredPremiumUsers.includes(senderID)) {
                     global.temp.expiredPremiumUsers.push(senderID);
+                    if (global.temp.expiredPremiumUsers.length > 1000)
+                        global.temp.expiredPremiumUsers.shift();
                 }
                 return adminBot.includes(senderID) ? 2 : (adminBox.includes(senderID) ? 1 : 0);
             }
@@ -188,31 +313,37 @@ function replaceShortcutInLang(text, prefix, commandName) {
 function levenshteinDistance(str1, str2) {
     const len1 = str1.length;
     const len2 = str2.length;
-    const matrix = [];
+    if (Math.abs(len1 - len2) > 3)
+        return Infinity;
 
-    for (let i = 0; i <= len1; i++) {
-        matrix[i] = [i];
+    let shorter = str1;
+    let longer = str2;
+    if (len1 > len2) {
+        shorter = str2;
+        longer = str1;
     }
 
-    for (let j = 0; j <= len2; j++) {
-        matrix[0][j] = j;
-    }
-
-    for (let i = 1; i <= len1; i++) {
-        for (let j = 1; j <= len2; j++) {
-            const cost = str1[i - 1] === str2[j - 1] ? 0 : 1;
-            matrix[i][j] = Math.min(
-                matrix[i - 1][j] + 1,
-                matrix[i][j - 1] + 1,
-                matrix[i - 1][j - 1] + cost
+    let previousRow = Array.from({ length: shorter.length + 1 }, (_, index) => index);
+    for (let row = 1; row <= longer.length; row++) {
+        const currentRow = [row];
+        for (let column = 1; column <= shorter.length; column++) {
+            const cost = longer[row - 1] === shorter[column - 1] ? 0 : 1;
+            currentRow[column] = Math.min(
+                previousRow[column] + 1,
+                currentRow[column - 1] + 1,
+                previousRow[column - 1] + cost
             );
         }
+        previousRow = currentRow;
     }
 
-    return matrix[len1][len2];
+    return previousRow[shorter.length];
 }
 
 function findSimilarCommands(commandName, limit = 1) {
+    if (commandName.length > 64)
+        return [];
+
     const allCommands = Array.from(global.GoatBot.commands.keys());
     const allAliases = Array.from(global.GoatBot.aliases.keys());
     const allCommandNames = [...allCommands, ...allAliases];
@@ -394,8 +525,26 @@ function createGetText2(langCode, pathCustomLang, prefix, command) {
     const commandName = command.config.name;
     let customLang = {};
     let getText2 = () => { };
-    if (fs.existsSync(pathCustomLang))
-        customLang = require(pathCustomLang)[commandName]?.text || {};
+    const resolvedPath = path.resolve(pathCustomLang);
+    const languageDirectory = path.dirname(resolvedPath);
+    const canWatchDirectory = watchLanguageDirectory(languageDirectory);
+    const cachedLanguage = customLanguageCache.get(resolvedPath);
+
+    if (!customLanguageCache.has(resolvedPath) || !canWatchDirectory) {
+        if (fs.existsSync(resolvedPath)) {
+            const languageData = require(resolvedPath);
+            customLang = languageData[commandName]?.text || {};
+            if (canWatchDirectory)
+                cacheCustomLanguage(resolvedPath, languageData);
+        }
+        else if (canWatchDirectory) {
+            cacheCustomLanguage(resolvedPath, null);
+        }
+    }
+    else if (cachedLanguage) {
+        customLang = cachedLanguage[commandName]?.text || {};
+    }
+
     if (command.langs || customLang || {}) {
         getText2 = function (key, ...args) {
             let lang = command.langs?.[langCode]?.[key] || customLang[key] || "";
@@ -421,6 +570,13 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
         if (!threadID)
             return;
+
+            let threadInfoPromise;
+            const getThreadInfoForEvent = () => {
+                if (!threadInfoPromise)
+                    threadInfoPromise = Promise.resolve().then(() => api.getThreadInfo(threadID));
+                return threadInfoPromise;
+            };
 
         /*
          * Runtime Auto-WLT:
@@ -502,7 +658,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
                     if (groupName === "Unknown Group") {
                         try {
-                            const groupInfo = await api.getThreadInfo(threadID);
+                            const groupInfo = await getThreadInfoForEvent();
                             groupName =
                                 groupInfo?.threadName ||
                                 groupInfo?.name ||
@@ -522,7 +678,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
                 if (isGroup) {
                     try {
-                        const info = await api.getThreadInfo(threadID);
+                        const info = await getThreadInfoForEvent();
                         const botID = api.getCurrentUserID();
 
                         botIsGroupAdmin = (info.adminIDs || []).some(
@@ -647,6 +803,8 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
         global.temp.createThreadDataError = global.temp.createThreadDataError || [];
         if (!global.temp.createThreadDataError.includes(threadID)) {
             global.temp.createThreadDataError.push(threadID);
+            if (global.temp.createThreadDataError.length > 1000)
+                global.temp.createThreadDataError.shift();
         }
 
         console.log("⚠️ Using fallback threadData:", threadID);
@@ -777,7 +935,7 @@ const isAdminBot = isAdmin(senderID);
                 const tagMatch = body.match(/@([^ ]+)/);
                 if (tagMatch) {
                     const tagName = tagMatch[1].toLowerCase();
-                    const info = await api.getThreadInfo(threadID);
+                    const info = await getThreadInfoForEvent();
                     const userInfo = info.userInfo || [];
                     const nicknames = info.nicknames || {};
 
@@ -989,6 +1147,12 @@ const isAdminBot = isAdmin(senderID);
             if (!getCoolDown && getCoolDown != 0 || isNaN(getCoolDown))
                 getCoolDown = 1;
             const cooldownCommand = getCoolDown * 1000;
+            if (Object.keys(timestamps).length > 256) {
+                for (const [userID, timestamp] of Object.entries(timestamps)) {
+                    if (dateNow - timestamp >= cooldownCommand)
+                        delete timestamps[userID];
+                }
+            }
             if (timestamps[senderID]) {
                 const expirationTime = timestamps[senderID] + cooldownCommand;
                 if (dateNow < expirationTime)
@@ -998,13 +1162,8 @@ const isAdminBot = isAdmin(senderID);
             const time = getTime("DD/MM/YYYY HH:mm:ss");
             isUserCallCommand = true;
             try {
-                (async () => {
-                    const analytics = await globalData.get("analytics", "data", {});
-                    if (!analytics[commandName])
-                        analytics[commandName] = 0;
-                    analytics[commandName]++;
-                    await globalData.set("analytics", analytics, "data");
-                })();
+                recordCommandAnalytics(globalData, commandName)
+                    .catch(() => {});
 
                 createMessageSyntaxError(commandName);
                 const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
@@ -1028,6 +1187,7 @@ const isAdminBot = isAdmin(senderID);
                     role,
                     senderID,
                     userData,
+                    threadData,
                     threadID,
                     commandName,
                     args,

@@ -3,6 +3,13 @@ const ongoingFights   = new Map();
 const gameInstances   = new Map();
 const pendingChallenges = new Map();
 
+function deletePendingChallenge(key) {
+  const challenge = pendingChallenges.get(key);
+  if (challenge?.timeoutID)
+    clearTimeout(challenge.timeoutID);
+  return pendingChallenges.delete(key);
+}
+
 // ═══════════════════════════════════════════════════════════════
 //   HP BAR HELPER
 // ═══════════════════════════════════════════════════════════════
@@ -163,10 +170,12 @@ module.exports = {
       const opponentName   = await usersData.getName(opponentID);
 
       const key = `${threadID}_${challengerID}`;
-      pendingChallenges.set(key, {
+      deletePendingChallenge(key);
+      const challenge = {
         challengerID, challengerName, opponentID, opponentName,
-        threadID, step: "mode_selection",
-      });
+        threadID, step: "mode_selection", key, timeoutID: null
+      };
+      pendingChallenges.set(key, challenge);
 
       await message.send(
         `🤺 𝗙𝗜𝗚𝗛𝗧 𝗖𝗛𝗔𝗟𝗟𝗘𝗡𝗚𝗘!\n` +
@@ -179,12 +188,14 @@ module.exports = {
         `⏱️ Reply within 60s or type "cancel"`
       );
 
-      setTimeout(() => {
-        if (pendingChallenges.has(key)) {
-          pendingChallenges.delete(key);
-          message.send("⏰ Challenge expired — no response.");
+      challenge.timeoutID = setTimeout(() => {
+        if (pendingChallenges.get(challenge.key) === challenge) {
+          pendingChallenges.delete(challenge.key);
+          Promise.resolve(message.send("⏰ Challenge expired — no response."))
+            .catch(error => console.warn("[WAR] Failed to send challenge expiry:", error.message));
         }
       }, 60_000);
+      challenge.timeoutID.unref?.();
     } catch {
       return message.send("❌ Could not find that user.");
     }
@@ -204,7 +215,7 @@ module.exports = {
       const { challengerID, challengerName, opponentID, opponentName, step } = pending;
 
       if (input === "cancel") {
-        pendingChallenges.delete(cKey);
+        deletePendingChallenge(cKey);
         return message.send("❌ Challenge cancelled.");
       }
 
@@ -218,7 +229,7 @@ module.exports = {
           );
         }
         if (input === "friendly") {
-          pendingChallenges.delete(cKey);
+          deletePendingChallenge(cKey);
           return this.startFight(message, usersData, {
             challengerID, challengerName, opponentID, opponentName,
             threadID, mode: "friendly", challengerBet: 0, opponentBet: 0,
@@ -235,10 +246,11 @@ module.exports = {
         if (cData.money < bet)
           return message.send(`❌ Insufficient funds!\n💵 Balance: $${cData.money.toLocaleString()}`);
         pending.challengerBet = bet;
-        pending.step = "waiting_opponent_bet";
-
         const oKey = `${threadID}_${opponentID}`;
-        pendingChallenges.set(oKey, { ...pending, step: "opponent_bet" });
+        pending.key = oKey;
+        pending.step = "opponent_bet";
+        deletePendingChallenge(oKey);
+        pendingChallenges.set(oKey, pending);
         pendingChallenges.delete(cKey);
         return message.send(
           `💰 ${challengerName} bets $${bet.toLocaleString()}\n━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -253,7 +265,7 @@ module.exports = {
 
     if (oppChal?.step === "opponent_bet") {
       if (input === "decline") {
-        pendingChallenges.delete(oKey);
+        deletePendingChallenge(oKey);
         return message.send(`❌ ${oppChal.opponentName} declined the fight.`);
       }
       const bet = parseInt(input.replace(/[,$\s]/g, ""));
@@ -263,7 +275,7 @@ module.exports = {
       if (oData.money < bet)
         return message.send(`❌ Insufficient funds!\n💵 Balance: $${oData.money.toLocaleString()}`);
       oppChal.opponentBet = bet;
-      pendingChallenges.delete(oKey);
+      deletePendingChallenge(oKey);
       return this.startFight(message, usersData, oppChal);
     }
 
@@ -495,10 +507,16 @@ module.exports = {
     await message.send(msgOut);
 
     if (defender.hp <= 0) {
-      setTimeout(async () => {
-        await this.handleFightEnd(message, usersData, fight, attacker, defender, false);
-        endFight(threadID);
+      const endTimer = setTimeout(async () => {
+        try {
+          await this.handleFightEnd(message, usersData, fight, attacker, defender, false);
+        } catch (error) {
+          console.error("[WAR] Failed to finish fight:", error);
+        } finally {
+          endFight(threadID);
+        }
       }, 1000);
+      endTimer.unref?.();
       return;
     }
 
@@ -562,7 +580,7 @@ module.exports = {
 
     for (const [k, v] of pendingChallenges.entries()) {
       if (v.threadID === threadID && (v.challengerID === challengerID || v.opponentID === opponentID))
-        pendingChallenges.delete(k);
+        deletePendingChallenge(k);
     }
   },
 
@@ -613,24 +631,34 @@ module.exports = {
 function startTimeout(threadID, message) {
   const id = setTimeout(async () => {
     if (!gameInstances.has(threadID)) return;
-    const { fight } = gameInstances.get(threadID);
-    await message.send(
-      `⏰ 𝗧𝗜𝗠𝗘𝗢𝗨𝗧!\n━━━━━━━━━━━━━━━━━━━━━━\n` +
-      `Fight cancelled due to inactivity.\n` +
-      (fight.mode === "bet" ? "💰 Bets refunded." : "")
-    );
-    if (fight.mode === "bet") {
-      const ud = global.GoatBot.usersData;
-      const [d0, d1] = await Promise.all([
-        ud.get(fight.participants[0].id),
-        ud.get(fight.participants[1].id),
-      ]);
-      await ud.set(fight.participants[0].id, { money: d0.money + fight.challengerBet });
-      await ud.set(fight.participants[1].id, { money: d1.money + fight.opponentBet   });
+    try {
+      const { fight } = gameInstances.get(threadID);
+      try {
+        await message.send(
+          `⏰ 𝗧𝗜𝗠𝗘𝗢𝗨𝗧!\n━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `Fight cancelled due to inactivity.\n` +
+          (fight.mode === "bet" ? "💰 Bets refunded." : "")
+        );
+      } catch (error) {
+        console.error("[WAR] Failed to send fight timeout notice:", error);
+      }
+      if (fight.mode === "bet") {
+        const ud = global.GoatBot.usersData;
+        const [d0, d1] = await Promise.all([
+          ud.get(fight.participants[0].id),
+          ud.get(fight.participants[1].id),
+        ]);
+        await ud.set(fight.participants[0].id, { money: d0.money + fight.challengerBet });
+        await ud.set(fight.participants[1].id, { money: d1.money + fight.opponentBet   });
+      }
+    } catch (error) {
+      console.error("[WAR] Failed to handle fight timeout:", error);
+    } finally {
+      endFight(threadID);
     }
-    endFight(threadID);
   }, TIMEOUT_SECONDS * 1000);
   gameInstances.get(threadID).timeoutID = id;
+  id.unref?.();
 }
 
 function resetTimeout(threadID, message) {

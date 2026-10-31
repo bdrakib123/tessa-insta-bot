@@ -126,6 +126,9 @@ function getUserRoles(senderID, threadData) {
 
       if (!global.temp.expiredPremiumUsers.includes(senderID)) {
         global.temp.expiredPremiumUsers.push(senderID);
+        if (global.temp.expiredPremiumUsers.length > 1000) {
+          global.temp.expiredPremiumUsers.shift();
+        }
       }
     }
 

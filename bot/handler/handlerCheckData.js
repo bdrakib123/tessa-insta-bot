@@ -28,6 +28,8 @@ module.exports = async function (usersData, threadsData, event) {
 		catch (err) {
 			if (err.name != "DATA_ALREADY_EXISTS") {
 				global.temp.createThreadDataError.push(threadID);
+				if (global.temp.createThreadDataError.length > 1000)
+					global.temp.createThreadDataError.shift();
 				log.err("DATABASE", getText("handlerCheckData", "cantCreateThread", threadID), err);
 			}
 		}

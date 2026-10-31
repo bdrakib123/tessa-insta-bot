@@ -55,11 +55,9 @@ A / B / C / D`;
 
       const info = await message.reply(quizText);
 
-      const timer = setTimeout(() => {
-        ACTIVE_ISLAMIC.delete(uid);
-
+      const timer = setTimeout(async () => {
         try {
-          api.editMessage(
+          await api.editMessage(
 `⌛ সময় শেষ!
 
 ❓ প্রশ্ন:
@@ -69,8 +67,14 @@ ${q.question}
 ${answer}) ${q[answer]}`,
             info.messageID
           );
-        } catch {}
+        } catch (error) {
+          console.warn("[ISLAMIC QUIZ] Failed to update expired quiz:", error.message);
+        } finally {
+          ACTIVE_ISLAMIC.delete(uid);
+          global.GoatBot.onReply.delete(info.messageID);
+        }
       }, 40000);
+      timer.unref?.();
 
       ACTIVE_ISLAMIC.set(uid, true);
 

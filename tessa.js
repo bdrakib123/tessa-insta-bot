@@ -370,36 +370,93 @@ function watchAndReloadConfig(
     property,
     logName
 ) {
-    fs.watchFile(
-        filePath,
-        { interval: 1000 },
-        () => {
-            try {
-                const content =
-                    fs.readFileSync(
-                        filePath,
-                        "utf8"
-                    );
+    const watchers =
+        global.__tessaConfigWatchers ||
+        (global.__tessaConfigWatchers = new Map());
 
-                const newData =
-                    JSON.parse(content);
+    const previousWatcher = watchers.get(filePath);
+    if (previousWatcher) {
+        previousWatcher.watcher?.close();
+        if (previousWatcher.listener)
+            fs.unwatchFile(filePath, previousWatcher.listener);
+        if (previousWatcher.timer)
+            clearTimeout(previousWatcher.timer);
+    }
 
-                global.GoatBot[property] =
-                    newData;
+    let lastContent = fs.readFileSync(filePath, "utf8");
+    const reload = () => {
+        try {
+            const content = fs.readFileSync(filePath, "utf8");
+            if (content === lastContent)
+                return;
 
-                log.success(
-                    logName,
-                    `Reloaded ${filePath}`
-                );
-            }
-            catch (error) {
-                log.warn(
-                    logName,
-                    `Reload failed: ${error.message}`
-                );
-            }
+            const newData = JSON.parse(content);
+            lastContent = content;
+            global.GoatBot[property] = newData;
+
+            log.success(
+                logName,
+                `Reloaded ${filePath}`
+            );
         }
-    );
+        catch (error) {
+            log.warn(
+                logName,
+                `Reload failed: ${error.message}`
+            );
+        }
+    };
+
+    const watcherState = { watcher: null, listener: null, timer: null };
+    const scheduleReload = () => {
+        if (watcherState.timer)
+            clearTimeout(watcherState.timer);
+        watcherState.timer = setTimeout(() => {
+            watcherState.timer = null;
+            reload();
+        }, 100);
+        watcherState.timer.unref?.();
+    };
+
+    try {
+        watcherState.watcher = fs.watch(
+            path.dirname(filePath),
+            (_eventType, filename) => {
+                if (!filename || filename.toString() === path.basename(filePath))
+                    scheduleReload();
+            }
+        );
+        watcherState.watcher.on("error", error => {
+            log.warn(logName, `Native watcher failed: ${error.message}`);
+            watcherState.watcher.close();
+            watcherState.watcher = null;
+            watcherState.listener = (_current, _previous) => scheduleReload();
+            fs.watchFile(filePath, { interval: 5000 }, watcherState.listener);
+        });
+    }
+    catch (error) {
+        log.warn(logName, `Native watcher unavailable: ${error.message}`);
+        watcherState.listener = (_current, _previous) => scheduleReload();
+        fs.watchFile(filePath, { interval: 5000 }, watcherState.listener);
+    }
+
+    watchers.set(filePath, watcherState);
+
+    if (!global.__tessaConfigWatcherCleanup) {
+        global.__tessaConfigWatcherCleanup = () => {
+            for (const [watchedPath, watcher] of watchers) {
+                watcher.watcher?.close();
+                if (watcher.listener)
+                    fs.unwatchFile(watchedPath, watcher.listener);
+                if (watcher.timer)
+                    clearTimeout(watcher.timer);
+            }
+            watchers.clear();
+            process.off("exit", global.__tessaConfigWatcherCleanup);
+            global.__tessaConfigWatcherCleanup = null;
+        };
+        process.once("exit", global.__tessaConfigWatcherCleanup);
+    }
 }
 
 watchAndReloadConfig(

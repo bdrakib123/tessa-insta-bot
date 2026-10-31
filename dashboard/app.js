@@ -8,6 +8,7 @@ console.warn = (...args) => {
 const express = require("express");
 const app = express();
 const fileUpload = require("express-fileupload");
+const os = require("os");
 const rateLimit = require("express-rate-limit");
 const fs = require("fs-extra");
 const session = require("express-session");
@@ -20,11 +21,14 @@ const flash = require("connect-flash");
 const Passport = require("passport");
 const bcrypt = require("bcrypt");
 const axios = require("axios");
+const { randomBytes, randomInt } = require("crypto");
 const mimeDB = require("mime-db");
 const http = require("http");
 const server = http.createServer(app);
 
 const imageExt = ["png", "gif", "webp", "jpeg", "jpg"];
+let dashboardStartPromise = null;
+let dashboardConfigured = false;
 const videoExt = ["webm", "mkv", "flv", "vob", "ogv", "ogg", "rrc", "gifv",
 	"mng", "mov", "avi", "qt", "wmv", "yuv", "rm", "asf", "amv", "mp4",
 	"m4p", "m4v", "mpg", "mp2", "mpeg", "mpe", "mpv", "m4v", "svi", "3gp",
@@ -38,7 +42,7 @@ const audioExt = ["3gp", "aa", "aac", "aax", "act", "aiff", "alac", "amr",
 ];
 
 
-module.exports = async (api) => {
+async function startDashboard(api) {
 	if (!api)
 		await require("./connectDB.js")();
 
@@ -90,6 +94,7 @@ module.exports = async (api) => {
 		dashBoardData
 	} = global.db;
 
+	dashboardConfigured = true;
 
 	// const verifyCodes = {
 	//     fbid: [],
@@ -108,16 +113,27 @@ module.exports = async (api) => {
 	app.use(bodyParser.json());
 	app.use(bodyParser.urlencoded({ extended: true }));
 	app.use(cookieParser());
+	const dashboardSessionStore = new session.MemoryStore();
 	app.use(session({
-		secret: randomStringApikey(10),
+		secret: process.env.DASHBOARD_SESSION_SECRET || randomBytes(32).toString("hex"),
+		store: dashboardSessionStore,
 		resave: false,
-		saveUninitialized: true,
+		saveUninitialized: false,
 		cookie: {
 			secure: false,
 			httpOnly: true,
+			sameSite: "lax",
 			maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
 		}
 	}));
+	const sessionCleanupTimer = setInterval(() => {
+		dashboardSessionStore.length(error => {
+			if (error)
+				utils.log.warn("DASHBOARD SESSION", `Expired-session cleanup failed: ${error.message}`);
+		});
+	}, 15 * 60 * 1000);
+	sessionCleanupTimer.unref?.();
+	server.once("close", () => clearInterval(sessionCleanupTimer));
 
 
 	// public folder 
@@ -128,7 +144,35 @@ module.exports = async (api) => {
 	require("./passport-config.js")(Passport, dashBoardData, bcrypt);
 	app.use(Passport.initialize());
 	app.use(Passport.session());
-	app.use(fileUpload());
+	app.use(fileUpload({
+		useTempFiles: true,
+		tempFileDir: os.tmpdir(),
+		limits: {
+			files: 20,
+			fileSize: 83 * 1024 * 1024
+		},
+		abortOnLimit: true,
+		responseOnLimit: "Upload limit exceeded"
+	}));
+	app.use((req, res, next) => {
+		const cleanupTemporaryUploads = () => {
+			const uploadedFiles = Object.values(req.files || {}).flat();
+			const paths = new Set(
+				uploadedFiles
+					.map(file => file?.tempFilePath)
+					.filter(Boolean)
+			);
+			for (const filePath of paths) {
+				fs.unlink(filePath).catch(error => {
+					if (error.code !== "ENOENT")
+						utils.log.warn("DASHBOARD UPLOAD", `Temporary upload cleanup failed: ${error.message}`);
+				});
+			}
+		};
+		res.once("finish", cleanupTemporaryUploads);
+		res.once("close", cleanupTemporaryUploads);
+		next();
+	});
 
 	app.use(flash());
 	app.use(function (req, res, next) {
@@ -160,17 +204,35 @@ module.exports = async (api) => {
 	// ————————————————————————————————————————————— //
 
 	async function checkAuthConfigDashboardOfThread(threadData, userID) {
-		if (!isNaN(threadData))
+		if (!threadData || typeof threadData !== "object")
 			threadData = await threadsData.get(threadData);
-		return threadData.adminIDs?.includes(userID) || threadData.members?.some(m => m.userID == userID && m.permissionConfigDashboard == true) || false;
+		if (!threadData)
+			return false;
+
+		return (Array.isArray(threadData.adminIDs) &&
+			threadData.adminIDs.some(id => String(id) === String(userID))) ||
+			(Array.isArray(threadData.members) && threadData.members.some(m =>
+				String(m.userID) === String(userID) &&
+				m.permissionConfigDashboard === true
+			)) ||
+			false;
 	}
 
 	const isVideoFile = (mimeType) => videoExt.includes(mimeDB[mimeType]?.extensions?.[0]);
 
 	async function isVerifyRecaptcha(responseCaptcha) {
 		const secret = gRecaptcha.secretKey;
-		const verifyUrl = `https://www.google.com/recaptcha/api/siteverify?secret=${secret}&response=${responseCaptcha}`;
-		const verify = await axios.get(verifyUrl);
+		const verify = await axios.post(
+			"https://www.google.com/recaptcha/api/siteverify",
+			new URLSearchParams({
+				secret,
+				response: responseCaptcha || ""
+			}),
+			{
+				timeout: 10000,
+				headers: { "content-type": "application/x-www-form-urlencoded" }
+			}
+		);
 		return verify.data.success;
 	}
 
@@ -302,6 +364,10 @@ module.exports = async (api) => {
 	app.use((err, req, res, next) => {
 		if (err.message == "Login sessions require session support. Did you forget to use `express-session` middleware?")
 			return res.status(500).send(getText("app", "serverError"));
+		utils.log.err("DASHBOARD", "Unhandled request error", err);
+		if (res.headersSent)
+			return next(err);
+		return res.status(500).send(getText("app", "serverError"));
 	});
 
 	const PORT = config.dashBoard.port || config.serverUptime.port || 3001;
@@ -311,25 +377,48 @@ module.exports = async (api) => {
 			? `${process.env.PROJECT_DOMAIN}.glitch.me`
 			: `localhost:${PORT}`}`;
 	dashBoardUrl.includes("localhost") && (dashBoardUrl = dashBoardUrl.replace("https", "http"));
-	await server.listen(PORT);
+	await new Promise((resolve, reject) => {
+		const onListening = () => {
+			server.off("error", onError);
+			resolve();
+		};
+		const onError = error => {
+			server.off("listening", onListening);
+			reject(error);
+		};
+
+		server.once("listening", onListening);
+		server.once("error", onError);
+		try {
+			server.listen(PORT);
+		}
+		catch (error) {
+			server.off("listening", onListening);
+			server.off("error", onError);
+			reject(error);
+		}
+	});
 	utils.log.info("DASHBOARD", `Dashboard is running: ${dashBoardUrl}`);
 	if (config.serverUptime.socket.enable == true)
 		require("../bot/login/socketIO.js")(server);
-};
-
-function randomStringApikey(max) {
-	let text = "";
-	const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-	for (let i = 0; i < max; i++)
-		text += possible.charAt(Math.floor(Math.random() * possible.length));
-	return text;
 }
+
+module.exports = api => {
+	if (!dashboardStartPromise) {
+		const startPromise = startDashboard(api);
+		dashboardStartPromise = startPromise.catch(error => {
+			if (!dashboardConfigured)
+				dashboardStartPromise = null;
+			throw error;
+		});
+	}
+	return dashboardStartPromise;
+};
 
 function randomNumberApikey(maxLength) {
 	let text = "";
-	const possible = "0123456789";
 	for (let i = 0; i < maxLength; i++)
-		text += possible.charAt(Math.floor(Math.random() * possible.length));
+		text += randomInt(10);
 	return text;
 }
 

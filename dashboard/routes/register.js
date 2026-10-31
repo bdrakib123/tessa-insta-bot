@@ -5,7 +5,8 @@ const router = expres.Router();
 module.exports = function ({
 	unAuthenticated, isWaitVerifyAccount, isVerifyRecaptcha,
 	validateEmail, randomNumberApikey, transporter,
-	generateEmailVerificationCode, dashBoardData, expireVerifyCode
+	generateEmailVerificationCode, dashBoardData, expireVerifyCode,
+	createLimiter
 }) {
 	router
 		.get("/", unAuthenticated, (req, res) => {
@@ -26,17 +27,17 @@ module.exports = function ({
 				});
 			const { name, email, password, password_confirmation } = req.body;
 			const errors = [];
-			if (!name || !email || !password || !password_confirmation)
+			if (![name, email, password, password_confirmation].every(value => typeof value === "string" && value.length > 0))
 				errors.push({ msg: "Bạn chưa điền đủ thông tin" });
-			if (!validateEmail(email))
+			if (typeof email !== "string" || !validateEmail(email))
 				errors.push({ msg: "Địa chỉ email không hợp lệ" });
-			if (email.length > 100 || email.length < 5)
+			if (typeof email === "string" && (email.length > 100 || email.length < 5))
 				errors.push({ msg: "Địa chỉ email phải có độ dài từ 5 đến 100 ký tự" });
-			if (await dashBoardData.get(email))
+			if (typeof email === "string" && await dashBoardData.get(email))
 				errors.push({ msg: `Địa chỉ email ${email} đã được sử dụng` });
-			if (password !== password_confirmation)
+			if (typeof password === "string" && typeof password_confirmation === "string" && password !== password_confirmation)
 				errors.push({ msg: "Mật khẩu không khớp" });
-			if (password.length < 6)
+			if (typeof password === "string" && password.length < 6)
 				errors.push({ msg: "Mật khẩu phải có ít nhất 6 ký tự" });
 			if (errors.length > 0) {
 				return res.status(400).send({
@@ -54,18 +55,16 @@ module.exports = function ({
 			});
 
 			// if you want better security, you can use hash password before saving to database
-			const hashPassword = bcrypt.hashSync(password, 10);
+			const hashPassword = await bcrypt.hash(password, 10);
 			const user = {
 				email,
 				name,
 				password: hashPassword,
-				code
+				code,
+				expiresAt: Date.now() + expireVerifyCode
 			};
 			req.session.waitVerifyAccount = user;
 			res.redirect("/register/submit-code");
-			setTimeout((() => {
-				delete req.session.waitVerifyAccount;
-			}), expireVerifyCode);
 		})
 		.post("/resend-code", [unAuthenticated, isWaitVerifyAccount], async (req, res) => {
 			const email = req.body.email;
@@ -74,7 +73,7 @@ module.exports = function ({
 				return res.status(400).send({ status: "error", message: "Địa chỉ email không hợp lệ" });
 			}
 
-			if (dashBoardData.get(email)) {
+			if (await dashBoardData.get(email)) {
 				req.flash("errors", { msg: "Địa chỉ email này đã được sử dụng" });
 				return res.redirect("/register/resend-code");
 			}
@@ -98,7 +97,7 @@ module.exports = function ({
 			req.session.waitVerifyAccount.code = code;
 			res.redirect("/register/submit-code");
 		})
-		.post("/submit-code", [unAuthenticated, isWaitVerifyAccount], async (req, res, next) => {
+		.post("/submit-code", [unAuthenticated, isWaitVerifyAccount, createLimiter(1000 * 60 * 5, 20)], async (req, res, next) => {
 			const { code } = req.body;
 			const { waitVerifyAccount } = req.session;
 			if (!waitVerifyAccount)
@@ -108,8 +107,10 @@ module.exports = function ({
 				return res.redirect("/register/submit-code");
 			}
 			delete waitVerifyAccount.code;
+			delete waitVerifyAccount.expiresAt;
 			const user = await dashBoardData.create(waitVerifyAccount);
 			const redirectLink = req.session.redirectTo || "/";
+			delete req.session.waitVerifyAccount;
 
 			req.logIn(user, (err) => {
 				if (err) {

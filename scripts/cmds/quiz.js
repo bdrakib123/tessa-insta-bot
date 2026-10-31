@@ -55,10 +55,10 @@ A / B / C / D`;
 
       const info = await message.reply(quizText);
 
-      const timer = setTimeout(() => {
-        ACTIVE_QUIZ.delete(uid);
+      const timer = setTimeout(async () => {
+
         try {
-          api.editMessage(
+          await api.editMessage(
 `⌛ সময় শেষ!
 
 ❓ প্রশ্ন:
@@ -67,8 +67,14 @@ ${q.question}
 ✅ সঠিক উত্তর: ${answer}) ${q[answer]}`,
             info.messageID
           );
-        } catch {}
+        } catch (error) {
+          console.warn("[QUIZ] Failed to update expired quiz:", error.message);
+        } finally {
+          ACTIVE_QUIZ.delete(uid);
+          global.GoatBot.onReply.delete(info.messageID);
+        }
       }, 40000);
+      timer.unref?.();
 
       ACTIVE_QUIZ.set(uid, true);
 

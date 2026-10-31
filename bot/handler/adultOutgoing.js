@@ -1,14 +1,13 @@
 const isAdultText = require("./adultfilter.js");
+const { AsyncLocalStorage } = require("async_hooks");
 
-let installed = false;
-let currentEvent = null;
-let currentUsersData = null;
-let originalSendMessage = null;
+const installedApis = new WeakSet();
+const eventContext = new AsyncLocalStorage();
+const bypassContext = new AsyncLocalStorage();
+let fallbackContext = null;
 
 const SAFE_RESPONSE = "Sorry, I can't talk about 18+ content.";
 const LOG_THREAD_ID = "1670256151127899";
-
-let internalSend = false;
 
 function extractText(form) {
     if (typeof form === "string")
@@ -163,26 +162,20 @@ function getCommandText(event) {
  * ========================================================= */
 
 function install(api, usersData) {
-    if (installed)
+    if (!api || typeof api.sendMessage !== "function" || installedApis.has(api))
         return;
 
-    if (!api || typeof api.sendMessage !== "function") {
-        console.error(
-            "[ADULT-OUTGOING] api.sendMessage unavailable"
-        );
-        return;
-    }
-
-    installed = true;
-    originalSendMessage = api.sendMessage;
+    installedApis.add(api);
+    const originalSendMessage = api.sendMessage;
 
     api.sendMessage = async function(form, threadID, ...args) {
+        const context = eventContext.getStore() || fallbackContext;
 
         /* ------------------------------------------
          * INTERNAL MESSAGE
          * ------------------------------------------ */
 
-        if (internalSend) {
+        if (bypassContext.getStore()) {
             return originalSendMessage.call(
                 this,
                 form,
@@ -222,12 +215,12 @@ function install(api, usersData) {
          * COMMAND USER
          * ------------------------------------------ */
 
-        const commandEvent = currentEvent;
+        const commandEvent = context?.event;
 
         const userUID = getCommandUser(commandEvent);
 
         const userName = await getUserName(
-            currentUsersData,
+            context?.usersData || usersData,
             userUID,
             api
         );
@@ -345,8 +338,17 @@ function setEvent(event, usersData) {
      * command/message event from the user.
      */
 
-    currentEvent = event || null;
-    currentUsersData = usersData || null;
+    fallbackContext = {
+        event: event || null,
+        usersData: usersData || null
+    };
+}
+
+function runWithEvent(event, usersData, callback) {
+    return eventContext.run(
+        { event: event || null, usersData: usersData || null },
+        callback
+    );
 }
 
 
@@ -359,13 +361,9 @@ module.exports = {
 
     setEvent,
 
-    async bypass(fn) {
-        internalSend = true;
+    runWithEvent,
 
-        try {
-            return await fn();
-        } finally {
-            internalSend = false;
-        }
+    async bypass(fn) {
+        return await bypassContext.run(true, fn);
     }
 };
