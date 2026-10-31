@@ -1,8 +1,9 @@
 const axios = require("axios");
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const fs = require("fs-extra");
 const path = require("path");
 const cheerio = require("cheerio");
+const { scanDependencies } = require("../../bot/login/dependencyResolver.js");
 const { client } = global;
 
 const { configCommands } = global.GoatBot;
@@ -191,7 +192,6 @@ function loadScripts(folder, fileName, log, configCommands, api, threadModel, us
 			fileName = fileName.slice(0, -3);
 			fs.writeFileSync(path.normalize(`${process.cwd()}/scripts/${folder}/${fileName}.js`), rawCode);
 		}
-		const regExpCheckPackage = /require(\s+|)\((\s+|)[`'"]([^`'"]+)[`'"](\s+|)\)/g;
 		const { GoatBot } = global;
 		const { onFirstChat: allOnFirstChat, onChat: allOnChat, onEvent: allOnEvent, onAnyEvent: allOnAnyEvent } = GoatBot;
 		let setMap, typeEnvCommand, commandType;
@@ -217,36 +217,26 @@ function loadScripts(folder, fileName, log, configCommands, api, threadModel, us
 			pathCommand = path.normalize(process.cwd() + `/scripts/${folder}/${fileName}.js`);
 
 		const contentFile = fs.readFileSync(pathCommand, "utf8");
-		let allPackage = contentFile.match(regExpCheckPackage);
-		if (allPackage) {
-			allPackage = allPackage
-				.map(p => p.match(/[`'"]([^`'"]+)[`'"]/)[1])
-				.filter(p => p.indexOf("/") !== 0 && p.indexOf("./") !== 0 && p.indexOf("../") !== 0 && p.indexOf(__dirname) !== 0);
-			for (let packageName of allPackage) {
-				if (packageName.startsWith('@'))
-					packageName = packageName.split('/').slice(0, 2).join('/');
-				else
-					packageName = packageName.split('/')[0];
-
-				if (!packageAlready.includes(packageName)) {
-					packageAlready.push(packageName);
-					if (!fs.existsSync(`${process.cwd()}/node_modules/${packageName}`)) {
-						let wating;
-						try {
-							wating = setInterval(() => {
-								count++;
-								loading.info("PACKAGE", `Installing ${packageName} ${spinner[count % spinner.length]}`);
-							}, 80);
-							execSync(`npm install ${packageName} --save`, { stdio: "pipe" });
-							clearInterval(wating);
-							process.stderr.clearLine();
-						}
-						catch (error) {
-							clearInterval(wating);
-							process.stderr.clearLine();
-							throw new Error(`Can't install package ${packageName}`);
-						}
-					}
+		const missingPackages = scanDependencies(contentFile, pathCommand)
+			.filter(dependency => dependency.type === "MISSING")
+			.map(dependency => dependency.packageName);
+		for (const packageName of missingPackages) {
+			if (!packageAlready.includes(packageName)) {
+				packageAlready.push(packageName);
+				let wating;
+				try {
+					wating = setInterval(() => {
+						count++;
+						loading.info("PACKAGE", `Installing ${packageName} ${spinner[count % spinner.length]}`);
+					}, 80);
+					execFileSync("npm", ["install", packageName, "--save"], { stdio: "pipe" });
+					clearInterval(wating);
+					process.stderr.clearLine();
+				}
+				catch (error) {
+					clearInterval(wating);
+					process.stderr.clearLine();
+					throw new Error(`Can't install package ${packageName}`);
 				}
 			}
 		}

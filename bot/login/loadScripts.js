@@ -1,7 +1,9 @@
-const { readdirSync, readFileSync, writeFileSync, existsSync } = require("fs-extra");
+const { readdirSync, readFileSync, writeFileSync } = require("fs-extra");
 const path = require("path");
-const exec = (cmd, options) => new Promise((resolve, reject) => {
-	require("child_process").exec(cmd, options, (err, stdout) => {
+const { execFile } = require("child_process");
+const { scanDependencies } = require("./dependencyResolver.js");
+const installPackage = (args, options) => new Promise((resolve, reject) => {
+	execFile("npm", ["install", ...args], options, (err, stdout) => {
 		if (err)
 			return reject(err);
 		resolve(stdout);
@@ -10,7 +12,6 @@ const exec = (cmd, options) => new Promise((resolve, reject) => {
 const { log, loading, getText, colors, removeHomeDir } = global.utils;
 const { GoatBot } = global;
 const { configCommands } = GoatBot;
-const regExpCheckPackage = /require(\s+|)\((\s+|)[`'"]([^`'"]+)[`'"](\s+|)\)/g;
 const packageAlready = [];
 // const spinner = '\\|/-';
 const spinner = [
@@ -77,40 +78,30 @@ module.exports = async function (api, threadModel, userModel, dashBoardModel, gl
 			try {
 				// ————————————————— CHECK PACKAGE ————————————————— //
 				const contentFile = readFileSync(pathCommand, "utf8");
-				let allPackage = contentFile.match(regExpCheckPackage);
-				if (allPackage) {
-					allPackage = allPackage.map(p => p.match(/[`'"]([^`'"]+)[`'"]/)[1])
-						.filter(p => p.indexOf("/") !== 0 && p.indexOf("./") !== 0 && p.indexOf("../") !== 0 && p.indexOf(__dirname) !== 0);
-					for (let packageName of allPackage) {
-						// @user/abc => @user/abc
-						// @user/abc/dist/xyz.js => @user/abc
-						// @user/abc/dist/xyz => @user/abc
-						if (packageName.startsWith('@'))
-							packageName = packageName.split('/').slice(0, 2).join('/');
-						else
-							packageName = packageName.split('/')[0];
-
-						if (!packageAlready.includes(packageName)) {
-							packageAlready.push(packageName);
-							if (!existsSync(`${process.cwd()}/node_modules/${packageName}`)) {
-								const wating = setInterval(() => {
-									// loading.info('PACKAGE', `${spinner[count % spinner.length]} Installing package ${packageName} for ${text} ${file}`);
-									loading.info('PACKAGE', `${spinner[count % spinner.length]} Installing package ${colors.yellow(packageName)} for ${text} ${colors.yellow(file)}`);
-									count++;
-								}, 80);
-								try {
-									await exec(`npm install ${packageName} --${pathCommand.endsWith('.dev.js') ? 'no-save' : 'save'}`);
-									clearInterval(wating);
-									process.stderr.write('\r\x1b[K');
-									console.log(`${colors.green('✔')} installed package ${packageName} successfully`);
-								}
-								catch (err) {
-									clearInterval(wating);
-									process.stderr.write('\r\x1b[K');
-									console.log(`${colors.red('✖')} installed package ${packageName} failed`);
-									throw new Error(`Can't install package ${packageName}`);
-								}
-							}
+				const missingPackages = scanDependencies(contentFile, pathCommand)
+					.filter(dependency => dependency.type === "MISSING")
+					.map(dependency => dependency.packageName);
+				for (const packageName of missingPackages) {
+					if (!packageAlready.includes(packageName)) {
+						packageAlready.push(packageName);
+						const installArgs = pathCommand.endsWith(".dev.js")
+							? ["--no-save", packageName]
+							: [packageName, "--save"];
+						const wating = setInterval(() => {
+							loading.info('PACKAGE', `${spinner[count % spinner.length]} Installing package ${colors.yellow(packageName)} for ${text} ${colors.yellow(file)}`);
+							count++;
+						}, 80);
+						try {
+							await installPackage(installArgs, { cwd: process.cwd() });
+							clearInterval(wating);
+							process.stderr.write('\r\x1b[K');
+							console.log(`${colors.green('✔')} installed package ${packageName} successfully`);
+						}
+						catch (err) {
+							clearInterval(wating);
+							process.stderr.write('\r\x1b[K');
+							console.log(`${colors.red('✖')} installed package ${packageName} failed`);
+							throw new Error(`Can't install package ${packageName}`);
 						}
 					}
 				}
