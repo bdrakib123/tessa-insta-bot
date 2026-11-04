@@ -1,6 +1,22 @@
 const active = new Set();
+const listeners = new Set();
 
-function add(threadID) {
+function notify(change) {
+  for (const listener of listeners) {
+    listener(change);
+  }
+}
+
+function subscribe(listener) {
+  if (typeof listener !== "function") {
+    return () => {};
+  }
+
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function add(threadID, source) {
   const tid = String(threadID);
 
   if (active.has(tid)) {
@@ -8,24 +24,21 @@ function add(threadID) {
   }
 
   active.add(tid);
-
-  console.log(`[ActiveThreads] Activated ${tid}`);
+  notify({ threadID: tid, active: true, source });
+  console.log("[ActiveThreads] Activated");
 
   return true;
 }
 
-function remove(threadID) {
+function remove(threadID, source) {
   const tid = String(threadID);
-
-  if (!active.has(tid)) {
-    return false;
-  }
-
+  const existed = active.has(tid);
   active.delete(tid);
-
-  console.log(`[ActiveThreads] Deactivated ${tid}`);
-
-  return true;
+  notify({ threadID: tid, active: false, source });
+  if (existed) {
+    console.log("[ActiveThreads] Deactivated");
+  }
+  return existed;
 }
 
 function has(threadID) {
@@ -33,7 +46,10 @@ function has(threadID) {
 }
 
 function clear() {
-  active.clear();
+  if (active.size) {
+    active.clear();
+  }
+  notify({ type: "reset" });
 }
 
 function load() {
@@ -48,6 +64,7 @@ function save(ids) {
       active.add(String(id));
     }
   }
+  notify({ type: "reset" });
 }
 
 module.exports = {
@@ -56,5 +73,6 @@ module.exports = {
   has,
   clear,
   load,
-  save
+  save,
+  subscribe
 };

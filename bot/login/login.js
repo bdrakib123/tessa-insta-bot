@@ -69,6 +69,33 @@ const login = require("@cexy/wonfca");
 const qr = new (defaultRequire("qrcode-reader"))();
 const Canvas = defaultRequire("canvas");
 const https = defaultRequire("https");
+const {
+  logMqttDiagnostic,
+  summarizeMqttPacket
+} = defaultRequire("../../utils/mqttDiagnostics");
+const { canActivateRuntime } = defaultRequire(
+  "../../scripts/utils/runtimeRole"
+);
+const {
+  createRuntimeThreadAuthorization
+} = defaultRequire("../../scripts/utils/runtimeThreadAuthorization");
+const activeThreads = defaultRequire("../../scripts/utils/activeThreads");
+const runtimeThreadAuthorization = createRuntimeThreadAuthorization({
+  canActivate: canActivateRuntime,
+  activeThreads,
+  getRoleVersion: () => JSON.stringify([
+    [...new Set(
+      (Array.isArray(global.GoatBot?.config?.adminBot)
+        ? global.GoatBot.config.adminBot
+        : []).map(String)
+    )].sort(),
+    [...new Set(
+      (Array.isArray(global.GoatBot?.config?.ownerBot)
+        ? global.GoatBot.config.ownerBot
+        : []).map(String)
+    )].sort()
+  ])
+});
 
 function logDiagnostic(prefix, message) {
   const instanceId =
@@ -79,24 +106,82 @@ function logDiagnostic(prefix, message) {
   );
 }
 
-const mqtt = require("mqtt");
+const mqtt = defaultRequire(
+  require.resolve("mqtt", {
+    paths: [require.resolve("@cexy/wonfca")]
+  })
+);
 const mqttEmitPatchKey = Symbol.for("hoon-tessa.mqtt-emit-patch");
 if (!mqtt.Client.prototype[mqttEmitPatchKey]) {
   const originalMqttEmit = mqtt.Client.prototype.emit;
   mqtt.Client.prototype.emit = function (event, ...args) {
-    if (
-      ["error", "close", "disconnect"].includes(event) &&
-      this.options?.clientId === "mqttwsclient"
-    ) {
-      logDiagnostic(
-        "DIAG-MQTT",
-        `event=${event} connected=${Boolean(this.connected)}`
-      );
+    if (this.options?.clientId === "mqttwsclient") {
+      if (event === "connect") {
+        logMqttDiagnostic("mqtt_connected", {
+          connected: Boolean(this.connected)
+        });
+      } else if (event === "message") {
+        logMqttDiagnostic(
+          "mqtt_packet_received",
+          summarizeMqttPacket(args[0], args[1])
+        );
+      } else if (["error", "close", "disconnect"].includes(event)) {
+        logMqttDiagnostic("mqtt_connection_event", {
+          event,
+          connected: Boolean(this.connected)
+        });
+      }
     }
 
     return originalMqttEmit.call(this, event, ...args);
   };
   Object.defineProperty(mqtt.Client.prototype, mqttEmitPatchKey, {
+    value: true,
+    configurable: false
+  });
+}
+const mqttSubscribePatchKey = Symbol.for("hoon-tessa.mqtt-subscribe-patch");
+if (!mqtt.Client.prototype[mqttSubscribePatchKey]) {
+  const originalMqttSubscribe = mqtt.Client.prototype.subscribe;
+  mqtt.Client.prototype.subscribe = function (...args) {
+    if (this.options?.clientId === "mqttwsclient") {
+      const topics = args[0];
+      const topicNames = Array.isArray(topics)
+        ? topics.map(topic =>
+          typeof topic === "string" ? topic : Object.keys(topic || {})
+        ).flat()
+        : typeof topics === "string"
+          ? [topics]
+          : Object.keys(topics || {});
+      const callbackIndex = args.findLastIndex(
+        argument => typeof argument === "function"
+      );
+
+      logMqttDiagnostic("mqtt_subscribe_requested", {
+        topics: topicNames
+      });
+
+      if (callbackIndex !== -1) {
+        const callback = args[callbackIndex];
+        args[callbackIndex] = function (error, granted) {
+          logMqttDiagnostic("mqtt_subscribe_ack", {
+            topics: topicNames,
+            error: error ? String(error.message || error) : null,
+            granted: Array.isArray(granted)
+              ? granted.map(item => ({
+                topic: item.topic,
+                qos: item.qos
+              }))
+              : null
+          });
+          return callback.apply(this, arguments);
+        };
+      }
+    }
+
+    return originalMqttSubscribe.apply(this, args);
+  };
+  Object.defineProperty(mqtt.Client.prototype, mqttSubscribePatchKey, {
     value: true,
     configurable: false
   });
@@ -1914,7 +1999,6 @@ async function startBot(
   }
 
   global.startBotRunning = true;
-
   try {
     printLoginHealth();
     console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
@@ -2552,11 +2636,8 @@ async function startBot(
                   if (valid) {
                     return finish(null, result);
                   }
-                } catch (error) {
-                  console.log(
-                    "[THREAD-INFO FALLBACK] getThreadInfo failed:",
-                    error?.message || String(error)
-                  );
+                } catch {
+                  console.log("[THREAD-INFO FALLBACK] getThreadInfo failed");
                 }
 
                 // Fallback: getThreadList()
@@ -2674,10 +2755,7 @@ async function startBot(
 
                   return finish(null, found[0]);
                 } catch (error) {
-                  console.log(
-                    "[THREAD-INFO FALLBACK] getThreadList failed:",
-                    error?.message || String(error)
-                  );
+                  console.log("[THREAD-INFO FALLBACK] getThreadList failed");
 
                   return finish(error, null);
                 }
@@ -3500,109 +3578,43 @@ async function startBot(
                */
 
               let runtimeThreadActive = false;
+              let runtimeThreadAuthorizationVerified = false;
+              let runtimeThreadAuthorizationSource = "not_checked";
 
               if (event?.threadID && event?.isGroup) {
                 try {
                   const runtimeThreadID =
                     String(event.threadID);
 
-                  const runtimeInfo =
-                    await api.getThreadInfo(runtimeThreadID);
-
-                  const participantSet = new Set();
-
-                  if (
-                    Array.isArray(
-                      runtimeInfo?.participantIDs
-                    )
-                  ) {
-                    for (
-                      const id of runtimeInfo.participantIDs
-                    ) {
-                      participantSet.add(String(id));
-                    }
-                  }
-
-                  if (
-                    Array.isArray(runtimeInfo?.members)
-                  ) {
-                    for (
-                      const member of runtimeInfo.members
-                    ) {
-                      if (!member) continue;
-
-                      const id =
-                        member.userID ??
-                        member.id ??
-                        member.uid;
-
-                      if (
-                        id != null &&
-                        member.inGroup !== false
-                      ) {
-                        participantSet.add(String(id));
-                      }
-                    }
-                  }
-
-                  if (
-                    Array.isArray(runtimeInfo?.userInfo)
-                  ) {
-                    for (
-                      const member of runtimeInfo.userInfo
-                    ) {
-                      if (!member) continue;
-
-                      const id =
-                        member.userID ??
-                        member.id ??
-                        member.uid;
-
-                      if (
-                        id != null &&
-                        member.inGroup !== false
-                      ) {
-                        participantSet.add(String(id));
-                      }
-                    }
-                  }
-
-                  const {
-                    hasRuntimeActivationRole
-                  } = require("../../scripts/utils/runtimeRole");
-
-                  runtimeThreadActive =
-                    hasRuntimeActivationRole(
-                      [...participantSet]
+                  logMqttDiagnostic("thread_auth_check_started", {
+                    type: event.type || null,
+                    threadID: runtimeThreadID
+                  });
+                  const authorization =
+                    await runtimeThreadAuthorization.check(
+                      runtimeThreadID,
+                      threadID => api.getThreadInfo(threadID)
                     );
+                  runtimeThreadActive = authorization.active;
+                  runtimeThreadAuthorizationVerified =
+                    authorization.verified;
+                  runtimeThreadAuthorizationSource =
+                    authorization.source;
+                  logMqttDiagnostic("thread_auth_check_completed", {
+                    type: event.type || null,
+                    threadID: runtimeThreadID,
+                    active: runtimeThreadActive,
+                    verified: runtimeThreadAuthorizationVerified,
+                    source: authorization.source
+                  });
 
-                  const activeThreads =
-                    require("../../scripts/utils/activeThreads");
-
-                  if (runtimeThreadActive) {
-                    activeThreads.add(
-                      runtimeThreadID
-                    );
-
-                    console.log(
-                      `[Runtime Auth] ${runtimeThreadID}: Role 2 found -> ACTIVE`
-                    );
-                  } else {
-                    activeThreads.remove(
-                      runtimeThreadID
-                    );
-
-                    console.log(
-                      `[Runtime Auth] ${runtimeThreadID}: Role 2 not found -> INACTIVE`
-                    );
-                  }
                 } catch (error) {
-                  runtimeThreadActive = false;
-
-                  console.log(
-                    `[Runtime Auth Error] ${event.threadID}:`,
-                    error?.message || error
-                  );
+                  runtimeThreadAuthorizationSource = "lookup_error";
+                  logMqttDiagnostic("thread_auth_check_failed", {
+                    type: event.type || null,
+                    threadID: String(event.threadID),
+                    error: error?.message || String(error)
+                  });
                 }
               }
 
@@ -3631,6 +3643,20 @@ async function startBot(
                     )
                 );
 
+              if (
+                event?.isGroup &&
+                !isAdminBot &&
+                !runtimeThreadAuthorizationVerified
+              ) {
+                logMqttDiagnostic("event_filtered", {
+                  type: event.type || null,
+                  threadID: event.threadID ? String(event.threadID) : null,
+                  reason: "thread_authorization_unavailable",
+                  source: runtimeThreadAuthorizationSource
+                });
+                return;
+              }
+
               /*
                * Runtime GC authorization.
                *
@@ -3646,6 +3672,11 @@ async function startBot(
                   event.senderID ==
                   api.getCurrentUserID()
                 ) {
+                  logMqttDiagnostic("event_filtered", {
+                    type: event.type || null,
+                    threadID: String(event.threadID),
+                    reason: "unauthorized_self_echo"
+                  });
                   return;
                 }
 
@@ -3655,6 +3686,11 @@ async function startBot(
                     getPrefix(event.threadID)
                   )
                 ) {
+                  logMqttDiagnostic("event_filtered", {
+                    type: event.type || null,
+                    threadID: String(event.threadID),
+                    reason: "unauthorized_non_command"
+                  });
                   return;
                 }
 
@@ -3667,9 +3703,19 @@ async function startBot(
                   Date.now() - last <
                   NOTIFIED_THREAD_TTL
                 ) {
+                  logMqttDiagnostic("event_filtered", {
+                    type: event.type || null,
+                    threadID: String(event.threadID),
+                    reason: "unauthorized_notice_cooldown"
+                  });
                   return;
                 }
 
+                logMqttDiagnostic("event_filtered", {
+                  type: event.type || null,
+                  threadID: String(event.threadID),
+                  reason: "unauthorized_group"
+                });
                 global.notifiedThreads[
                   event.threadID
                 ] = Date.now();
@@ -3690,10 +3736,17 @@ After approval, the bot will be activated automatically.`,
               if (event.messageID && event.type == "message") {
               if (storage5Message.includes(event.messageID)) {
                 const activeKey = Object.keys(callbackListenTime).pop();
+                let removedCallbacks = 0;
                 for (const key of Object.keys(callbackListenTime)) {
-                  if (key !== activeKey)
+                  if (key !== activeKey) {
                     delete callbackListenTime[key];
+                    removedCallbacks++;
+                  }
                 }
+                logMqttDiagnostic("duplicate_message_seen", {
+                  threadID: event.threadID ? String(event.threadID) : null,
+                  removedListenerCallbacks: removedCallbacks
+                });
               }
               else storage5Message.push(event.messageID);
               if (storage5Message.length > 5) storage5Message.shift();
@@ -3719,13 +3772,30 @@ After approval, the bot will be activated automatically.`,
               ) {
                 if (event.body && event.threadID) {
                   const prefix = getPrefix(event.threadID);
-                  if (event.body.startsWith(prefix))
+                  if (event.body.startsWith(prefix)) {
+                    logMqttDiagnostic("event_filtered", {
+                      type: event.type || null,
+                      threadID: String(event.threadID),
+                      reason: "globally_banned_sender"
+                    });
                     return api.sendMessage(
                       getText("login", "userBanned"),
                       event.threadID
                     );
+                  }
+                  logMqttDiagnostic("event_filtered", {
+                    type: event.type || null,
+                    threadID: String(event.threadID),
+                    reason: "globally_banned_sender"
+                  });
                   return;
-                } else return;
+                }
+                logMqttDiagnostic("event_filtered", {
+                  type: event.type || null,
+                  threadID: event.threadID ? String(event.threadID) : null,
+                  reason: "globally_banned_sender"
+                });
+                return;
               }
 
               // API CALL TRACKER
@@ -3745,11 +3815,27 @@ After approval, the bot will be activated automatically.`,
                 globalData
               );
 
-              if (hasBanned === false)
-                handlerAction(event).catch(error =>
-                  log.err("EVENT HANDLER", "Unhandled message event error", error)
-                );
-              else return log.err("GBAN", getText("login", "youAreBanned"));
+              if (hasBanned === false) {
+                logMqttDiagnostic("handler_invoked", {
+                  type: event.type || null,
+                  threadID: event.threadID ? String(event.threadID) : null
+                });
+                handlerAction(event).catch(error => {
+                  logMqttDiagnostic("event_processing_failed", {
+                    type: event.type || null,
+                    threadID: event.threadID ? String(event.threadID) : null,
+                    error: error?.message || String(error)
+                  });
+                  log.err("EVENT HANDLER", "Unhandled message event error");
+                });
+              } else {
+                logMqttDiagnostic("event_filtered", {
+                  type: event.type || null,
+                  threadID: event.threadID ? String(event.threadID) : null,
+                  reason: "bot_globally_banned"
+                });
+                return log.err("GBAN", getText("login", "youAreBanned"));
+              }
             }
 
             // ————————————————— CREATE CALLBACK ————————————————— //
@@ -3757,13 +3843,36 @@ After approval, the bot will be activated automatically.`,
               key = randomString(10) + (key || Date.now());
               callbackListenTime[key] = callBackListen;
               return function (error, event) {
-                const callback = callbackListenTime[key];
-                if (!callback)
-                  return;
+                if (event) {
+                  logMqttDiagnostic("event_parsed", {
+                    type: event.type || null,
+                    threadID: event.threadID ? String(event.threadID) : null,
+                    timestamp: event.timestamp ?? null
+                  });
+                  logMqttDiagnostic("thread_id_extracted", {
+                    type: event.type || null,
+                    threadID: event.threadID ? String(event.threadID) : null
+                  });
+                }
 
+                const callback = callbackListenTime[key];
+                if (!callback) {
+                  logMqttDiagnostic("event_dropped", {
+                    type: event?.type || null,
+                    threadID: event?.threadID ? String(event.threadID) : null,
+                    reason: "listener_callback_unregistered"
+                  });
+                  return;
+                }
+
+                logMqttDiagnostic("listener_callback_invoked", {
+                  type: event?.type || null,
+                  threadID: event?.threadID ? String(event.threadID) : null,
+                  error: error ? String(error.message || error) : null
+                });
                 const result = callback(error, event);
                 if (result && typeof result.catch === "function")
-                  result.catch(error => log.err("LISTEN_MQTT", "Unhandled listener callback error", error));
+                  result.catch(() => log.err("LISTEN_MQTT", "Unhandled listener callback error"));
               };
             }
 

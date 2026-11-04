@@ -2,6 +2,7 @@ const createFuncMessage = global.utils.message;
 const handlerCheckDB = require("./handlerCheckData.js");
 const adultOutgoing = require("./adultOutgoing.js");
 const handlerCache = new WeakMap();
+const { logMqttDiagnostic } = require("../../utils/mqttDiagnostics");
 
 module.exports = (
 	api,
@@ -61,8 +62,14 @@ module.exports = (
 				event.userID == event.senderID ||
 				event.isGroup == false
 			)
-		)
+		) {
+			logMqttDiagnostic("event_filtered", {
+				type: event.type || null,
+				threadID: event.threadID ? String(event.threadID) : null,
+				reason: "anti_inbox"
+			});
 			return;
+		}
 
 		const message = createFuncMessage(api, event);
 
@@ -72,8 +79,14 @@ module.exports = (
 		// Load handlers
 		const handlerChat = await handlerEvents(event, message);
 
-		if (!handlerChat)
+		if (!handlerChat) {
+			logMqttDiagnostic("event_filtered", {
+				type: event.type || null,
+				threadID: event.threadID ? String(event.threadID) : null,
+				reason: "no_handler"
+			});
 			return;
+		}
 
 		const {
 			onAnyEvent,
@@ -138,13 +151,7 @@ module.exports = (
 
         const messageData = event.messageReply;
 
-        console.log("[REACTION]", {
-            reaction: event.reaction,
-            reactorID,
-            messageID: messageData?.messageID,
-            targetID: messageData?.senderID,
-            threadID: event.threadID
-        });
+        console.log("[REACTION] Received");
 
         // Reaction target message না থাকলে stop
         if (
@@ -184,10 +191,7 @@ module.exports = (
                 messageData.messageID
             ) {
 
-                console.log(
-                    "[REACTION UNSEND]",
-                    messageData.messageID
-                );
+                console.log("[REACTION UNSEND]");
 
                 await message.unsend(
                     messageData.messageID,
@@ -205,10 +209,7 @@ module.exports = (
 
             if (!isAdmin) {
 
-                console.log(
-                    "[REACTION KICK] Reactor is not admin:",
-                    reactorID
-                );
+                console.log("[REACTION KICK] Reactor is not admin");
 
                 break;
             }
@@ -220,20 +221,12 @@ module.exports = (
 
             if (isTargetAdmin) {
 
-                console.log(
-                    "[REACTION KICK] Target is protected:",
-                    targetID
-                );
+                console.log("[REACTION KICK] Target is protected");
 
                 break;
             }
 
-            console.log(
-                "[REACTION KICK]",
-                targetID,
-                "from",
-                event.threadID
-            );
+            console.log("[REACTION KICK] Removing member");
 
             await api.removeUserFromGroup(
                 targetID,
@@ -244,10 +237,7 @@ module.exports = (
     }
     catch (e) {
 
-        console.error(
-            "[Reaction Error]",
-            e
-        );
+        console.error("[Reaction Error]");
     }
 
     break;
@@ -284,6 +274,10 @@ module.exports = (
 			default:
 				break;
 		}
+		logMqttDiagnostic("event_processed", {
+			type: event.type || null,
+			threadID: event.threadID ? String(event.threadID) : null
+		});
 		});
 	};
 

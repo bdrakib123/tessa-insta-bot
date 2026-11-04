@@ -1,5 +1,7 @@
 const fs = require("fs-extra");
 const path = require("path");
+const os = require("os");
+const crypto = require("crypto");
 const { createCanvas, loadImage } = require("canvas");
 const { getStreamFromURL } = global.utils;
 const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
@@ -11,10 +13,10 @@ module.exports = {
     countDown: 5,
     role: 0,
     shortDescription: {
-      en: "Get to know your partner",
+      en: "Get to know your partner"
     },
     longDescription: {
-      en: "Know your destiny and know who you will complete your life with",
+      en: "Know your destiny and know who you will complete your life with"
     },
     category: "love",
     guide: {
@@ -23,9 +25,22 @@ module.exports = {
   },
 
   onStart: async function ({ api, event, usersData }) {
+    let outputPath = null;
+    const cleanupOutput = () => {
+      if (!outputPath) return;
+      try {
+        fs.unlinkSync(outputPath);
+      } catch (error) {
+        if (error.code !== "ENOENT") {
+          console.error("prs output cleanup failed:", error.message);
+        }
+      } finally {
+        outputPath = null;
+      }
+    };
+
     try {
       const id1 = event.senderID;
-      const name1 = await usersData.getName(id1);
 
       /* ================= THREAD INFO ================= */
       const threadInfo = await api.getThreadInfo(event.threadID);
@@ -37,6 +52,17 @@ module.exports = {
             ...(user || {}),
             id: user?.id || id
           }));
+      const senderInfo = all.find(user => String(user.id) === String(id1));
+      let name1 = null;
+      try {
+        name1 = await usersData.getName(id1);
+      } catch {
+        name1 = null;
+      }
+      name1 = name1 ||
+        senderInfo?.name ||
+        senderInfo?.fullName ||
+        "Unknown";
 
       let gender1;
       for (const u of all) {
@@ -150,14 +176,13 @@ module.exports = {
         name2 = "Unknown";
       }
 
-      console.log(
-        `[PRS] Matched UID: ${id2} | Name: ${name2}`
-      );
+      console.log("[PRS] Partner profile resolved.");
 
       /* ================= LOVE % ================= */
       const rd1 = Math.floor(Math.random() * 100) + 1;
       const cc = ["0", "-1", "99.99", "-99", "-100", "101", "0.01"];
-      const djtme = [rd1, rd1, rd1, rd1, rd1, rd2 = cc[Math.floor(Math.random() * cc.length)], rd1, rd1, rd1, rd1];
+      const specialTile = cc[Math.floor(Math.random() * cc.length)];
+      const djtme = [rd1, rd1, rd1, rd1, rd1, specialTile, rd1, rd1, rd1, rd1];
       const tile = djtme[Math.floor(Math.random() * djtme.length)];
 
       /* ================= BACKGROUND ================= */
@@ -189,16 +214,47 @@ module.exports = {
       const baseImage = await loadImage(bgBuffer);
 
       /* ================= AVATARS (LOCAL CACHE) ================= */
-      const avatarPath1 = await getAvatarUrl(id1).catch(() => null);
-      const avatarPath2 = await getAvatarUrl(id2).catch(() => null);
+      const [avatarPath1, avatarPath2] = await Promise.all([
+        getAvatarUrl(id1).catch(() => null),
+        getAvatarUrl(id2).catch(() => null)
+      ]);
 
-      const avatar1 = avatarPath1 && fs.existsSync(avatarPath1)
-        ? await loadImage(avatarPath1)
-        : await loadImage(path.join(__dirname, "assets/any.png"));
+      const createPlaceholderAvatar = (name, color) => {
+        const placeholder = createCanvas(330, 330);
+        const placeholderContext = placeholder.getContext("2d");
+        const initials = String(name || "U")
+          .trim()
+          .split(/\s+/)
+          .map(word => word[0])
+          .filter(Boolean)
+          .join("")
+          .slice(0, 2)
+          .toUpperCase();
+        placeholderContext.fillStyle = color;
+        placeholderContext.fillRect(0, 0, 330, 330);
+        placeholderContext.fillStyle = "#ffffff";
+        placeholderContext.font = "bold 96px sans-serif";
+        placeholderContext.textAlign = "center";
+        placeholderContext.textBaseline = "middle";
+        placeholderContext.fillText(initials || "U", 165, 165);
+        return placeholder;
+      };
 
-      const avatar2 = avatarPath2 && fs.existsSync(avatarPath2)
-        ? await loadImage(avatarPath2)
-        : await loadImage(path.join(__dirname, "assets/avatar.png"));
+      const loadAvatar = async (avatarPath, name, color) => {
+        if (avatarPath && fs.existsSync(avatarPath)) {
+          try {
+            return await loadImage(avatarPath);
+          } catch (error) {
+            console.warn("[PRS] Cached avatar could not be decoded:", error.message);
+          }
+        }
+        return createPlaceholderAvatar(name, color);
+      };
+
+      const [avatar1, avatar2] = await Promise.all([
+        loadAvatar(avatarPath1, name1, "#ff6b9a"),
+        loadAvatar(avatarPath2, name2, "#7b68ee")
+      ]);
 
       /* ================= CANVAS ================= */
       const canvas = createCanvas(baseImage.width, baseImage.height);
@@ -209,8 +265,12 @@ module.exports = {
       ctx.drawImage(avatar2, 1018, 173, 330, 330);
 
       /* ================= OUTPUT ================= */
-      const outPath = path.join(__dirname, `prs_${Date.now()}.png`);
+      outputPath = path.join(os.tmpdir(), `prs-${process.pid}-${crypto.randomUUID()}.png`);
+      const outPath = outputPath;
       fs.writeFileSync(outPath, canvas.toBuffer());
+      const attachment = fs.createReadStream(outPath);
+      attachment.once("close", cleanupOutput);
+      attachment.once("error", cleanupOutput);
 
       return api.sendMessage(
         {
@@ -222,16 +282,15 @@ module.exports = {
             { tag: name2, id: id2 },
             { tag: name1, id: id1 }
           ],
-          attachment: fs.createReadStream(outPath)
+          attachment
         },
         event.threadID,
-        () => {
-          if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
-        },
+        cleanupOutput,
         event.messageID
       );
 
     } catch (err) {
+      cleanupOutput();
       console.error("prs command error:", err);
       return api.sendMessage(
         "❌ PRS command failed.",

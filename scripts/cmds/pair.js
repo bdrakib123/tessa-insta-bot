@@ -1,6 +1,8 @@
 const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
+const os = require("os");
+const crypto = require("crypto");
 const path = require("path");
 const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
@@ -10,7 +12,7 @@ module.exports = {
     role: 0,
     aliases: ["pr"],
     author: "Hoon",
-    category: "love",
+    category: "love"
   },
 
   onStart: async function ({ api, event, usersData }) {
@@ -21,7 +23,7 @@ module.exports = {
 
       /* ================= USER ID HELPER ================= */
 
-      function getUserID(user) {
+      const getUserID = (user) => {
         if (!user) return "";
 
         return String(
@@ -32,7 +34,7 @@ module.exports = {
           user.user_id ??
           ""
         );
-      }
+      };
 
       /* ================= SENDER DATA ================= */
 
@@ -95,7 +97,7 @@ module.exports = {
 
       /* ================= GENDER ================= */
 
-      function normalizeGender(gender) {
+      const normalizeGender = (gender) => {
         if (typeof gender === "number") {
           if ([1, 3, 8].includes(gender)) return "FEMALE";
           if ([2, 4, 9].includes(gender)) return "MALE";
@@ -138,12 +140,12 @@ module.exports = {
         if ([2, 4, 9].includes(number)) return "MALE";
 
         return null;
-      }
+      };
 
-      async function getFreshGender(
+      const getFreshGender = async (
         userID,
         currentGender
-      ) {
+      ) => {
         const normalized =
           normalizeGender(currentGender);
 
@@ -169,7 +171,7 @@ module.exports = {
 
           return null;
         }
-      }
+      };
 
       /* ================= MY GENDER ================= */
 
@@ -183,6 +185,13 @@ module.exports = {
           "❌ Your user information was not found in this group.",
           event.threadID
         );
+      }
+      if (senderName === "Unknown") {
+        senderName =
+          myData.name ||
+          myData.fullName ||
+          myData.displayName ||
+          "Unknown";
       }
 
       const myGender =
@@ -201,31 +210,24 @@ module.exports = {
       /* ================= MATCH ================= */
 
       const matchCandidates = [];
+      const eligibleUsers = users
+        .map(user => ({ user, userID: getUserID(user) }))
+        .filter(({ userID }) => userID && userID !== senderID);
 
-      for (const user of users) {
-        const userID = getUserID(user);
-
-        if (!userID || userID === senderID) {
-          continue;
-        }
-
-        const gender =
-          await getFreshGender(
-            userID,
-            user.gender ?? user.sex
-          );
-
-        if (
-          (myGender === "MALE" &&
-            gender === "FEMALE") ||
-          (myGender === "FEMALE" &&
-            gender === "MALE")
-        ) {
-          matchCandidates.push({
-            ...user,
-            id: userID,
-            gender
-          });
+      for (let offset = 0; offset < eligibleUsers.length; offset += 5) {
+        const batch = eligibleUsers.slice(offset, offset + 5);
+        const candidates = await Promise.all(batch.map(async ({ user, userID }) => ({
+          user,
+          userID,
+          gender: await getFreshGender(userID, user.gender ?? user.sex)
+        })));
+        for (const { user, userID, gender } of candidates) {
+          if (
+            (myGender === "MALE" && gender === "FEMALE") ||
+            (myGender === "FEMALE" && gender === "MALE")
+          ) {
+            matchCandidates.push({ ...user, id: userID, gender });
+          }
         }
       }
 
@@ -573,33 +575,43 @@ module.exports = {
 
       /* ================= AVATARS ================= */
 
-      const avatar1URL =
-        await getAvatarUrl(senderID);
+      const createPlaceholderAvatar = (name, color) => {
+        const placeholder = createCanvas(330, 330);
+        const placeholderContext = placeholder.getContext("2d");
+        const initials = String(name || "U")
+          .trim()
+          .split(/\s+/)
+          .map(word => word[0])
+          .filter(Boolean)
+          .join("")
+          .slice(0, 2)
+          .toUpperCase();
+        placeholderContext.fillStyle = color;
+        placeholderContext.fillRect(0, 0, 330, 330);
+        placeholderContext.fillStyle = "#ffffff";
+        placeholderContext.font = "bold 96px sans-serif";
+        placeholderContext.textAlign = "center";
+        placeholderContext.textBaseline = "middle";
+        placeholderContext.fillText(initials || "U", 165, 165);
+        return placeholder;
+      };
 
-      const avatar2URL =
-        await getAvatarUrl(
-          selectedMatchID
-        );
+      const loadAvatar = async (userID, name, color) => {
+        try {
+          const avatarURL = await getAvatarUrl(userID);
+          if (avatarURL) {
+            return await loadImage(avatarURL);
+          }
+        } catch (error) {
+          console.warn("[PAIR] Avatar unavailable:", error.message);
+        }
+        return createPlaceholderAvatar(name, color);
+      };
 
-      if (
-        !avatar1URL ||
-        !avatar2URL
-      ) {
-        return api.sendMessage(
-          "❌ Failed to get avatar.",
-          event.threadID
-        );
-      }
-
-      const avatar1 =
-        await loadImage(
-          avatar1URL
-        );
-
-      const avatar2 =
-        await loadImage(
-          avatar2URL
-        );
+      const [avatar1, avatar2] = await Promise.all([
+        loadAvatar(senderID, senderName, "#ff6b9a"),
+        loadAvatar(selectedMatchID, matchName, "#7b68ee")
+      ]);
 
       const lovePercent =
         Math.floor(
@@ -613,13 +625,13 @@ module.exports = {
 
       /* ================= DRAW HELPERS ================= */
 
-      function drawCircle(
+      const drawCircle = (
         ctx,
         img,
         x,
         y,
         size
-      ) {
+      ) => {
         ctx.save();
 
         ctx.beginPath();
@@ -643,9 +655,9 @@ module.exports = {
         );
 
         ctx.restore();
-      }
+      };
 
-      function drawDynamicUI(
+      const drawDynamicUI = (
         ctx,
         W,
         H,
@@ -653,7 +665,7 @@ module.exports = {
         name2,
         lovePercent,
         compatibility
-      ) {
+      ) => {
         ctx.shadowColor =
           "#ff4d6d";
 
@@ -824,15 +836,15 @@ module.exports = {
         );
 
         ctx.restore();
-      }
+      };
 
-      function drawNeonAvatar(
+      const drawNeonAvatar = (
         ctx,
         img,
         cx,
         cy,
         colorSet
-      ) {
+      ) => {
         const r = 100;
 
         const ring =
@@ -905,7 +917,7 @@ module.exports = {
         );
 
         ctx.restore();
-      }
+      };
 
       /* ================= DYNAMIC ================= */
 
@@ -1634,11 +1646,7 @@ module.exports = {
       /* ================= OUTPUT FIX ==================== */
       /* ================================================= */
 
-      outputPath =
-        path.join(
-          __dirname,
-          `pair_output_${process.pid}_${Date.now()}.png`
-        );
+      outputPath = path.join(os.tmpdir(), `pair-${process.pid}-${crypto.randomUUID()}.png`);
 
       /*
        * Generate the complete PNG in memory first.
@@ -1656,10 +1664,7 @@ module.exports = {
         );
       }
 
-      await fs.promises.writeFile(
-        outputPath,
-        pngBuffer
-      );
+      await fs.promises.writeFile(outputPath, pngBuffer, { flag: "wx" });
 
       /*
        * Make absolutely sure the file exists
@@ -1689,7 +1694,28 @@ module.exports = {
 
       await new Promise(
         (resolve, reject) => {
-          api.sendMessage(
+          let settled = false;
+          const attachment = fs.createReadStream(outputPath);
+          const settle = (error, result) => {
+            if (settled) return;
+            settled = true;
+            if (error) {
+              attachment?.destroy();
+              reject(error);
+            } else {
+              resolve(result);
+            }
+          };
+          attachment.once("close", () => {
+            fs.promises.unlink(outputPath).catch(error => {
+              if (error.code !== "ENOENT") {
+                console.error("[PAIR] Temporary file cleanup failed:", error.message);
+              }
+            });
+          });
+          attachment.once("error", error => settle(error));
+
+          const sendResult = api.sendMessage(
             {
               body:
 `💖✨ 𝐄𝐥𝐞𝐠𝐚𝐧𝐭 𝐏𝐚𝐢𝐫 𝐑𝐞𝐯𝐞𝐚𝐥 ✨💖
@@ -1703,21 +1729,19 @@ module.exports = {
 🌟 𝑺𝒐𝒖𝒍 𝑨𝒍𝒊𝒈𝒏𝒎𝒆𝒏𝒕: ${compatibility}%
 ━━━━━━━━━━━━━━━
 💌 𝑴𝒂𝒚 𝒕𝒉𝒊𝒔 𝒃𝒐𝒏𝒅 𝒈𝒓𝒐𝒘 𝒔𝒕𝒓𝒐𝒏𝒈𝒆𝒓 𝒆𝒗𝒆𝒓𝒚 𝒅𝒂𝒚 ✨`,
-              attachment:
-                fs.createReadStream(
-                  outputPath
-                )
+attachment
             },
             event.threadID,
             error => {
-              if (error) {
-                reject(error);
-                return;
-              }
-
-              resolve();
+settle(error);
             }
           );
+          if (sendResult && typeof sendResult.then === "function") {
+            Promise.resolve(sendResult).then(
+result => settle(null, result),
+error => settle(error)
+            );
+          }
         }
       );
 

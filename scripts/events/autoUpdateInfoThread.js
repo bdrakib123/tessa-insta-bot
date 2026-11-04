@@ -47,11 +47,8 @@ async function registerRuntimeThread(threadID, api, threadsData) {
 
   try {
     info = await api.getThreadInfo(threadID);
-  } catch (error) {
-    console.log(
-      `[Runtime Auth] getThreadInfo failed ${tid}:`,
-      error?.message || error
-    );
+  } catch {
+    console.log("[Runtime Auth] getThreadInfo failed");
 
     return false;
   }
@@ -108,24 +105,20 @@ async function registerRuntimeThread(threadID, api, threadsData) {
     hasRuntimeActivationRole(participantIDs);
 
   console.log(
-    `[Runtime Auth] ${tid}: participants=${participantIDs.length}, role2=${hasRole2}`
+    `[Runtime Auth] participants=${participantIDs.length}, role2=${hasRole2}`
   );
 
   if (hasRole2) {
     activeThreads.add(tid);
 
-    console.log(
-      `[Runtime Auth] ${tid}: Role 2 found -> ACTIVE`
-    );
+    console.log("[Runtime Auth] Role 2 found -> ACTIVE");
 
     return true;
   }
 
   activeThreads.remove(tid);
 
-  console.log(
-    `[Runtime Auth] ${tid}: Role 2 not found -> INACTIVE`
-  );
+  console.log("[Runtime Auth] Role 2 not found -> INACTIVE");
 
   return false;
 }
@@ -235,11 +228,8 @@ module.exports = {
         `[Runtime Auth] Startup Role-2 scan complete: ${activeCount} active GC(s)`
       );
 
-    } catch (error) {
-      console.log(
-        "[Runtime Auth] Startup scan error:",
-        error?.message || error
-      );
+    } catch {
+      console.log("[Runtime Auth] Startup scan error");
     }
   },
 
@@ -300,11 +290,8 @@ module.exports = {
       try {
         threadInfo =
           await threadsData.get(threadID);
-      } catch (error) {
-        console.log(
-          `[AutoUpdate] threadsData.get error ${threadID}:`,
-          error?.message || error
-        );
+      } catch {
+        console.log("[AutoUpdate] threadsData.get error");
 
         return;
       }
@@ -385,9 +372,7 @@ module.exports = {
            * participant list first.
            */
           if (botWasAdded) {
-            console.log(
-              `[Runtime Auth] Bot joined ${threadID}; checking Role 2`
-            );
+            console.log("[Runtime Auth] Bot joined; checking Role 2");
           }
 
           /**
@@ -411,11 +396,8 @@ module.exports = {
               await api.getThreadInfo(
                 threadID
               );
-          } catch (error) {
-            console.log(
-              `[AutoUpdate] getThreadInfo error ${threadID}:`,
-              error?.message || error
-            );
+          } catch {
+            console.log("[AutoUpdate] getThreadInfo error");
 
             return;
           }
@@ -453,15 +435,11 @@ module.exports = {
           if (runtimeHasRole2) {
             activeThreads.add(threadID);
 
-            console.log(
-              `[Runtime Auth] ${threadID}: Role 2 found -> ACTIVE`
-            );
+            console.log("[Runtime Auth] Role 2 found -> ACTIVE");
           } else {
             activeThreads.remove(threadID);
 
-            console.log(
-              `[Runtime Auth] ${threadID}: Role 2 not found -> INACTIVE`
-            );
+            console.log("[Runtime Auth] Role 2 not found -> INACTIVE");
 
             /*
              * ==========================================
@@ -496,15 +474,10 @@ module.exports = {
                     "data.role2ContactNotified"
                   );
 
-                  console.log(
-                    `[Runtime Auth] ${threadID}: Role 2 contact notification sent`
-                  );
+                  console.log("[Runtime Auth] Role 2 contact notification sent");
                 }
               } catch (notifyError) {
-                console.log(
-                  `[Runtime Auth] Role 2 notification error ${threadID}:`,
-                  notifyError?.message || notifyError
-                );
+                console.log("[Runtime Auth] Role 2 notification error");
               }
             }
           }
@@ -545,12 +518,8 @@ module.exports = {
               );
             }
 
-          } catch (error) {
-
-            console.log(
-              `[AutoUpdate] refreshInfo warning ${threadID}:`,
-              error?.message || error
-            );
+          } catch {
+            console.log("[AutoUpdate] refreshInfo warning");
 
           }
 
@@ -765,12 +734,8 @@ module.exports = {
            * Update whitelist
            */
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Subscribe error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Subscribe error");
 
         }
 
@@ -828,14 +793,9 @@ module.exports = {
                 "data.role2ContactNotified"
               );
 
-              console.log(
-                `[Runtime Auth] ${threadID}: Role-2 notification flag reset`
-              );
+              console.log("[Runtime Auth] Role-2 notification flag reset");
             } catch (resetError) {
-              console.log(
-                `[Runtime Auth] Failed to reset Role-2 notification flag ${threadID}:`,
-                resetError?.message || resetError
-              );
+              console.log("[Runtime Auth] Failed to reset Role-2 notification flag");
             }
             activeThreads.remove(threadID);
 
@@ -845,9 +805,7 @@ module.exports = {
              * WLT is no longer used for runtime state.
              */
 
-            console.log(
-              `[Auto-WLT] Bot left/kicked from ${threadID}`
-            );
+            console.log("[Auto-WLT] Bot left/kicked from a group");
 
             return;
           }
@@ -878,21 +836,14 @@ module.exports = {
             if (hasRole2) {
               activeThreads.add(threadID);
 
-              console.log(
-                `[Runtime Auth] ${threadID}: Role 2 remains -> ACTIVE`
-              );
+              console.log("[Runtime Auth] Role 2 remains -> ACTIVE");
             } else {
               activeThreads.remove(threadID);
 
-              console.log(
-                `[Runtime Auth] ${threadID}: Role 2 left -> INACTIVE`
-              );
+              console.log("[Runtime Auth] Role 2 left -> INACTIVE");
             }
           } catch (runtimeError) {
-            console.log(
-              `[Runtime Auth] Leave re-check error ${threadID}:`,
-              runtimeError?.message || runtimeError
-            );
+            console.log("[Runtime Auth] Leave re-check error");
           }
 
 
@@ -919,12 +870,8 @@ module.exports = {
 
           }
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Unsubscribe error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Unsubscribe error");
 
         }
 
@@ -1030,12 +977,8 @@ module.exports = {
            * Update whitelist
            */
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Admin error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Admin error");
 
         }
 
@@ -1067,12 +1010,8 @@ module.exports = {
             "threadName"
           );
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Name error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Name error");
 
         }
 
@@ -1104,12 +1043,8 @@ module.exports = {
             "imageSrc"
           );
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Image error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Image error");
 
         }
 
@@ -1141,12 +1076,8 @@ module.exports = {
             "emoji"
           );
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Icon error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Icon error");
 
         }
 
@@ -1178,12 +1109,8 @@ module.exports = {
             "threadThemeID"
           );
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Color error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Color error");
 
         }
 
@@ -1244,24 +1171,16 @@ module.exports = {
 
           }
 
-        } catch (error) {
-
-          console.log(
-            `[AutoUpdate] Nickname error ${threadID}:`,
-            error?.message || error
-          );
+        } catch {
+          console.log("[AutoUpdate] Nickname error");
 
         }
 
         return;
       }
 
-    } catch (error) {
-
-      console.log(
-        "[autoUpdateThreadInfo] Fatal error:",
-        error?.message || error
-      );
+    } catch {
+      console.log("[autoUpdateThreadInfo] Fatal error");
 
     }
   }

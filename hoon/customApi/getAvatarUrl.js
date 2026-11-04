@@ -1,20 +1,20 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 async function getAvatarUrl(uid) {
   if (!uid) return null;
 
+  let temporaryPath = null;
   try {
     uid = String(uid).trim();
-
-    const cacheDir = path.join(__dirname, "..", "cache");
-
-    if (!fs.existsSync(cacheDir)) {
-      fs.mkdirSync(cacheDir, { recursive: true });
+    if (!/^\d+$/.test(uid)) {
+      return null;
     }
 
-    // একই UID-এর জন্য একই file
+    const cacheDir = path.join(__dirname, "..", "cache");
+    await fs.promises.mkdir(cacheDir, { recursive: true });
     const filePath = path.join(
       cacheDir,
       `avatar_${uid}.jpg`
@@ -27,8 +27,6 @@ async function getAvatarUrl(uid) {
     const url =
       "https://rakib-api.vercel.app/api/fb-avatar";
 
-    console.log(`🖼️ Fetching fresh avatar: ${uid}`);
-
     const res = await axios.get(url, {
       params: {
         uid,
@@ -39,6 +37,7 @@ async function getAvatarUrl(uid) {
       responseType: "arraybuffer",
 
       timeout: 30000,
+      maxContentLength: 10 * 1024 * 1024,
 
       headers: {
         "Cache-Control": "no-cache, no-store, max-age=0",
@@ -47,26 +46,31 @@ async function getAvatarUrl(uid) {
       }
     });
 
-    if (!res.data || !res.data.length) {
+    const imageBuffer = Buffer.from(res.data || []);
+    if (!imageBuffer.length) {
       throw new Error("Empty avatar response");
     }
 
-    // পুরোনো file থাকলে replace হবে
-    fs.writeFileSync(filePath, res.data);
-
-    console.log(
-      `✅ Avatar updated: ${filePath} (${res.data.length} bytes)`
-    );
+    temporaryPath = `${filePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+    await fs.promises.writeFile(temporaryPath, imageBuffer, { flag: "wx" });
+    await fs.promises.rename(temporaryPath, filePath);
+    temporaryPath = null;
 
     return filePath;
 
   } catch (err) {
-    console.error(
-      "❌ fbAvatar API error:",
-      err.message
-    );
-
+    console.error("Avatar API error:", err?.message || String(err));
     return null;
+  } finally {
+    if (temporaryPath) {
+      try {
+        await fs.promises.unlink(temporaryPath);
+      } catch (error) {
+        if (error.code !== "ENOENT") {
+          console.error("Avatar temporary-file cleanup failed:", error.message);
+        }
+      }
+    }
   }
 }
 

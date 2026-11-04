@@ -388,7 +388,7 @@ module.exports = {
        * FANCY NAME
        * ===================================================== */
 
-      function toFancyItalic(inputName) {
+      const toFancyItalic = (inputName) => {
         const name =
           String(inputName || "");
 
@@ -454,7 +454,7 @@ module.exports = {
             ch => map[ch] || ch
           )
           .join("");
-      }
+      };
 
       const fancyName1 =
         toFancyItalic(name1);
@@ -549,7 +549,7 @@ and a story worthy of a royal legend. ✨`;
         "https://raw.githubusercontent.com/bdhoon12/baby-goat-bot/main/scripts/cmds/cache/pr.png"
       ];
 
-      async function streamToBuffer(stream) {
+      const streamToBuffer = async (stream) => {
         return new Promise(
           (resolve, reject) => {
             const chunks = [];
@@ -573,7 +573,7 @@ and a story worthy of a royal legend. ✨`;
             );
           }
         );
-      }
+      };
 
       let bgImage = null;
 
@@ -621,7 +621,7 @@ and a story worthy of a royal legend. ✨`;
        * PLACEHOLDER
        * ===================================================== */
 
-      async function createPlaceholderAvatar(name) {
+      const createPlaceholderAvatar = async (name) => {
         const size = 210;
 
         const img =
@@ -664,16 +664,16 @@ and a story worthy of a royal legend. ✨`;
         );
 
         return img;
-      }
+      };
 
       /* =====================================================
        * DOWNLOAD AVATAR
        * ===================================================== */
 
-      async function downloadAvatar(
+      const downloadAvatar = async (
         url,
         userID
-      ) {
+      ) => {
         if (
           typeof url !== "string" ||
           !/^https?:\/\//i.test(url)
@@ -765,16 +765,16 @@ and a story worthy of a royal legend. ✨`;
 
           return null;
         }
-      }
+      };
 
       /* =====================================================
        * LOAD AVATAR
        * ===================================================== */
 
-      async function loadAvatar(
+      const loadAvatar = async (
         fallbackName,
         userID
-      ) {
+      ) => {
         const uid =
           String(userID || "");
 
@@ -906,7 +906,7 @@ and a story worthy of a royal legend. ✨`;
         return createPlaceholderAvatar(
           fallbackName
         );
-      }
+      };
 
       /* =====================================================
        * LOAD BOTH AVATARS
@@ -933,17 +933,16 @@ and a story worthy of a royal legend. ✨`;
        * দুইটা completely independent call.
        */
 
-      const img1 =
-        await loadAvatar(
+      const [img1, img2] = await Promise.all([
+        loadAvatar(
           name1,
           uidI
-        );
-
-      const img2 =
-        await loadAvatar(
+        ),
+        loadAvatar(
           name2,
           matchedId
-        );
+        )
+      ]);
 
       /* =====================================================
        * RESIZE + CIRCLE
@@ -1002,9 +1001,6 @@ and a story worthy of a royal legend. ✨`;
         Readable.from(
           finalBuffer
         );
-
-      imgStream.path =
-        "pr.png";
 
       /* =====================================================
        * SEND
