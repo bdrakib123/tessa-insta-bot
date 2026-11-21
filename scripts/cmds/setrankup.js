@@ -1,92 +1,45 @@
-const { drive, getStreamFromURL, getExtFromUrl, getTime } = global.utils;
-const checkUrlRegex = /(http(s)?:\/\/.)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/;
-
 module.exports = {
-	config: {
-		name: "setrankup",
-		version: "1.2",
-		author: "NTKhang",
-		countDown: 0,
-		role: 0,
-		description: {
-			vi: "Cấu hình rankup",
-			en: "Configure rankup"
-		},
-		category: "owner",
-		guide: {
-			vi: "   {pn} text <message>: Cấu hình tin nhắn khi thành viên thăng hạng trong box chat của bạn"
-				+ "\n   Với các tham số sau:"
-				+ "\n    + {userName}: Tên thành viên"
-				+ "\n    + {userNameTag}: Tag tên thành viên"
-				+ "\n    + {oldRank}: Rank cũ của thành viên"
-				+ "\n    + {currentRank}: Rank hiện tại của thành viên"
-				+ "\n   {pn} file <link>: Cấu hình file đính kèm khi thành viên thăng hạng trong box chat của bạn"
-				+ "\n   {pn} reset: Đặt lại cấu hình mặc định",
-			en: "   {pn} text <message>: Configure the message when a member rankup in your chatbox"
-				+ "\n   With the following parameters:"
-				+ "\n    + {userName}: Member's name"
-				+ "\n    + {userNameTag}: Tag member's name"
-				+ "\n    + {oldRank}: Member's old rank"
-				+ "\n    + {currentRank}: Member's current rank"
-				+ "\n   {pn} file <link>: Configure the attachment file when a member rankup in your chatbox"
-				+ "\n   {pn} reset: Reset to default configuration"
-		}
-	},
+  config: {
+    name: "setrankup",
+    version: "1.3",
+    author: "Hoon / Instagram port",
+    countDown: 0,
+    role: 0,
+    description: {
+      en: "Configure rank-up notification text for this DM"
+    },
+    category: "owner",
+    guide: {
+      en: "{pn} text <message>\n{pn} reset"
+    }
+  },
 
-	langs: {
-		vi: {
-			changedMessage: "Đã thay đổi tin nhắn rankup thành: %1",
-			missingAttachment: "Bạn phải đính kèm ảnh để cấu hình ảnh rankup",
-			changedAttachment: "Đã thêm %1 tệp đính kèm vào rankup thành công"
-		},
-		en: {
-			changedMessage: "Changed rankup message to: %1",
-			missingAttachment: "You must attach an image to configure the rankup image",
-			changedAttachment: "Successfully added %1 attachment to rankup"
-		}
-	},
+  onStart: async function ({ args, message, event, threadsData }) {
+    const action = String(args[0] || "").toLowerCase();
 
-	onStart: async function ({ args, message, event, threadsData, getLang }) {
-		const { body, threadID, senderID } = event;
-		switch (args[0]) {
-			case "text": {
-				const newContent = body.slice(body.indexOf("text") + 5);
-				await threadsData.set(threadID, newContent, "data.rankup.message");
-				return message.reply(getLang("changedMessage", newContent));
-			}
-			case "file":
-			case "image":
-			case "mp3":
-			case "video": {
-				return message.reply("⚠️ Rank-up attachments are disabled because Google Drive credentials are not configured. Use `setrankup text <message>` instead.");
-				/*
-				const attachments = [...event.attachments, ...(event.messageReply?.attachments || [])].filter(item => ["photo", 'png', "animated_image", "video", "audio"].includes(item.type));
-				if (!attachments.length && !(args[1] || '').match(checkUrlRegex))
-					return message.reply(getLang("missingAttachment", attachments.length));
-				const { data } = await threadsData.get(threadID);
-				if (!data.rankup)
-					data.rankup = {};
-				if (!data.rankup.attachments)
-					data.rankup.attachments = [];
+    if (action === "text") {
+      const body = String(event.body || "");
+      const marker = body.toLowerCase().indexOf("text");
+      const newContent = marker >= 0 ? body.slice(marker + 4).trim() : args.slice(1).join(" ").trim();
 
-				for (const attachment of attachments) {
-					const { url } = attachment;
-					const ext = getExtFromUrl(url);
-					const fileName = `${getTime()}.${ext}`;
-					const infoFile = await drive.uploadFile(`setrankup_${threadID}_${senderID}_${fileName}`, await getStreamFromURL(url));
-					data.rankup.attachments.push(infoFile.id);
-				}
-				await threadsData.set(threadID, {
-					data
-				});
-				return message.reply(getLang("changedAttachment"));
-				*/
-			}
-			case "reset": {
-				await threadsData.set(threadID, {}, "data.rankup");
-				return message.reply("✅ Rank-up message settings reset.");
-			}
-		}
-	}
+      if (!newContent) {
+        return message.reply("⚠️ Rank-up message লিখে দাও।");
+      }
+
+      await threadsData.set(event.threadID, newContent, "data.rankup.message");
+      return message.reply("✅ Rank-up notification message updated.");
+    }
+
+    if (action === "reset") {
+      await threadsData.set(event.threadID, {}, "data.rankup");
+      return message.reply("✅ Rank-up notification settings reset.");
+    }
+
+    return message.reply(
+      "ব্যবহার:\n" +
+      "setrankup text <message>\n" +
+      "setrankup reset\n\n" +
+      "Google Drive attachment mode এই Instagram build-এ চালু নেই।"
+    );
+  }
 };
-
