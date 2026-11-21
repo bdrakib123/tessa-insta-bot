@@ -1,7 +1,6 @@
 const { loadImage, createCanvas } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -52,7 +51,7 @@ module.exports = {
     });
   },
 
-  onStart: async function ({ api, event, usersData }) {
+  onStart: async function ({ api, event, usersData, message }) {
     const tmpDir = path.join(__dirname, "tmp");
     if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir);
 
@@ -82,8 +81,10 @@ module.exports = {
     // 🔥 avatar (local cached path)
     let avatar;
     try {
-      const avatarPath = await getAvatarUrl(targetID);
-      avatar = await loadImage(avatarPath);
+      const picture = await api.getProfilePictureV2(String(targetID), { size: 640 });
+      const avatarUrl = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb;
+      if (!avatarUrl) throw new Error("Instagram profile picture unavailable");
+      avatar = await loadImage(avatarUrl);
     } catch {
       avatar = null;
     }
@@ -110,14 +111,12 @@ module.exports = {
     // export
     fs.writeFileSync(pathImg, canvas.toBuffer());
 
-    return api.sendMessage(
+    return message.reply(
       {
         body: "✅ 𝙎𝙪𝙘𝙘𝙚𝙨𝙨𝙛𝙪𝙡𝙡𝙮 𝙃𝙖𝙘𝙠𝙚𝙙 𝙏𝙝𝙞𝙨 𝙐𝙨𝙚𝙧! 💻",
         attachment: fs.createReadStream(pathImg)
       },
-      event.threadID,
-      () => fs.unlinkSync(pathImg),
-      event.messageID
+      () => fs.unlinkSync(pathImg)
     );
   }
 };
