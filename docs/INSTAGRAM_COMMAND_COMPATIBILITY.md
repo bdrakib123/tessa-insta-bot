@@ -18,6 +18,9 @@ The following 54 command files were removed because their behavior depends on Fa
 ### Fourth removal batch (1)
 `autolock` (MongoDB/Mongoose distributed lock; not compatible with the JSON-only fresh database configuration).
 
+### Fifth removal batch (3)
+`adboxonly`, `ignoreonlyadbox`, `sendnoti` (depend on Messenger-style group-admin roles/metadata; the Instagram event handler does not expose group-admin authorization, and `sendnoti` also contains a broken notification-group removal lookup).
+
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
 ## Adapted commands
@@ -38,15 +41,15 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 
 - `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain. Bot-global owner/admin permissions are local; thread-admin role checks cannot be assumed because the Instagram adapter's event handler currently sets `isGroup = false` and the thread store defaults `adminIDs` to an empty array.
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
-- `notification` and `sendnoti` are retained but are not production-ready. `notification` broadcasts to every stored thread heuristically classified as a group; this needs an explicit allowlist/confirmation and live rate-limit testing before use. `sendnoti` relies on thread-admin metadata that the current adapter does not populate, and its `remove` branch searches `groupsSendNotiData.threadIDs` even though that value is an array of group records. These are known compatibility/logic issues, not verified features.
+- `notification` is retained but not production-ready. It broadcasts to every stored thread heuristically classified as a group; this needs an explicit allowlist/confirmation and live rate-limit testing before use.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 - `shownick` calls the documented `getThreadInfo` method but relies on the optional `nicknames` field; the package documentation does not guarantee that field for Instagram threads, so the command may report no nickname even when Messenger-style nicknames are unavailable.
 
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 54 command files.
-- Remaining command JavaScript files: 290.
+- Removed from this branch: 57 command files.
+- Remaining command JavaScript files: 287.
 - Adapted or rewritten in this pass: 10 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`).
 
 ## Testing status and limitations
