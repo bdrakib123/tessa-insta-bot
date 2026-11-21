@@ -4,13 +4,16 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 50 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime:
+The following 53 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
 
-### Additional removals (22)
+### Second removal batch (22)
 `setavt`, `block`, `coverpic`, `gban`, `gchat`, `gcn`, `inactive`, `join`, `supportgc`, `show-gc`, `spamgc`, `spamkick`, `pnduser`, `thread`, `setname`, `botnick`, `adduser`, `approvedib`, `clearname`, `warn`, `filteruser`, `joindate`.
+
+### Third removal batch (3)
+`autosetname`, `out`, `ownban`.
 
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
@@ -30,14 +33,14 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 
 - `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain, but role behavior in Instagram group DMs still needs live verification.
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
-- `notification` and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
+- `notification`, `sendnoti`, and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 50 command files.
-- Remaining command JavaScript files: 294.
+- Removed from this branch: 53 command files.
+- Remaining command JavaScript files: 291.
 - Adapted or rewritten in this pass: 9 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`).
 
 ## Testing status and limitations
