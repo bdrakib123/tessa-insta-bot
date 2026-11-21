@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 const { randomString, getTime, convertTime } = global.utils;
 const { createCanvas } = require('canvas');
@@ -107,7 +108,7 @@ module.exports = {
 		}
 	},
 
-	onStart: async function ({ message, event, getLang, commandName, args, globalData, usersData, role }) {
+	onStart: async function ({ api, message, event, getLang, commandName, args, globalData, usersData, role }) {
 		if (args[0] == "rank") {
 			const rankGuessNumber = await globalData.get("rankGuessNumber", "data", []);
 			if (!rankGuessNumber.length)
@@ -137,15 +138,11 @@ module.exports = {
 		}
 		else if (args[0] == "info") {
 			const rankGuessNumber = await globalData.get("rankGuessNumber", "data", []);
-			let targetID;
-			if (Object.keys(event.mentions || {}).length)
-				targetID = Object.keys(event.mentions || {})[0];
-			else if (event.messageReply)
-				targetID = event.messageReply.senderID;
-			else if (!isNaN(args[1]))
-				targetID = args[1];
-			else
-				targetID = event.senderID;
+			const targetID = await resolveExplicitTarget({
+				api,
+				event,
+				args: [args[1]]
+			}) || String(event.senderID);
 
 			const userDataGuessNumber = rankGuessNumber.find(item => item.id == targetID);
 			if (!userDataGuessNumber)
