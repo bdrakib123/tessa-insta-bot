@@ -67,7 +67,7 @@ font 2 Hoon Hasan`
 
     } catch (err) {
       console.error(err);
-      return (message?.reply || api.sendMessage)("❌ An error occurred inside Font Command.", event.threadID, event.messageID);
+      return message.reply("❌ An error occurred inside Font Command.");
     }
   }
 };
