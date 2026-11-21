@@ -64,6 +64,8 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
 - The no-prefix command gate now treats configured `ownerBot` IDs as privileged alongside `adminBot`; previously owners had role 5 but could not use no-prefix commands because that gate checked admins only.
 - The `role` command's help and result output now uses actual newline escapes, so the list renders as readable multi-line text rather than showing literal `\\n` sequences.
+- The `onReply` handler's `Reply.delete()` now removes the map entry keyed by the original replied-to prompt message ID; it previously tried deleting the incoming reply's message ID, leaving stale reply handlers behind.
+- The Instagram event loader now supports `config.disabledEvents`. The five Messenger-group-only event handlers `autoUpdateInfoThread`, `checkwarn`, `leave`, `logsbot`, and `welcome` are disabled in this Instagram config because they rely on Facebook group membership/join/leave metadata, thread admin lists, or Messenger-only delivery assumptions. They remain in the repository as source, but are not loaded by this runtime.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
 ## Current counts
