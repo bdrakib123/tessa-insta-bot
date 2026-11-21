@@ -17,10 +17,7 @@ module.exports = {
         "{pn} <amount> [head|tail] - play solo vs bot\n" +
         "Solo mode only in Instagram DMs.",
       bn:
-        "{pn} <amount> [head|tail] - বটের বিরুদ্ধে খেলো\n" +
-        "{pn} @user <amount> - কাউকে চ্যালেঞ্জ পাঠাও (সে গ্রহণ করবে: {pn} head বা {pn} tail)\n" +
-        "{pn} head - চ্যালেঞ্জ গ্রহণ করে HEAD নির্বাচন\n" +
-        "{pn} tail - চ্যালেঞ্জ গ্রহণ করে TAIL নির্বাচন"
+        "{pn} <amount> [head|tail] - বটের বিরুদ্ধে একা খেলো"
     },
     category: "economy"
   },
@@ -172,7 +169,7 @@ module.exports = {
     // This will be handled in solo logic below.
 
     // ------------- 3) If mention present -> create a challenge -------------
-    if (Object.keys(event.mentions).length > 0) {
+    if (event.mentions && Object.keys(event.mentions).length > 0) {
       const uids = Object.keys(event.mentions);
       const targetID = uids[0];
 
