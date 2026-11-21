@@ -18,28 +18,20 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const { messageReply, threadID, messageID } = event;
 
     const name = args[0]?.trim();
 
     if (!name) {
-      return api.sendMessage(
-        "❌ Event name missing.\n\n" +
+      return message.reply("❌ Event name missing.\n\n" +
         "Use:\n" +
         "edc welcome\n\n" +
-        "Or reply to code/link and use the same command.",
-        threadID,
-        messageID
-      );
+        "Or reply to code/link and use the same command.");
     }
 
     if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
-      return api.sendMessage(
-        "❌ Invalid event name.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Invalid event name.");
     }
 
     const eventsDir = path.join(__dirname, "../events");
@@ -70,12 +62,8 @@ module.exports = {
 
     if (!source) {
       if (!fs.existsSync(savePath)) {
-        return api.sendMessage(
-          `❌ Event not found: ${name}.js\n\n` +
-          `Reply to event code/link and use:\nedc ${name}`,
-          threadID,
-          messageID
-        );
+        return message.reply(`❌ Event not found: ${name}.js\n\n` +
+          `Reply to event code/link and use:\nedc ${name}`);
       }
 
       try {
@@ -88,26 +76,18 @@ module.exports = {
           }
         );
 
-        return api.sendMessage(
-          `✅ Event is valid!\n\n` +
+        return message.reply(`✅ Event is valid!\n\n` +
           `📦 ${name}.js\n` +
           `🔍 JavaScript syntax OK.\n\n` +
-          `🔄 Restart bot if you changed it.`,
-          threadID,
-          messageID
-        );
+          `🔄 Restart bot if you changed it.`);
 
       } catch (e) {
         const errorText = e.stderr
           ? e.stderr.toString()
           : e.message;
 
-        return api.sendMessage(
-          `❌ Existing event has a syntax error:\n\n` +
-          errorText.slice(0, 1800),
-          threadID,
-          messageID
-        );
+        return message.reply(`❌ Existing event has a syntax error:\n\n` +
+          errorText.slice(0, 1800));
       }
     }
 
@@ -147,13 +127,9 @@ module.exports = {
           fetchUrl.includes("github.com") &&
           !fetchUrl.includes("raw.githubusercontent.com")
         ) {
-          return api.sendMessage(
-            "❌ GitHub webpage detected.\n\n" +
+          return message.reply("❌ GitHub webpage detected.\n\n" +
             "Use a file link like:\n" +
-            "https://github.com/user/repo/blob/main/welcome.js",
-            threadID,
-            messageID
-          );
+            "https://github.com/user/repo/blob/main/welcome.js");
         }
 
         // Pastebin
@@ -185,11 +161,7 @@ module.exports = {
           );
 
           if (!match) {
-            return api.sendMessage(
-              "❌ Cannot extract Google Docs ID.",
-              threadID,
-              messageID
-            );
+            return message.reply("❌ Cannot extract Google Docs ID.");
           }
 
           fetchUrl =
@@ -219,12 +191,8 @@ module.exports = {
           /^<!DOCTYPE html>/i.test(code) ||
           /^<html[\s>]/i.test(code)
         ) {
-          return api.sendMessage(
-            "❌ The URL returned HTML, not JavaScript.\n\n" +
-            "Use the raw GitHub link or GitHub /blob/ file link.",
-            threadID,
-            messageID
-          );
+          return message.reply("❌ The URL returned HTML, not JavaScript.\n\n" +
+            "Use the raw GitHub link or GitHub /blob/ file link.");
         }
       }
 
@@ -243,11 +211,7 @@ module.exports = {
         .trim();
 
       if (!code || code.length < 5) {
-        return api.sendMessage(
-          "❌ Empty or invalid event code.",
-          threadID,
-          messageID
-        );
+        return message.reply("❌ Empty or invalid event code.");
       }
 
       // ==========================================
@@ -280,13 +244,9 @@ module.exports = {
           ? e.stderr.toString()
           : e.message;
 
-        return api.sendMessage(
-          "❌ JavaScript syntax error.\n\n" +
+        return message.reply("❌ JavaScript syntax error.\n\n" +
           "⚠️ Old event was NOT changed.\n\n" +
-          errorText.slice(0, 1800),
-          threadID,
-          messageID
-        );
+          errorText.slice(0, 1800));
       }
 
       // ==========================================
@@ -304,8 +264,7 @@ module.exports = {
         savePath
       );
 
-      return api.sendMessage(
-        existed
+      return message.reply(existed
           ? `✅ Event updated!\n\n` +
             `📦 ${name}.js\n` +
             `🔄 Old version replaced.\n` +
@@ -314,10 +273,7 @@ module.exports = {
           : `✅ Event installed!\n\n` +
             `📦 ${name}.js\n` +
             `🔍 Syntax valid.\n\n` +
-            `🔄 Restart bot to load it.`,
-        threadID,
-        messageID
-      );
+            `🔄 Restart bot to load it.`);
 
     } catch (error) {
       console.error("[EDC ERROR]", error);
@@ -328,12 +284,8 @@ module.exports = {
         } catch {}
       }
 
-      return api.sendMessage(
-        "❌ Failed to install event.\n\n" +
-        `Reason: ${error.message || "Unknown error"}`,
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Failed to install event.\n\n" +
+        `Reason: ${error.message || "Unknown error"}`);
     }
   }
 };
