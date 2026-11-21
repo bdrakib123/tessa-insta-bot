@@ -35,17 +35,8 @@ module.exports = {
       // -------------------------
       // USER DATA
       // -------------------------
-      const threadData = await threadsData.get(event.threadID);
-      const members = threadData?.members || [];
-
-      const senderInfo = members.find(m => String(m.userID) === String(senderID));
-      const targetInfo = members.find(m => String(m.userID) === String(targetID));
-
-      const name1 = await usersData.getName(senderID)
-        .catch(() => senderInfo?.name || "User1");
-
-      const name2 = await usersData.getName(targetID)
-        .catch(() => targetInfo?.name || "User2");
+      const name1 = await usersData.getName(senderID).catch(() => "User1");
+      const name2 = await usersData.getName(targetID).catch(() => "User2");
 
       // 🔥 Local avatar path
       const getInstagramAvatar = async (uid) => {
@@ -83,6 +74,9 @@ module.exports = {
       // -------------------------
       async function loadAvatar(localPath, fallbackName) {
         try {
+          if (localPath && /^https?:\\/\\//i.test(localPath)) {
+            return await Jimp.read(localPath);
+          }
           if (localPath && fs.existsSync(localPath)) {
             return await Jimp.read(localPath);
           }
