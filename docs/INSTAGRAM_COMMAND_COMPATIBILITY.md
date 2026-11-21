@@ -288,3 +288,4 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/help.js`: corrected all three help-page cleanup calls to remove the unsupported FCA thread-ID argument.
 - `scripts/cmds/math.js`: removed the direct FCA-only `api.getUserInfo` profile lookup; uses the existing `usersData.getName(senderID)` store method with a safe fallback, matching the command's other user-data dependencies.
 - `scripts/cmds/off.js`: routed the confirmation message through `message.reply` (preserving the callback and reply-to message ID) instead of bypassing the Instagram facade with raw `api.sendMessage`.
+- `scripts/cmds/pinterest.js`: routed the final multi-image attachment send through `message.send` so thread routing and callback handling use the Instagram message facade. The command still contains `api.editMessage` calls; those remain flagged for client-method verification rather than being guessed or silently rewritten.
