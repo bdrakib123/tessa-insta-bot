@@ -1,6 +1,4 @@
-const { config } = global.GoatBot;
 const { writeFileSync } = require("fs-extra");
-const { loadOwner } = require("../../hoon/customId/ownerUid");
 
 module.exports = {
   config: {
@@ -9,7 +7,7 @@ module.exports = {
     version: "1.0",
     author: "Rakib",
     countDown: 5,
-    role: 0,
+    role: 5,
     category: "system",
 
     description: {
@@ -29,31 +27,16 @@ module.exports = {
   onStart: async function ({ message, args, event, usersData }) {
 
     // =====================================================
-    // 🔒 OWNER CHECK
+    // OWNER CHECK (Instagram account ID)
     // =====================================================
 
-    let ownerUID;
-
-    try {
-      ownerUID = await loadOwner();
-    } catch (err) {
-      console.error("[CONTROL] Failed to load owner UID:", err);
-
-      return message.reply(
-        "❌ | Owner UID load করা যাচ্ছে না।"
-      );
-    }
-
+    const config = global.GoatBot.config;
+    const ownerUIDs = Array.isArray(config.ownerBot) ? config.ownerBot.map(String) : [];
     const senderUID = String(event.senderID);
-
-    const isOwner = Array.isArray(ownerUID)
-      ? ownerUID.map(String).includes(senderUID)
-      : senderUID === String(ownerUID);
+    const isOwner = ownerUIDs.includes(senderUID);
 
     if (!isOwner) {
-      return message.reply(
-        "❌ | এই command শুধু Owner ব্যবহার করতে পারবে।"
-      );
+      return message.reply("❌ | এই command শুধু Owner ব্যবহার করতে পারবে।");
     }
 
     // =====================================================
