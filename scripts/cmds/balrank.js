@@ -228,7 +228,7 @@ module.exports = {
 
     else if (
       event.mentions &&
-      Object.keys(event.mentions).length
+      Object.keys(event.mentions || {}).length
     ) {
 
       const uid =
@@ -311,7 +311,7 @@ module.exports = {
 
     } catch (e) {
       console.log(
-        "Group count error:",
+        "DM thread count error:",
         e.message
       );
     }
@@ -358,7 +358,7 @@ module.exports = {
 🏆 𝗥𝗮𝗻𝗸
 ╰➤ #${rankPosition} / ${totalUsers}
 
-👥 𝗚𝗿𝗼𝘂𝗽𝘀
+💬 𝗗𝗠 𝗧𝗵𝗿𝗲𝗮𝗱𝘀
 ╰➤ ${groupCount}
 
 💼 𝗪𝗮𝗹𝗹𝗲𝘁
