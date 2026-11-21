@@ -110,30 +110,30 @@ module.exports = {
       `💼 Wallet: ${utils.formatMoney(wallet)}\n` +
       `🏦 Bank: ${utils.formatMoney(bank)}`;
 
-    /* ===== INITIAL MESSAGE ===== */
+    /* ===== EDITS: FOLLOW THE WORKING CRASH COMMAND PATTERN ===== */
     const sent = await message.reply(
       formatBoard(["❓", "❓", "❓"], "✨ The wheel is spinning...")
     );
     if (!sent || !sent.messageID) return;
 
-    // Keep edits sequential: parallel, un-awaited edits can finish out of order
-    // and let an old animation frame overwrite the final result.
-    const safeEdit = async (content) => {
-      try {
-        await api.editMessage(content, sent.messageID);
-        return true;
-      } catch (error) {
-        console.warn("[SLOT] Message edit failed:", error?.message || error);
-        return false;
-      }
-    };
+    // Like crash.js, trigger edits without awaiting the edit promise.
+    // The delays allow each Instagram edit request to be sent in sequence.
+    await sleep(350);
+    api.editMessage(
+      formatBoard([spin(), "❓", "❓"], "✨ Spinning...")
+      , sent.messageID
+    );
 
-    // One intermediate frame instead of three reduces Instagram edit requests.
-    await safeEdit(formatBoard([spin(), spin(), spin()], "✨ The wheel is spinning..."));
-    await sleep(200);
+    await sleep(350);
+    api.editMessage(
+      formatBoard([spin(), spin(), "❓"], "✨ Almost there...")
+      , sent.messageID
+    );
 
-    await safeEdit(
-      formatBoard([A, B, C], `${resultLine}\n\n${finalTitle}`)
+    await sleep(400);
+    api.editMessage(
+      formatBoard([A, B, C], `${resultLine}\n\n${finalTitle}`),
+      sent.messageID
     );
   }
 };
