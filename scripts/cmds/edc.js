@@ -9,7 +9,7 @@ module.exports = {
     aliases: ["edc"],
     version: "7.0",
     author: "Hoon",
-    role: 4,
+    role: 5,
     shortDescription: "Install or update event",
     longDescription: "Install event from reply code, URL, or validate existing event.",
     category: "Bot account",
