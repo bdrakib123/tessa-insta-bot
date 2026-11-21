@@ -238,3 +238,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `guessnumber` is single-player only; the unsupported `multi` mode is explicitly rejected. Its `info` lookup accepts Instagram usernames through the shared target resolver.
 - Social image commands now share an Instagram target resolver that supports reply, normalized mention IDs, numeric IDs, and @username/profile lookup. Updated: `propose`, `married`, `divorce`, `engaged`, `pregnant`, `myboy`, `mygirl`, `myking`, `myqueen`, `hug`, `slap`, `bonk`, `kill`, `angry`, `love`, `hero`, `heroine`, and `fight`.
 - Current inventory: 240 JavaScript command files remain; 104 removed from the 344-file starting inventory.
+
+- Further Instagram target coverage: `rank`, `user-stats`, `battlestats`, and `balrank` now accept a replied-to user, normalized mention ID, numeric ID, or Instagram @username/profile URL via the shared target resolver. The `dev` owner-only command now reads the current config object after reload and normalizes developer IDs as strings.
