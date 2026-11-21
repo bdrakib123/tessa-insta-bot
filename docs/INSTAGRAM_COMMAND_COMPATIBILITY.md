@@ -35,11 +35,11 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 
 ## Reviewed but retained
 
-- `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain, but role behavior in Instagram group DMs still needs live verification.
+- `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain. Bot-global owner/admin permissions are local; thread-admin role checks cannot be assumed because the Instagram adapter's event handler currently sets `isGroup = false` and the thread store defaults `adminIDs` to an empty array.
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
-- `notification`, `sendnoti`, and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
+- `notification` and `sendnoti` are retained but are not production-ready. `notification` broadcasts to every stored thread heuristically classified as a group; this needs an explicit allowlist/confirmation and live rate-limit testing before use. `sendnoti` relies on thread-admin metadata that the current adapter does not populate, and its `remove` branch searches `groupsSendNotiData.threadIDs` even though that value is an array of group records. These are known compatibility/logic issues, not verified features.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
-- `shownick` depends on `getThreadInfo().nicknames`; the method exists in the Instagram client, but the nickname field is not confirmed for all Instagram group threads.
+- `shownick` calls the documented `getThreadInfo` method but relies on the optional `nicknames` field; the package documentation does not guarantee that field for Instagram threads, so the command may report no nickname even when Messenger-style nicknames are unavailable.
 
 ## Current counts
 
