@@ -163,10 +163,7 @@ module.exports = {
 
     // DELETE OLD PAGE
     try {
-      await message.unsend(
-        Reply.messageID,
-        event.threadID
-      );
+      await message.unsend(Reply.messageID);
     } catch (err) {
       console.error(
         "[FINDFILE] Unsend failed:",
