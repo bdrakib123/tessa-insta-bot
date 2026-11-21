@@ -929,7 +929,7 @@ module.exports = {
       try {
 
         // ─────────────────────────────────────
-        // DOWNLOAD FACEBOOK MEDIA
+        // DOWNLOAD CHAT MEDIA
         // ─────────────────────────────────────
 
         const res =
@@ -1004,7 +1004,7 @@ module.exports = {
 
 
         const filename =
-          `facebook_${Date.now()}.${extension}`;
+          `instagram_${Date.now()}.${extension}`;
 
 
         // ─────────────────────────────────────
