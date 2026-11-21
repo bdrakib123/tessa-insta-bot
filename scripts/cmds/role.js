@@ -9,7 +9,7 @@ module.exports = {
     longDescription: "Role 0 থেকে Role 5 অনুযায়ী command file-এর তালিকা দেখায়",
     category: "system",
     guide: {
-      en: "{pn} <0|1|2|3|4|5>\\nExample: {pn} 5"
+      en: "{pn} <0|1|2|3|4|5>\nExample: {pn} 5"
     }
   },
 
@@ -18,13 +18,13 @@ module.exports = {
 
     if (![0, 1, 2, 3, 4, 5].includes(selectedRole)) {
       return message.reply(
-        "╭─「 ROLE COMMANDS 」\\n" +
-        "│ role 0 → Role 0 commands\\n" +
-        "│ role 1 → Role 1 commands\\n" +
-        "│ role 2 → Role 2 commands\\n" +
-        "│ role 3 → Role 3 commands\\n" +
-        "│ role 4 → Role 4 commands\\n" +
-        "│ role 5 → Role 5 commands\\n" +
+        "╭─「 ROLE COMMANDS 」\n" +
+        "│ role 0 → Role 0 commands\n" +
+        "│ role 1 → Role 1 commands\n" +
+        "│ role 2 → Role 2 commands\n" +
+        "│ role 3 → Role 3 commands\n" +
+        "│ role 4 → Role 4 commands\n" +
+        "│ role 5 → Role 5 commands\n" +
         "╰───────────────"
       );
     }
@@ -65,12 +65,12 @@ module.exports = {
 
     commands.sort((a, b) => a.name.localeCompare(b.name));
 
-    let msg = `╭─「 ROLE ${selectedRole} COMMANDS 」\\n`;
-    msg += `│ Total: ${commands.length}\\n`;
-    msg += `├───────────────\\n`;
+    let msg = `╭─「 ROLE ${selectedRole} COMMANDS 」\n`;
+    msg += `│ Total: ${commands.length}\n`;
+    msg += `├───────────────\n`;
 
     commands.forEach((cmd, index) => {
-      msg += `│ ${index + 1}. ${cmd.name} → ${cmd.file}\\n`;
+      msg += `│ ${index + 1}. ${cmd.name} → ${cmd.file}\n`;
     });
 
     msg += "╰───────────────";
