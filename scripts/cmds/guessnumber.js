@@ -33,9 +33,9 @@ module.exports = {
 		},
 		category: "game",
 		guide: {
-			vi: "  {pn} [4 | 5 | 6] [single | multi]: tạo một bàn chơi mới, với:"
+			vi: "  {pn} [4 | 5 | 6] [single]: tạo একটি single-player game, with:"
 				+ "\n    4 5 6 là số chữ số của số cần đoán, mặc định là 4."
-				+ "\n    single | multi là chế độ chơi, single là 1 người chơi, multi là nhiều người chơi, mặc định là single."
+				+ "\n    single হলো একমাত্র supported mode (Instagram DM)।"
 				+ "\n   Ví dụ:"
 				+ "\n    {pn}"
 				+ "\n    {pn} 4 single"
@@ -47,9 +47,9 @@ module.exports = {
 				+ "\n\n   {pn} rank <trang>: xem bảng xếp hạng."
 				+ "\n   {pn} info [<uid> | <@tag> | <reply> | <để trống>]: xem thông tin xếp hạng của bạn hoặc người khác."
 				+ "\n   {pn} reset: reset bảng xếp hạng (chỉ admin bot).",
-			en: "  {pn} [4 | 5 | 6] [single | multi]: create a new game, with:"
+			en: "  {pn} [4 | 5 | 6] [single]: create a single-player game, with:"
 				+ "\n    4 5 6 is the number of digits of the number to guess, default is 4."
-				+ "\n    single | multi is the game mode, single is 1 player, multi is multi player, default is single."
+				+ "\n    single is the only supported mode in Instagram DMs."
 				+ "\n   Example:"
 				+ "\n    {pn}"
 				+ "\n    {pn} 4 single"
@@ -174,7 +174,10 @@ module.exports = {
 		const levelOfDifficult = rows.find(item => item.col == col);
 		if (!levelOfDifficult)
 			return message.reply(getLang("invalidCol"));
-		const mode = args.join(" ").match(/(single|multi|-s|-m)/)?.[1] || "single";
+		const requestedMode = args.join(" ").match(/(single|multi|-s|-m)/)?.[1] || "single";
+		if (["multi", "-m"].includes(requestedMode))
+			return message.reply("⚠️ Instagram DM supports single-player mode only. Use: guessnumber 4 single");
+		const mode = "single";
 		const row = levelOfDifficult.row || 10;
 
 		const options = {
