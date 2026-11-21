@@ -166,3 +166,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Further fixes: `transfer` handles absent mention metadata; `toilet` reads Instagram avatar URLs and no longer depends on Messenger thread members; `removebg` and `deploy` secrets were moved to environment variables. `ngc` and `setcount` were removed as Messenger group-only commands.
 
 - Additional hardening: `admin` and `adminonly` now read the latest runtime config instead of retaining a stale config reference. `user` handles missing Instagram mention metadata; `weather` uses the location's timezone and requires `ACCUWEATHER_API_KEY`. `phone`'s detail helper now uses the message facade consistently.
+
+- Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
