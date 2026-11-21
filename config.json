@@ -71,9 +71,9 @@
   "credentials": {
     "gmailAccount": {
       "email": "",
-      "clientId": "",
-      "clientSecret": "",
-      "refreshToken": "",
+      "clientId": "disabled",
+      "clientSecret": "disabled",
+      "refreshToken": "disabled",
       "apiKey": ""
     },
     "gRecaptcha": {
