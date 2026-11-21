@@ -206,3 +206,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `backupdata` is Owner-only; `age`, `magic`, `mine`/`sell`, and `jail` received source-level fixes. Current inventory: 241 JavaScript command files remain; 103 removed from a 344-file starting inventory.
 
 - Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
+
+- `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
