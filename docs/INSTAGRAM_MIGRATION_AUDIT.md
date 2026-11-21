@@ -209,3 +209,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - User-management and social target updates: `user` ban/unban now safely handles missing Instagram mention metadata and resolves @usernames; `us` now accepts Instagram @username targets as well as reply/numeric/mention IDs.
 
 - Statistics labels now match their data: `spamrank`, `spamuser`, and `spamreport` display Instagram DM activity/message counts rather than claiming to identify spam. Their existing command names remain for backward compatibility.
+
+- `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
