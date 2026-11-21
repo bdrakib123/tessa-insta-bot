@@ -1,14 +1,7 @@
 const axios = require("axios");
-const { loadOwner } = require("../../hoon/customId/ownerUid");
-
-async function isOwner(uid) {
-  const owner = await loadOwner();
-
-  if (!owner) return false;
-
-  return Array.isArray(owner)
-    ? owner.map(String).includes(String(uid))
-    : String(owner) === String(uid);
+function isOwner(uid) {
+  const owners = global.GoatBot?.config?.ownerBot;
+  return Array.isArray(owners) && owners.map(String).includes(String(uid));
 }
 
 module.exports = {
@@ -17,7 +10,7 @@ module.exports = {
     aliases: ["renderdeploy", "redeploy"],
     version: "1.0",
     author: "Hoon",
-    role: 2,
+    role: 5,
     shortDescription: {
       en: "Deploy latest commit on Render"
     },
