@@ -124,3 +124,8 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 - Also removed `all` (Messenger group participant list), `autofile` (owner-group-only file loader plus Facebook user-info API), `family` (Facebook-avatar API), and `pair` (Messenger group member/gender metadata plus Facebook avatars).
 - Current inventory: 270 JavaScript command files remain; 74 have been removed in total.
+
+- Removed `badwords` because its enforcement path tries to kick users through the Messenger-only `removeUserFromGroup` API and group-admin event callback.
+- Removed `findpair`, an obsolete scanner for Facebook-avatar-dependent commands.
+- Updated `rank` to fetch avatars with Instagram `getProfilePictureV2`, with a fallback image on lookup failure.
+- Inventory: 268 command files remain; 76 have been removed. `count` remains because its own event handler tracks messages per DM thread in the JSON store.
