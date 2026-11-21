@@ -293,3 +293,5 @@ The following nine commands were restored from the original source and adapted t
 ### Client-method verification queue
 - `scripts/cmds/quiz.js` (3 calls), `scripts/cmds/quizen.js` (3 calls), and `scripts/cmds/race.js` (4 calls) use `api.editMessage`. The current `bot/utils/message.js` facade does not expose an edit method. Do not claim these commands fully work until `@eryxenx/insta-chat` 2.2.7's edit capability/signature is verified or a safe edit adapter is implemented. No speculative rewrite was made.
 - `scripts/cmds/restart.js` has an `onLoad` startup notification using raw `api.sendMessage` after a previous restart. This lifecycle callback does not receive the normal per-event `message` facade, so it needs a dedicated Instagram client signature check; left unchanged pending verification.
+- `scripts/cmds/rules.js`: corrected the old rules-page cleanup call to use the Instagram facade's single-argument `message.unsend(messageID)`.
+- Additional edit-method queue: `scripts/cmds/roulette.js` (1 call) and `scripts/cmds/rps.js` (2 calls) also depend on `api.editMessage`; left unchanged pending verification of the Instagram client method and argument contract.
