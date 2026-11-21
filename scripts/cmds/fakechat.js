@@ -1,8 +1,6 @@
 const fs = require("fs-extra");
 const path = require("path");
-const fetch = require("node-fetch");
 const { createCanvas, loadImage } = require("canvas");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 
 function wrapText(ctx, text, maxWidth) {
@@ -84,15 +82,32 @@ module.exports = {
     const messages = args.join(" ").split("-").map(a => a.trim()).filter(a => a !== "");
 
     const uid = event.messageReply.senderID;
-    let name = "User";
+    let name = "Instagram User";
+    let avatarUrl = null;
     try {
-      const info = await api.getUserInfo(uid);
-      name = info[uid]?.name || "User";
-    } catch {}
+      if (typeof api.getUserInfoV2 === "function") {
+        const info = await api.getUserInfoV2(uid);
+        const profile = info && (info[uid] || info);
+        name = profile?.name || profile?.username || name;
+        avatarUrl = profile?.profilePicUrlHd || profile?.profilePicUrl || null;
+      } else if (typeof api.getUserInfo === "function") {
+        const info = await api.getUserInfo(uid);
+        name = info?.[uid]?.name || name;
+      }
+    } catch (error) {
+      console.warn("[FAKECHAT] Instagram profile lookup failed:", error.message);
+    }
 
     let dp;
     try {
-      const avatarUrl = await getAvatarUrl(uid);
+      if (!avatarUrl && typeof api.getProfilePictureV2 === "function") {
+        const picture = await api.getProfilePictureV2(uid, { size: 640 });
+        avatarUrl = picture?.hd || picture?.url || picture?.thumb || null;
+      }
+      if (!avatarUrl && typeof api.getProfilePicture === "function") {
+        avatarUrl = await api.getProfilePicture(uid, { size: 640 });
+      }
+      if (!avatarUrl) throw new Error("Instagram profile picture unavailable");
       dp = await loadImage(avatarUrl);
     } catch (e) {
       dp = await loadImage("https://i.postimg.cc/kgjgP6QX/messenger-dp.png");
