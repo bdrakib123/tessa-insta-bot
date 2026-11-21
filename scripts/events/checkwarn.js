@@ -29,6 +29,10 @@ module.exports = {
 				for (const user of addedParticipants) {
 					const findUser = warnList.find(user => user.userID == user.userID);
 					if (findUser && findUser.list >= 3) {
+						if (typeof api.removeUserFromGroup !== "function") {
+							console.warn("[checkwarn] Instagram client does not expose removeUserFromGroup; automatic group kick skipped.");
+							continue;
+						}
 						const userName = user.fullName;
 						const uid = user.userFbId;
 						message.send({
