@@ -181,7 +181,7 @@ const RESOURCES = {
     maxGrams: 2000
   }
 };
-global.RESOURCES
+global.RESOURCES = RESOURCES;
 
 // Mining locations data (official locations)
 const MINING_LOCATIONS = {
