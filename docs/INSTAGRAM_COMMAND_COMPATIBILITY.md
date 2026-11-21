@@ -298,3 +298,5 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/sing.js`: corrected both loading-message cleanup calls to use the Instagram facade's single-argument unsend method.
 - `scripts/cmds/song.js`: corrected all three reply/loading-message cleanup calls to remove the unsupported thread-ID argument.
 - Additional edit-method queue: `scripts/cmds/slot.js` has 2 `api.editMessage` calls; left unchanged pending client-method verification.
+- `scripts/cmds/spam.js`: routed repeated outgoing messages through `message.send` so each message uses the Instagram facade's thread routing.
+- `scripts/cmds/sura.js`: corrected the selected-surah list cleanup call to use only the message ID.
