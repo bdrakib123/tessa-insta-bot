@@ -81,6 +81,8 @@ module.exports = {
       );
 
       // Get 4K API from apiUrl.json
+      const apiKey = String(process.env.ESRGAN_API_KEY || "").trim();
+      if (!apiKey) throw new Error("ESRGAN_API_KEY environment variable is not configured");
       const apiBase = await getApiUrl("4k");
 
       const apiUrl =
@@ -104,6 +106,7 @@ module.exports = {
 
       // Create multipart form
       const form = new FormData();
+      form.append("apikey", apiKey);
 
       form.append(
         "image",
