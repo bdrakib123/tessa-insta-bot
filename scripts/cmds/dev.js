@@ -7,7 +7,7 @@ module.exports = {
         version: "1.0",
         author: "Hoon",
         countDown: 2,
-        role: 4,
+        role: 5,
 
         description: {
             en: "Add, remove and list Role 4 developers"
