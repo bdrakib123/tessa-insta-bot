@@ -470,25 +470,10 @@ module.exports = {
         "📤 Sending birthday wish..."
       );
 
-      await api.sendMessage(
-        {
-          body: caption,
-
-          mentions: [
-            {
-              id: mentionID,
-              tag: targetName
-            }
-          ],
-
-          attachment:
-            fs.createReadStream(
-              outputPath
-            )
-        },
-
-        event.threadID
-      );
+      await message.reply({
+        body: caption,
+        attachment: fs.createReadStream(outputPath)
+      });
 
       console.log(
         "✅ Birthday wish sent successfully"
@@ -587,8 +572,7 @@ module.exports = {
 
       message.reply(
         `❌ Wish তৈরি করতে সমস্যা হয়েছে!\n\n` +
-        `🔧 ${error?.message || "Unknown error"}`,
-        event.threadID
+        `🔧 ${error?.message || "Unknown error"}`
       );
     }
   }
