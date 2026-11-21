@@ -2,14 +2,14 @@ module.exports = {
   config: {
     name: "info",
     aliases: ["botinfo", "about"],
-    version: "2.0",
+    version: "2.1",
     author: "Hoon / Instagram port",
     role: 0,
     category: "system",
     guide: { en: "{pn} : show Instagram bot information" }
   },
 
-  onStart: async function ({ api, event, usersData }) {
+  onStart: async function ({ api, event, usersData, message }) {
     const startedAt = Date.now();
     const botName = global.GoatBot?.config?.botName || "TESSA INSTAGRAM BOT";
     const prefix = global.GoatBot?.config?.prefix || ".";
@@ -28,9 +28,9 @@ module.exports = {
     const ping = Date.now() - startedAt;
     const totalCommands = global.GoatBot?.commands?.size || 0;
     const instagramUsername = api?.username ? "@" + api.username : "Connected account";
-    const accountID = api?.userID || api?.getCurrentUserID?.() || "Unavailable";
+    const accountID = api?.userID || (typeof api?.getCurrentUserID === "function" ? api.getCurrentUserID() : "Unavailable");
 
-    return api.sendMessage(
+    return message.reply(
       "╭━━━━━━━━━━━━━━━━━━╮\n" +
       "       🤖 TESSA INSTAGRAM BOT\n" +
       "╰━━━━━━━━━━━━━━━━━━╯\n\n" +
@@ -41,9 +41,7 @@ module.exports = {
       "⚡ Response: " + ping + " ms\n\n" +
       "⏱️ Uptime: " + h + "h " + m + "m " + s + "s\n" +
       "👥 DM users saved: " + totalUsers + "\n\n" +
-      "✅ Runtime: Instagram Direct Messages",
-      event.threadID,
-      event.messageID
+      "✅ Runtime: Instagram Direct Messages"
     );
   }
 };
