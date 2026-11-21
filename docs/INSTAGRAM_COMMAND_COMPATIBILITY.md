@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 66 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 96 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -71,7 +71,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 66 command files.
+- Removed from this branch: 96 command files.
 - Remaining command JavaScript files: 278.
 - Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `fakechat`, `inbox`).
 
@@ -136,12 +136,12 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 - Removed `botsts` because its bot-added/removed logger requires Messenger `log:subscribe` and `log:unsubscribe` events.
 - Updated `bestu` and `wish` to use Instagram profile-picture lookup; updated `pic` reaction calls and `botstats` reply calls to the Instagram facade.
-- Inventory: 266 command files remain; 78 removed in total.
+- Inventory: 296 command files remain; 78 removed in total.
 
 - Removed `botsts` because it only listens for Messenger group join/leave events.
 - Migrated `bestu` and `wish` avatar retrieval to Instagram; fixed `pic` reactions, `botstats` replies, and `phone` command reply/attachment argument order.
 - `own` now labels identifiers as Instagram user IDs.
-- Inventory: 266 command files remain; 78 removed in total.
+- Inventory: 296 command files remain; 78 removed in total.
 
 - Updated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` to use Instagram profile-picture lookup.
 - Removed `crush` and `pairme` (group member roster/gender dependent), `findlove`, `findgay`, `findlesbu` (Messenger group participant-list dependent), and `trypair` (random group target plus references to removed commands).
@@ -164,4 +164,12 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
 - Inventory remains 254 command files; 90 removed.
 
-- Final inventory: 251 command files remain; 93 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
+- Final inventory: 248 command files remain; 96 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
+
+
+### Additional reviewed changes (2026-11-21)
+- Removed `botname` (Messenger group nickname protection), `cardinfo` (Facebook Graph API profile card), and `jorip` (group-wide survey broadcast with no supported DM target roster).
+- Fixed `adc` replies, migrated `battlestats` and `condom` to Instagram profile-picture lookup, and removed an undefined-variable guard in `anicdp` that caused a ReferenceError.
+- Fixed `botoff` confirmation ordering; adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` reply paths to the Instagram message facade; corrected `clear` unsend signature.
+- `load` remains a privileged remote command installer; treat it as security-sensitive and restrict its access.
+- Inventory: 248 JavaScript command files remain; 96 command files have been removed. Remaining commands still require individual source review and live DM testing.
