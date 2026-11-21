@@ -50,6 +50,16 @@ async function start() {
   // the auto-sync) from bot/login/loadData.js *after* login, then loads scripts.
   await loadData(api);
 
+  // The Instagram account used for this personal-account bot is the default
+  // owner. Preserve any additional owner IDs explicitly configured by the user.
+  const loggedInOwnerID = String(global.InstaBot.userID || "");
+  if (loggedInOwnerID) {
+    const configuredOwners = Array.isArray(global.GoatBot.config.ownerBot)
+      ? global.GoatBot.config.ownerBot.map(String)
+      : [];
+    global.GoatBot.config.ownerBot = [...new Set([...configuredOwners, loggedInOwnerID])];
+  }
+
   loadCommands(__dirname);
   loadEvents(__dirname);
 
