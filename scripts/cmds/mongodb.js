@@ -4,7 +4,7 @@ module.exports = {
     aliases: ["mdb"],
     version: "DEBUG-GLOBAL",
     author: "Hoon",
-    role: 4,
+    role: 5,
     category: "system"
   },
 
