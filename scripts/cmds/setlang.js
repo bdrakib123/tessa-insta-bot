@@ -48,9 +48,10 @@ module.exports = {
 			langCode = null;
 
 		if (["-g", "-global", "all"].includes(args[1]?.toLowerCase())) {
+      const globalLangCode = langCode || "en";
 			if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 				return message.reply(getLang("noPermission"));
-			const pathLanguageFile = `${process.cwd()}/languages/${langCode}.lang`;
+			const pathLanguageFile = `${process.cwd()}/languages/${globalLangCode}.lang`;
 			if (!fs.existsSync(pathLanguageFile))
 				return message.reply(getLang("langNotFound", langCode));
 			const readLanguage = fs.readFileSync(pathLanguageFile, "utf-8");
@@ -70,9 +71,9 @@ module.exports = {
 					global.language[head] = {};
 				global.language[head][key] = value;
 			}
-			global.GoatBot.config.language = langCode;
+			global.GoatBot.config.language = globalLangCode;
 			fs.writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-			return message.reply(getLang("setLangForAll", langCode));
+			return message.reply(getLang("setLangForAll", globalLangCode));
 		}
 
 		await threadsData.set(event.threadID, langCode, "data.lang");
