@@ -69,7 +69,7 @@ module.exports = {
 
       // 🔥 list message unsend (FIXED)
       try {
-        await message.unsend(Reply.listMessageID, event.threadID);
+        await message.unsend(Reply.listMessageID);
       } catch (e) {
         console.log("Unsend error:", e);
       }
