@@ -410,9 +410,7 @@ module.exports = {
       ) {
         try {
           await message.unsend(
-            loadingMessage.messageID,
-            event.threadID
-          );
+            loadingMessage.messageID);
 
           console.log(
             "[SING] Loading message unsent."
@@ -520,9 +518,7 @@ module.exports = {
       ) {
         try {
           await message.unsend(
-            loadingMessage.messageID,
-            event.threadID
-          );
+            loadingMessage.messageID);
         } catch (_) {}
       }
 
