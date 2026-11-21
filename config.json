@@ -95,5 +95,8 @@
     "leave",
     "logsbot",
     "welcome"
+  ],
+  "disabledCommands": [
+    "randomchat"
   ]
 }
