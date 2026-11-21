@@ -104,3 +104,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 
 - Latest review removed `poll` because multi-voter polling is not supported by the one-to-one Instagram DM runtime. `guessnumber` now rejects multi-player mode; its `info` target and social image commands support Instagram @username lookup via the shared target resolver.
 - Current inventory: 240 command files remain; 104 removed from the 344-file starting inventory.
+
+- Further Instagram target coverage: `rank`, `user-stats`, `battlestats`, and `balrank` now accept a replied-to user, normalized mention ID, numeric ID, or Instagram @username/profile URL via the shared target resolver. The `dev` owner-only command now reads the current config object after reload and normalizes developer IDs as strings.
