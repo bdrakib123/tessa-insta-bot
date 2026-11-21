@@ -97,6 +97,7 @@
     "welcome"
   ],
   "disabledCommands": [
-    "randomchat"
+    "randomchat",
+    "autofb"
   ]
 }
