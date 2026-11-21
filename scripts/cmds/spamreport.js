@@ -5,7 +5,7 @@ module.exports = {
     version: "1.1",
     author: "Hoon",
     role: 2,
-    shortDescription: "Show top spam statistics",
+    shortDescription: "Show Instagram DM activity statistics",
     category: "system",
     guide: {
       en: "{pn}"
@@ -47,15 +47,15 @@ module.exports = {
     };
 
     const msg =
-`📊 𝗦𝗣𝗔𝗠 𝗦𝗧𝗔𝗧𝗜𝗦𝗧𝗜𝗖𝗦 (LIVE)
+`📊 𝗗𝗠 𝗔𝗖𝗧𝗜𝗩𝗜𝗧𝗬 𝗦𝗧𝗔𝗧𝗜𝗦𝗧𝗜𝗖𝗦 (LIVE)
 
-👤 Top 3 Users:
+👤 Top 3 Active Users:
 ${top(data.users, 3, getUserName)}
 
 ⚙️ Top 3 Commands:
 ${top(data.commands)}
 
-💬 Top 3 DM Threads:
+💬 Top 3 Active DM Threads:
 ${top(data.threads, 3, getThreadName)}
 `;
 
