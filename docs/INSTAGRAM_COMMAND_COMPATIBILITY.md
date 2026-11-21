@@ -36,6 +36,9 @@ The following 103 command files were removed because their behavior depends on F
 ### Tenth removal batch (1)
 `shownick` (depends on the Messenger thread `nicknames` map; the Instagram client documents thread metadata but does not guarantee this field, so the command cannot reliably return a nickname).
 
+### Eleventh removal batch (1 command + 2 data files)
+`Main.js` plus `assist_json/approved_main.json` and `assist_json/pending_main.json` (the approval tracker stored IDs and claimed to unlock commands, but no command-loader or runtime gate read these files; the existing `wlt` command is the actual thread whitelist).
+
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
 ## Adapted commands
