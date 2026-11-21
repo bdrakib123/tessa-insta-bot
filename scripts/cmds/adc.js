@@ -18,48 +18,32 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ event, args, message }) {
     const fs = require("fs");
     const path = require("path");
     const axios = require("axios");
 
-    const { threadID, messageID, messageReply, type } = event;
+    const { messageReply, type } = event;
     const fileName = args[0];
 
     if (!fileName) {
-      return api.sendMessage(
-        "❌ | Usage: reply Drive .txt link and type: adc <commandName>",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ | Usage: reply Drive .txt link and type: adc <commandName>");
     }
 
     if (type !== "message_reply" || !messageReply?.body) {
-      return api.sendMessage(
-        "❌ | Please reply to a Google Drive .txt file link.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ | Please reply to a Google Drive .txt file link.");
     }
 
     const driveLink = messageReply.body;
 
     if (!driveLink.includes("drive.google")) {
-      return api.sendMessage(
-        "❌ | This is not a Google Drive link.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ | This is not a Google Drive link.");
     }
 
     // 🔍 Extract file ID
     const idMatch = driveLink.match(/[-\w]{25,}/);
     if (!idMatch) {
-      return api.sendMessage(
-        "❌ | Invalid Google Drive link.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ | Invalid Google Drive link.");
     }
 
     const fileID = idMatch[0];
@@ -74,20 +58,12 @@ module.exports = {
 
       fs.writeFileSync(savePath, res.data);
 
-      return api.sendMessage(
-        `✅ | Applied successfully!\n📄 File: ${fileName}.js\n👉 Now type: load ${fileName}`,
-        threadID,
-        messageID
-      );
+      return message.reply(`✅ | Applied successfully!\n📄 File: ${fileName}.js\n👉 Now type: load ${fileName}`);
 
     } catch (err) {
       console.error("ADC error:", err);
 
-      return api.sendMessage(
-        `❌ | Failed to apply ${fileName}.js`,
-        threadID,
-        messageID
-      );
+      return message.reply(`❌ | Failed to apply ${fileName}.js`);
     }
   }
 };
