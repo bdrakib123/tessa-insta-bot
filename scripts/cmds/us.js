@@ -1,7 +1,6 @@
 const jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -19,7 +18,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ message, event }) {
+  onStart: async function ({ api, message, event }) {
     const senderID = event.senderID;
 
     // ✅ target (mention OR reply)
@@ -44,7 +43,7 @@ module.exports = {
       two = mentions[0];
     }
 
-    const outPath = await makeImage(one, two);
+    const outPath = await makeImage(one, two, api);
 
     return message.reply(
       {
@@ -60,13 +59,18 @@ module.exports = {
 
 // ---------------- IMAGE FUNCTION ----------------
 
-async function makeImage(one, two) {
+async function makeImage(one, two, api) {
   const bgURL =
     "https://drive.google.com/uc?export=download&id=1bOW5kMqeU3VHHN1Hg1MCSIspNktzttvj";
 
   // -------- avatars (LOCAL CACHE) --------
-  const pathOne = await getAvatarUrl(one).catch(() => null);
-  const pathTwo = await getAvatarUrl(two).catch(() => null);
+  const getInstagramAvatar = async (uid) => {
+    if (typeof api.getProfilePictureV2 !== "function") return null;
+    const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+    return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+  };
+  const pathOne = await getInstagramAvatar(one).catch(() => null);
+  const pathTwo = await getInstagramAvatar(two).catch(() => null);
 
   const avone = await loadAvatar(pathOne);
   const avtwo = await loadAvatar(pathTwo);
@@ -90,6 +94,9 @@ async function makeImage(one, two) {
 
 async function loadAvatar(localPath) {
   try {
+    if (localPath && /^https?:\/\//i.test(localPath)) {
+      return await jimp.read(localPath);
+    }
     if (localPath && fs.existsSync(localPath)) {
       return await jimp.read(localPath);
     }
