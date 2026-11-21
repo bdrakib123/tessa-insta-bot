@@ -66,7 +66,7 @@ function loadCommands(rootDir) {
   // scripts/cmds/cache and assume the dir exists; git can't track empty dirs and
   // the archive drops it, so create it here before a command touches it.
   fs.ensureDirSync(path.join(cmdPath, "cache"));
-  // getfbstate.js writes scripts/cmds/tmp/<file> the same way; ensure it too.
+  // A few remaining commands use scripts/cmds/tmp; create it on demand.
   fs.ensureDirSync(path.join(cmdPath, "tmp"));
   // `.eg.js` (example) and `.dev.js` are upstream templates, not live commands.
   const files = fs.readdirSync(cmdPath).filter((f) => f.endsWith(".js") && !f.endsWith(".eg.js") && !f.endsWith(".dev.js"));
