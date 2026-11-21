@@ -159,3 +159,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Updated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` to use Instagram profile pictures; corrected `trash`/`rajakar` reply handling.
 - Removed `sis`, `marry`, `prs`, and `ps` because they require group member lists/gender metadata.
 - Inventory: 254 command files remain; 90 removed in total.
+
+- Updated `us` avatar lookup to Instagram; updated `rct` reactions to the Instagram facade.
+- Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
+- Inventory remains 254 command files; 90 removed.
