@@ -25,9 +25,9 @@ module.exports = {
     };
 
     // resolve group name
-    const getGroupName = (tid) => {
+    const getThreadName = (tid) => {
       const t = global.db.allThreadData.find(x => x.threadID == tid);
-      return t?.threadName || "Unknown Group";
+      return t?.threadName || "Instagram DM";
     };
 
     const top = (obj, limit = 3, resolver = null) => {
@@ -55,8 +55,8 @@ ${top(data.users, 3, getUserName)}
 ⚙️ Top 3 Commands:
 ${top(data.commands)}
 
-👥 Top 3 Groups:
-${top(data.threads, 3, getGroupName)}
+💬 Top 3 DM Threads:
+${top(data.threads, 3, getThreadName)}
 `;
 
     message.reply(msg);
