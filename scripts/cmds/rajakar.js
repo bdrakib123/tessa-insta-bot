@@ -36,8 +36,9 @@ module.exports = {
 
     try {
 
-      const userInfo = await api.getUserInfo(targetID);
-      const userName = userInfo[targetID]?.name || "User";
+      const userInfo = await api.getUserInfoV2(targetID);
+      const profile = userInfo?.[targetID] || userInfo;
+      const userName = profile?.name || profile?.username || "User";
 
       // 🔥 NEW GOOGLE DRIVE BACKGROUND
       const backgroundURL =
@@ -88,7 +89,6 @@ module.exports = {
       return message.reply(
         {
           body: `‎এই যে দেখেন আমাদের নতুন রাজাকার: ${userName}`,
-          mentions: [{ tag: userName, id: targetID }],
           attachment: fs.createReadStream(imgPath)
         },
         () => {
