@@ -1,7 +1,7 @@
 const axios = require("axios");
 
 const REMOVE_API = "https://rakib-api.vercel.app/api/simma-remove";
-const API_KEY = "rakib69";
+const API_KEY = String(process.env.SIMMA_API_KEY || "").trim();
 
 module.exports.config = {
   name: "simma-remove",
@@ -20,6 +20,7 @@ module.exports.config = {
 };
 
 module.exports.onStart = async ({ api, event, args, message }) => {
+  if (!API_KEY) return message.reply("❌ SIMMA_API_KEY environment variable is not configured.");
   try {
     const target = args.join(" ").trim();
 
