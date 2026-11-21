@@ -428,7 +428,7 @@ const [bgImg, avImg] = await Promise.all([
       const xpBarStr  = "█".repeat(Math.min(10, Math.round((currentXP / xpNeeded) * 10))) +
                         "░".repeat(Math.max(0, 10 - Math.round((currentXP / xpNeeded) * 10)));
 
-      return api.sendMessage(
+      return message.reply(
         `⚔️ BATTLE PROFILE\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n` +
         `Fighter: ${name}  |  ${rankInfo.rank}\n` +
