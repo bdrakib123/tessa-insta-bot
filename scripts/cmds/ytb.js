@@ -172,7 +172,7 @@ async function handle({ type, infoVideo, message, getLang, event }) {
 		const getFormat = formats
 			.filter(f => f.hasVideo && f.hasAudio && f.quality == 'tiny' && f.audioBitrate == 128)
 			.sort((a, b) => b.contentLength - a.contentLength)
-			.find(f => f.contentLength || 0 < MAX_SIZE);
+			.find(f => Number(f.contentLength) > 0 && Number(f.contentLength) <= MAX_SIZE);
 		if (!getFormat)
 			return message.reply(getLang("noVideo"));
 		const getStream = await getStreamAndSize(getFormat.url, `${videoId}.mp4`);
@@ -218,7 +218,7 @@ async function handle({ type, infoVideo, message, getLang, event }) {
 		const getFormat = formats
 			.filter(f => f.hasAudio && !f.hasVideo)
 			.sort((a, b) => b.contentLength - a.contentLength)
-			.find(f => f.contentLength || 0 < MAX_SIZE);
+			.find(f => Number(f.contentLength) > 0 && Number(f.contentLength) <= MAX_SIZE);
 		if (!getFormat)
 			return message.reply(getLang("noAudio"));
 		const getStream = await getStreamAndSize(getFormat.url, `${videoId}.mp3`);
