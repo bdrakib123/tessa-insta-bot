@@ -75,3 +75,5 @@ The Render, Remove.bg, and AccuWeather credentials were previously present in tr
 
 - `Main.js` and its two `assist_json` files were removed because the approval tracker had no command-loader integration and could not actually unlock commands. `backupdata` is Owner-only; fixed age validation, magic stream helper, mine resource export, and jail temp directory creation.
 - Current inventory: 241 command files remain; 103 removed from the 344-file starting inventory.
+
+- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
