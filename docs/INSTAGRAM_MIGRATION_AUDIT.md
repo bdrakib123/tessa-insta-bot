@@ -97,3 +97,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `customrankcard`: the command calls `global.client.makeRankCard(...)`, but the Instagram compatibility runtime explicitly initializes `global.client.makeRankCard` to `null` and no runtime implementation assigns it. Its render action would fail.
 - Updated `setrankup` to retain working per-DM text/reset configuration while explicitly disabling the Google Drive attachment mode; this build uses placeholder/disabled Google credentials and cannot upload or retrieve those Drive attachments.
 - Inventory: 267 command files remain; 77 command files removed in total. The `rank` command now uses Instagram profile-picture lookup rather than the Facebook avatar endpoint.
+
+- Removed `botsts`: it listens for Messenger `log:subscribe` / `log:unsubscribe` events and reads Facebook participant fields, none of which are emitted by the DM-only Instagram adapter.
+- Migrated `bestu` and `wish` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
+- Migrated `pic` reactions to the message facade and corrected `botstats` replies to use `message.reply` instead of the FCA third-argument reply convention.
+- Inventory: 266 command files remain; 78 command files removed in total. These source edits are not live-account tests.
