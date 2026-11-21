@@ -133,3 +133,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `customrankcard` because its required `global.client.makeRankCard` renderer is initialized as `null` and never implemented by the Instagram runtime.
 - `setrankup` now supports per-DM text/reset settings only; Google Drive attachment configuration is explicitly disabled because credentials are placeholders.
 - Inventory: 267 command files remain; 77 removed in total.
+
+- Removed `botsts` because its bot-added/removed logger requires Messenger `log:subscribe` and `log:unsubscribe` events.
+- Updated `bestu` and `wish` to use Instagram profile-picture lookup; updated `pic` reaction calls and `botstats` reply calls to the Instagram facade.
+- Inventory: 266 command files remain; 78 removed in total.
