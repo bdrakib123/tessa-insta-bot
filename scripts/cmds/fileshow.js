@@ -7,7 +7,7 @@ module.exports = {
     version: "3.0",
     author: "Hoon",
     countDown: 5,
-    role: 4,
+    role: 5,
     category: "admin",
     guide: "{pn} <path>\nExample:\nfile uid\nfile hoon/customApi/ownerUid"
   },
