@@ -1,4 +1,4 @@
-const { config } = global.GoatBot;
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { writeFileSync } = require("fs-extra");
 
 module.exports = {
@@ -23,11 +23,12 @@ module.exports = {
         }
     },
 
-    onStart: async function ({ message, args, event, usersData }) {
+    onStart: async function ({ api, message, args, event, usersData }) {
+        const config = global.GoatBot.config;
 
-        // Make sure devUsers exists
-        if (!Array.isArray(config.devUsers))
-            config.devUsers = [];
+        // Make sure devUsers exists and compare IDs consistently.
+        if (!Array.isArray(config.devUsers)) config.devUsers = [];
+        config.devUsers = config.devUsers.map(String);
 
         const action = String(args[0] || "").toLowerCase();
 
@@ -78,14 +79,17 @@ module.exports = {
             uids = [event.messageReply.senderID];
         }
 
-        // Direct UID
-        else {
-            uids = args
-                .slice(1)
-                .filter(uid => /^\d+$/.test(uid));
+        // Direct UID or Instagram @username
+        else if (args[1]) {
+            if (/^\\d+$/.test(String(args[1]))) {
+                uids = args.slice(1).filter(uid => /^\\d+$/.test(String(uid))).map(String);
+            } else {
+                const resolved = await resolveExplicitTarget({ api, event, args: [args[1]] });
+                if (resolved) uids = [String(resolved)];
+            }
         }
 
-        uids = [...new Set(uids)];
+        uids = [...new Set(uids.map(String))];
 
         // =====================================================
         // ADD
