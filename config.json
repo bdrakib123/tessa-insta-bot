@@ -88,35 +88,5 @@
   "autoRestart": {
     "time": 432000000
   },
-  "selfListen": false,
-  "disabledCommands": [
-    "accept",
-    "ban",
-    "kick",
-    "kickall",
-    "leave",
-    "leaveall",
-    "groupinfo",
-    "grouptag",
-    "Approvedgc",
-    "pending",
-    "antiout",
-    "antichangeinfobox",
-    "setwelcome",
-    "setleave",
-    "mention",
-    "tid",
-    "multibot",
-    "getfbstate",
-    "fbcover",
-    "fbname",
-    "dbclean",
-    "dbrefresh",
-    "thdlist",
-    "thdactive",
-    "thdinactive",
-    "thdclean",
-    "token",
-    "adm"
-  ]
+  "selfListen": false
 }
