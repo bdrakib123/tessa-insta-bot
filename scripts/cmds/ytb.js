@@ -105,7 +105,7 @@ module.exports = {
 
 		if (urlYtb) {
 			const infoVideo = await getVideoInfo(args[1]);
-			handle({ type, infoVideo, message, downloadFile, getLang });
+			handle({ type, infoVideo, message, downloadFile, getLang, event });
 			return;
 		}
 
@@ -155,14 +155,14 @@ module.exports = {
 			const idvideo = infoChoice.id;
 			const infoVideo = await getVideoInfo(idvideo);
 			message.unsend(Reply.messageID, event.threadID);
-			await handle({ type, infoVideo, message, getLang });
+			await handle({ type, infoVideo, message, getLang, event });
 		}
 		else
 			message.unsend(Reply.messageID, event.threadID);
 	}
 };
 
-async function handle({ type, infoVideo, message, getLang }) {
+async function handle({ type, infoVideo, message, getLang, event }) {
 	const { title, videoId } = infoVideo;
 
 	if (type == "video") {
