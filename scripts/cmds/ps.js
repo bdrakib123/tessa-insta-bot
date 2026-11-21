@@ -463,13 +463,13 @@ and a story worthy of a royal legend. ✨`;
             : picture?.hd || picture?.url || picture?.thumb || null;
 
           console.log(
-            `[PS] getAvatarUrl(${uid}) =>`,
+            `[PS] getProfilePictureV2(${uid}) =>`,
             avatarURL || "NULL"
           );
 
         } catch (error) {
           console.log(
-            `[PS] getAvatarUrl failed ${uid}:`,
+            `[PS] getProfilePictureV2 failed ${uid}:`,
             error?.message ||
               error
           );
