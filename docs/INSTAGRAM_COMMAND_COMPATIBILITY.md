@@ -80,3 +80,13 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 The source audit has not been followed by a live Instagram login, real DM test, package installation, or runtime test from this branch. Source-level method names and signatures were checked against the published `@eryxenx/insta-chat` 2.2.7 package documentation, but runtime behavior depends on current Instagram session access and rate limits.
 
 Do not restore a deleted Facebook-only command unchanged. A replacement must be implemented against documented Instagram DM methods and tested with a real account before enabling it.
+
+
+## Follow-up compatibility findings
+
+
+### Additional runtime audit — command and media handling
+- `scripts/cmds/ytb.js`: fixed both format-selection predicates so a format is selected only when its declared `contentLength` is positive and no greater than the command's configured size cap. Previously `f.contentLength || 0 < MAX_SIZE` was parsed with the wrong operator precedence and could select an oversized format before the later download-size check.
+- `scripts/cmds/randomchat.js`: preserved the source file but disabled the command in `config.json` (`disabledCommands`) because it relays messages between stored group threads, while this Instagram runtime currently models inbound conversations as personal DMs (`isGroup = false`) and its thread store explicitly documents 1:1 DM assumptions. Re-enable only after Instagram group-thread discovery, membership, reply routing, and consent behavior are verified end-to-end.
+- `bot/utils/message.js` facade uses the documented Instagram `sendMessage(form, threadID, callback, replyToMessage)` argument order and `unsendMessage(messageID)` signature. Direct calls in `randomchat` were reviewed; the command is disabled for the group-thread dependency rather than silently treating Messenger group semantics as supported.
+- Media commands inspected in this pass: `4k`, `autotiktok`, `autoyt`, `ytb`, `fakechat`, `randomchat`. Attachment upload and remote API behavior still require live Instagram testing; no runtime test is claimed.
