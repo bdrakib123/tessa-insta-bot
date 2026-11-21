@@ -120,3 +120,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Migrated `bonk` to Instagram profile-picture URLs and the message facade for its reply/error paths; retained local fallback avatars.
 - Removed `bro` because it chooses a random target from `threadsData.members` and expects group membership records; a DM-only thread cannot provide that group roster.
 - Inventory: 259 command files remain; 85 command files removed in total.
+
+- Migrated `hero`, `heroine`, `hug`, `kill`, `jail`, `lesbu`, and `love` to Instagram `getProfilePictureV2`; removed the remaining Facebook-avatar helper imports from these commands.
+- Removed `kiss`: it requires a group member roster and selects/validates targets against `threadsData.members`, which is not a supported Instagram DM group roster.
+- Fixed `miabby` FCA-style reply argument ordering and ensured its cache directory exists before writing the generated image.
+- Inventory: 258 command files remain; 86 command files removed in total.
