@@ -20,7 +20,7 @@ module.exports = {
  }
  },
 
- onStart: async function ({ api, event, usersData, threadsData }) {
+ onStart: async function ({ api, event, usersData, threadsData, message }) {
  const botStart = process.hrtime.bigint();
 
  try {
@@ -72,7 +72,7 @@ module.exports = {
  * =====================================================
  *
  * Starts exactly before api.sendMessage().
- * Stops exactly when Facebook/WonFCA callback returns.
+ * Stops exactly when the Instagram client callback returns.
  *
  * No subtraction.
  * No fixed value.
@@ -81,9 +81,8 @@ module.exports = {
 
  const apiStart = process.hrtime.bigint();
 
- api.sendMessage(
+ message.reply(
  "⚡ Loading accurate system stats...",
- event.threadID,
  (err, info) => {
 
  const apiNs = process.hrtime.bigint() - apiStart;
@@ -403,11 +402,7 @@ module.exports = {
 
  console.error(err);
 
- api.sendMessage(
- `❌ Error:\n${err.message}`,
- event.threadID,
- event.messageID
- );
+ message.reply(`❌ Error:\n${err.message}`);
  }
  }
 };
