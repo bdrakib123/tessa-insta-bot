@@ -199,14 +199,14 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - JSON DB migration: `note` no longer depends on the absent MongoDB `noteModel`; notes are stored under `usersData.data.notes`, and other users' notes cannot be modified. `loadfile` now validates relative `.js` paths and writes from the actual repository root.
 - Instagram facade updates: `phone`, `simma-teach`, `simma-remove`, and `mongodb`; username-based plain-text tagging in `mens`; Instagram profile data in `rajakar`; optional mention guards in `intro` and `transfer`; URL-avatar loading in `toilet`.
 - Permission/platform updates: `setrole` uses bot-admin permission, `off` uses bot-admin role, `clearcache` is Owner-only, `mongodb` is Owner-only, and `spamreport` reports DM threads. Removed `ngc` and `setcount` (group-only features). `removebg` and `deploy` now require environment variables for their API/deploy keys.
-- Current inventory: 240 JavaScript command files remain; 104 have been removed. Live Instagram testing is still pending.
+- Historical snapshot: 240 JavaScript command files remain; 104 have been removed. Live Instagram testing is still pending.
 
 - Latest follow-up fixes: `admin`/`adminonly` use the current config object; `user` handles absent mentions; `weather` uses the queried location timezone and requires `ACCUWEATHER_API_KEY`; `phone` uses its passed message facade in the details helper. `removebg`, `deploy`, and `weather` credentials are no longer embedded in current source.
 
 - Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
 
 - Removed `Main.js` plus `assist_json/approved_main.json` and `pending_main.json`: source inspection found no loader/runtime integration, so its approval message falsely claimed to unlock commands. The existing `wlt` command is the actual thread whitelist mechanism.
-- `backupdata` is Owner-only; `age`, `magic`, `mine`/`sell`, and `jail` received source-level fixes. Current inventory: 241 JavaScript command files remain; 103 removed from a 344-file starting inventory.
+- `backupdata` is Owner-only; `age`, `magic`, `mine`/`sell`, and `jail` received source-level fixes. Historical snapshot before the poll removal and social-command restorations: 241 JavaScript command files remain; 103 removed from a 344-file starting inventory.
 
 - Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
 
