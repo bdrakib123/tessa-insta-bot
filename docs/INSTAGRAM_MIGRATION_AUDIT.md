@@ -85,3 +85,6 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - `scripts/cmds/edit.js`: corrected the author-guard failure response to use `message.reply` instead of FCA positional `api.sendMessage`.
 - Current command inventory after this pass: 274 JavaScript command files remain; 70 command files have been removed in total. Three additional commands remain source-preserved but disabled in config (`randomchat`, `autofb`, `testdm`).
 - This is source/API compatibility review only. Instagram login, live DM delivery, and package/runtime tests have not been performed.
+
+- Additional removals in the same strict pass: `all` (requires Messenger `event.participantIDs` to mention every group member), `autofile` (only loads files in configured owner group chats and uses the Facebook user-info API), `family` (uses the Facebook-avatar endpoint), and `pair` (depends on Messenger group participant/gender metadata and Facebook avatars).
+- Updated inventory: 270 JavaScript command files remain; 74 command files have been removed in total. These removals are based on explicit source dependencies, not assumptions about future Instagram support.
