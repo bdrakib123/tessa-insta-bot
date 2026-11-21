@@ -12,25 +12,21 @@ module.exports = {
     guide: "{pn} <fileName>"
   },
 
-  onStart: async function ({ args, api, event }) {
+  onStart: async function ({ args, api, event, message }) {
     const fileName = args[0];
 
+    if (fileName && !/^[a-zA-Z0-9_-]+$/.test(fileName)) {
+      return message.reply("❌ Invalid command file name.");
+    }
+
     if (!fileName) {
-      return api.sendMessage(
-        "❌ | Please provide a file name.",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ | Please provide a file name.");
     }
 
     const filePath = path.join(__dirname, `${fileName}.js`);
 
     if (!fs.existsSync(filePath)) {
-      return api.sendMessage(
-        `❌ | File not found: ${fileName}.js`,
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(`❌ | File not found: ${fileName}.js`);
     }
 
     try {
@@ -38,27 +34,15 @@ module.exports = {
 
       // ⚠️ Prevent very large message crash
       if (fileContent.length > 15000) {
-        return api.sendMessage(
-          "⚠️ File too large! Use smaller file or split it.",
-          event.threadID,
-          event.messageID
-        );
+        return message.reply("⚠️ File too large! Use smaller file or split it.");
       }
 
-      return api.sendMessage(
-        { body: fileContent },
-        event.threadID,
-        event.messageID
-      );
+      return message.reply({ body: fileContent });
 
     } catch (err) {
       console.error("FILE READ ERROR:", err);
 
-      return api.sendMessage(
-        "❌ | Failed to read file.",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ | Failed to read file.");
     }
   }
 };
