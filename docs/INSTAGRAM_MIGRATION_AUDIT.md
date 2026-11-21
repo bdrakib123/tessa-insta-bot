@@ -42,7 +42,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Phase 1: Map startup, login, listener, event normalization, message API, and database contracts.
 - Phase 2: Port the Instagram adapter/runtime into this repository behind the isolated branch.
 - Phase 3: Adapt the bootstrap, dependency manifest, config, and fresh database initialization.
-- Phase 4: Audit all 344 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 103 removed, multiple adapted, 241 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
+- Phase 4: Audit all 344 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current verified inventory: 95 removed, multiple adapted, 249 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Phase 5: Run static/load tests and document unsupported Instagram capabilities before deployment.
 
 ## Follow-up audit notes (2026-11-21)
@@ -221,3 +221,10 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - `spam` remains available only to the authenticated Owner (Role 5), has a 10-message maximum, and waits one second between sends to reduce accidental Instagram rate-limit pressure.
 
 - Whitelist gate safety: `checkWhitelist` now exempts the authenticated Instagram Owner, configured developers, and bot admins from both user and thread whitelist restrictions. This prevents the account owner from locking themselves out when either whitelist mode is enabled.
+
+
+## Latest verified branch inventory (2026-11-21)
+
+- Compared the current `migration/instagram-adapter-port` tree with `main`: the starting command directory contains 344 JavaScript files; the migration branch contains 249. Exactly 95 original command files are absent and no new command filenames have been added. This supersedes older interim counts in the phase notes.
+- The 249-file inventory is a source-tree count, not a claim that every command has passed Instagram runtime testing. Syntax checks and API compatibility review are being performed in batches.
+- Tightened `adc` (remote command installer) and `event` (event-code installer) from Role 4 to Role 5 because both can install or execute arbitrary code and their descriptions identify them as owner-level tools.
