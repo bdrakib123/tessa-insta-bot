@@ -1,6 +1,6 @@
 const axios = require("axios");
 
-const API_KEY = "rakib69";
+const API_KEY = String(process.env.SIMMA_API_KEY || "").trim();
 
 const CHAT_API   = "https://rakib-api.vercel.app/api/simma-chat";
 const AI_API     = "https://rakib-api.vercel.app/api/simma-ct";
@@ -59,6 +59,7 @@ function extractReply(data) {
 
 /* ================= API CALL ================= */
 async function getReply(url, text, name) {
+  if (!API_KEY) return null;
   try {
     const res = await axios.get(url, {
       params: { text, apikey: API_KEY },
