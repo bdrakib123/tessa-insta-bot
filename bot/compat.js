@@ -124,7 +124,7 @@ function buildGoatGlobals(registry) {
   global.client = {
     dirConfig: path.join(ROOT, "config.json"),
     dirConfigCommands: path.join(ROOT, "configCommands.json"),
-    dirAccount: path.join(ROOT, "account.txt"),
+    dirAccount: path.join(ROOT, "instagram-account.txt"),
     countDown: registry.countDown,
     cache: {},
     database: {
