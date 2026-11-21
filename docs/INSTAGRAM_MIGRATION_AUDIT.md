@@ -79,7 +79,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 ### Latest strict compatibility pass
 - Removed `scripts/cmds/notice.js`: it only broadcasts to threads explicitly marked as Messenger-style groups (`isGroup === true`). This Instagram runtime is DM-only and the adapter does not provide group membership/thread discovery, so it would always find no supported targets.
-- Removed `scripts/cmds/reject.js`: its avatar helper calls a Facebook-avatar endpoint and rejects non-numeric IDs; it cannot resolve Instagram profile pictures. No unverified fallback was kept.
+- `reject` was initially removed for its Facebook-avatar dependency, then restored with Instagram `getProfilePictureV2` and explicit target resolution.
 - Removed `scripts/cmds/jsontomongodb.js` and `scripts/cmds/jsontosqlite.js`: the active database controller is JSON-only and exposes null MongoDB/SQLite models and no Sequelize instance. Those migration commands would fail if their backend checks were bypassed and cannot perform the advertised migrations in this runtime.
 - `scripts/cmds/pingall.js`: removed the undefined `event.threadID` reference from loading-message cleanup; cleanup now uses the Instagram message facade.
 - `scripts/cmds/edit.js`: corrected the author-guard failure response to use `message.reply` instead of FCA positional `api.sendMessage`.
@@ -111,23 +111,23 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Inventory: 266 JavaScript command files remain; 78 command files have been removed in total.
 
 - Migrated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` avatar retrieval to Instagram `getProfilePictureV2`; the married-card loader now accepts the returned remote image URL.
-- Removed `crush` and `pairme`: both depend on a group member roster and per-member gender fields, which the DM-only adapter does not discover or populate.
+- `crush` and `pairme` were initially removed for group roster/gender dependencies, then restored with explicit target-only Instagram DM behavior.
 - Removed `findlove`, `findgay`, and `findlesbu`: they select from Messenger group `getThreadInfo().userInfo` participant lists; a DM thread has no supported group roster.
 - Removed `trypair`: it randomly chooses a group member and dynamically invokes a command list that also referenced already-removed group/avatar commands.
 - Inventory: 260 command files remain; 84 command files removed in total.
 
 - Migrated `angry`, `dance`, `divorce`, `engaged`, `fight`, and `gay` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
 - Migrated `bonk` to Instagram profile-picture URLs and the message facade for its reply/error paths; retained local fallback avatars.
-- Removed `bro` because it chooses a random target from `threadsData.members` and expects group membership records; a DM-only thread cannot provide that group roster.
+- `bro` was initially removed because it chose random group members, then restored with explicit Instagram DM target selection.
 - Inventory: 259 command files remain; 85 command files removed in total.
 
 - Migrated `hero`, `heroine`, `hug`, `kill`, `jail`, `lesbu`, and `love` to Instagram `getProfilePictureV2`; removed the remaining Facebook-avatar helper imports from these commands.
-- Removed `kiss`: it requires a group member roster and selects/validates targets against `threadsData.members`, which is not a supported Instagram DM group roster.
+- `kiss` was initially removed because it required group-member records, then restored without the group-member dependency.
 - Fixed `miabby` FCA-style reply argument ordering and ensured its cache directory exists before writing the generated image.
 - Inventory: 258 command files remain; 86 command files removed in total.
 
 - Migrated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` away from the Facebook-avatar helper to Instagram `getProfilePictureV2`; `trash` and `rajakar` reply paths now use the message facade.
-- Removed `sis`, `marry`, `prs`, and `ps`: these commands require group member rosters, gender metadata, or group candidate selection that is unavailable in the DM-only runtime.
+- `sis`, `marry`, and `ps` were initially removed for group-roster/gender dependencies, then restored with explicit Instagram DM targets and gender-independent layouts. `prs` remains removed because it selects a random partner from a group roster.
 - Inventory: 254 command files remain; 90 command files removed in total.
 
 - Migrated `us` to Instagram profile-picture retrieval; its Jimp avatar loader now accepts remote Instagram image URLs.
@@ -196,7 +196,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 - Instagram identity fallback fixes: `refresh` now resolves a supplied @username through `getUserProfile` before updating the JSON user record; `intro` supports @handle lookup when the event has no mention-ID metadata. `busy` now supports visible @handles and correctly notifies for DND mode with no custom reason (previously the empty string was treated as inactive).
 
-- Latest command review: `poll` was removed because its multi-voter/group polling behavior cannot operate in this one-to-one Instagram DM runtime. `guessnumber` now rejects unsupported `multi` mode and its `info` subcommand resolves Instagram @handles. Shared Instagram target resolution was added for `propose`, `married`, `divorce`, `engaged`, `pregnant`, `myboy`, `mygirl`, `myking`, `myqueen`, `hug`, `slap`, `bonk`, `kill`, `angry`, `love`, `hero`, `heroine`, and `fight`. Current source inventory: 240 JavaScript commands remain; 104 have been removed from the 344-file starting inventory.
+- Latest command review: `poll` was removed because its multi-voter/group polling behavior cannot operate in this one-to-one Instagram DM runtime. `guessnumber` now rejects unsupported `multi` mode and its `info` subcommand resolves Instagram @handles. Shared Instagram target resolution was added for `propose`, `married`, `divorce`, `engaged`, `pregnant`, `myboy`, `mygirl`, `myking`, `myqueen`, `hug`, `slap`, `bonk`, `kill`, `angry`, `love`, `hero`, `heroine`, and `fight`. Current source inventory: 249 JavaScript commands remain; 95 have been removed from the 344-file starting inventory.
 
 - Further Instagram target coverage: `rank`, `user-stats`, `battlestats`, and `balrank` now accept a replied-to user, normalized mention ID, numeric ID, or Instagram @username/profile URL via the shared target resolver. The `dev` owner-only command now reads the current config object after reload and normalizes developer IDs as strings.
 
