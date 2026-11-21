@@ -59,3 +59,12 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - Removed `ngc` (Messenger group title change) and `setcount` (Messenger group member count editor); 242 command files remain after 102 removals.
 - Migrated `note` from unavailable MongoDB model to JSON user storage, fixed `loadfile` path validation/root, and updated `phone`, `simma-teach`, `simma-remove`, `mens`, `rajakar`, `transfer`, and `toilet` for Instagram DM behavior.
 - Updated permission boundaries for `setrole`, `off`, and `mongodb`; moved `removebg` and Render deploy credentials to environment variables.
+
+## Environment variables needed by optional commands
+
+- `INSTAGRAM_COOKIE` (or `instagram-account.txt`) for the Instagram login session.
+- `RENDER_DEPLOY_HOOK` for the owner-only Render deploy command.
+- `REMOVE_BG_API_KEY` for `removebg`.
+- `ACCUWEATHER_API_KEY` for `weather`.
+
+The Render, Remove.bg, and AccuWeather credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
