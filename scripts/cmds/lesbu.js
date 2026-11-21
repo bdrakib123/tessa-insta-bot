@@ -14,13 +14,13 @@ module.exports = {
     guide: "{p}lesbu @mention | reply | UID"
   },
 
-  onStart: async function ({ api, message, event }) {
+  onStart: async function ({ api, message, event, args }) {
     try {
       // 🎯 Target detect
       let targetID =
         event.messageReply?.senderID ||
         Object.keys(event.mentions || {})[0] ||
-        event.args?.[0];
+        args?.[0];
 
       if (!targetID) {
         return message.reply("❌ Please mention, reply or give UID.");
