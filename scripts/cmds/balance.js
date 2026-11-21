@@ -73,7 +73,7 @@ module.exports = {
     }
 
     // ===== MENTION USERS =====
-    if (Object.keys(event.mentions).length > 0) {
+    if (Object.keys(event.mentions || {}).length > 0) {
       let msg = "";
 
       for (const uid of Object.keys(event.mentions)) {
