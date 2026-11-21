@@ -213,3 +213,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
 
 - Removed the stale AccuWeather credential value from `configCommands.json`; the `weather` command reads only `ACCUWEATHER_API_KEY` from the runtime environment. The old key still needs rotation because it was committed previously.
+
+- Restored and adapted nine removed social-image commands that can work with an explicit Instagram DM target: `family`, `kiss`, `crush`, `bro`, `sis`, `marry`, `pairme`, `reject`, and `ps`. They no longer read Messenger group-member lists or use the Facebook avatar helper; target selection uses reply/mention/Instagram @username resolution and profile pictures from the Instagram client.
+- `customrankcard` remains removed because the Instagram runtime exposes `global.client.makeRankCard` only as `null`; the old command requires that renderer to generate its preview. Group-random commands such as `pair`, `prs`, `findlove`, and `trypair` remain removed because the DM runtime has no group participant roster.
+- Latest source inventory: 249 JavaScript command files remain; 95 have been removed from the 344-file starting inventory.
