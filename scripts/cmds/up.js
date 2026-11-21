@@ -34,10 +34,7 @@ module.exports = {
 
       const apiStart = process.hrtime.bigint();
 
-      const infoMsg = await api.sendMessage(
-        "⚡ DATA ANALYZING...",
-        event.threadID
-      );
+      const infoMsg = await message.reply("⚡ DATA ANALYZING...");
 
       const apiNs = process.hrtime.bigint() - apiStart;
       const apiMs = Number(apiNs) / 1e6;
@@ -441,7 +438,7 @@ module.exports = {
 
         ctx.font = "bold 22px sans-serif";
         ctx.fillStyle = COLOR_PURPLE;
-        ctx.fillText("FACEBOOK API", 105, 765);
+        ctx.fillText("INSTAGRAM API", 105, 765);
 
         // 3. HOST ENVIRONMENT (HALF WIDTH RIGHT)
         card(720, 480, 620, 330, "Host Environment");
@@ -544,7 +541,7 @@ module.exports = {
         // 7. DATABASE INSIGHTS (HALF WIDTH LEFT)
         card(60, 1730, 620, 280, "Database Insights");
         borderedInfoRow("Total Registered Users", `${allUsers.length}`, 100, 1840);
-        borderedInfoRow("Active Group Threads", `${allThreads.length}`, 100, 1910);
+        borderedInfoRow("Active DM Threads", `${allThreads.length}`, 100, 1910);
 
         // 8. ENGINE SPECIFICATIONS (HALF WIDTH RIGHT)
         card(720, 1730, 620, 280, "Engine Specs");
@@ -578,14 +575,14 @@ module.exports = {
 
         api.unsendMessage(messageIDToEdit);
 
-        api.sendMessage({
+        await message.reply({
           body: `🚀 Tessa Bot System\n\n⏱️ Uptime: ${uptimeBot}\n🤖 Bot MS: ${botMs.toFixed(0)}ms\n🌐 API MS: ${apiMs.toFixed(0)}ms\n📡 API Calls: ${apiCalls}\n🖥️ Server: ${host}`,
           attachment: fs.createReadStream(cachePath)
-        }, event.threadID, (err) => {
+        }, (err) => {
           if (fs.existsSync(cachePath)) {
             fs.unlinkSync(cachePath);
           }
-        }, event.messageID);
+        });
 
       }, 1000);
 
