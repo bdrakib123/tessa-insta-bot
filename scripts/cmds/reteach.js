@@ -14,9 +14,9 @@ module.exports = {
   },
 
   onStart: async function ({
-    api,
     event,
     args,
+    message,
   }) {
     const input = args
       .join(" ")
@@ -27,15 +27,11 @@ module.exports = {
     =============================== */
 
     if (!input) {
-      return api.sendMessage(
+      return message.reply(
         "⚠️ Example:\n\n" +
         "reteach hi - hello\n" +
         "reteach hi | hello\n" +
-        "reteach hi => hello",
-
-        event.threadID,
-        event.messageID
-      );
+        "reteach hi => hello");
     }
 
     /* ===============================
@@ -62,16 +58,12 @@ module.exports = {
     =============================== */
 
     if (!splitChar) {
-      return api.sendMessage(
+      return message.reply(
         "❌ Invalid format.\n\n" +
         "Use:\n" +
         "reteach hi - hello\n" +
         "reteach hi | hello\n" +
-        "reteach hi => hello",
-
-        event.threadID,
-        event.messageID
-      );
+        "reteach hi => hello");
     }
 
     /* ===============================
@@ -81,12 +73,8 @@ module.exports = {
     const parts = input.split(splitChar);
 
     if (parts.length < 2) {
-      return api.sendMessage(
-        "❌ Invalid reteach format.",
-
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(
+        "❌ Invalid reteach format.");
     }
 
     const question = parts[0]
@@ -102,21 +90,13 @@ module.exports = {
     =============================== */
 
     if (!question) {
-      return api.sendMessage(
-        "❌ Question ফাঁকা রাখা যাবে না.",
-
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(
+        "❌ Question ফাঁকা রাখা যাবে না.");
     }
 
     if (!newReply) {
-      return api.sendMessage(
-        "❌ New reply ফাঁকা রাখা যাবে না.",
-
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(
+        "❌ New reply ফাঁকা রাখা যাবে না.");
     }
 
     /* ===============================
@@ -147,18 +127,14 @@ module.exports = {
         data.status === "reteached" ||
         data.type === "full_replace"
       ) {
-        return api.sendMessage(
+        return message.reply(
           "✅ Reteach Successful!\n\n" +
           "🧠 Question: " +
           question +
           "\n" +
           "♻️ Old replies: Removed\n" +
           "💬 New reply: " +
-          newReply,
-
-          event.threadID,
-          event.messageID
-        );
+          newReply);
       }
 
       /* ===============================
@@ -170,11 +146,8 @@ module.exports = {
         data.result ||
         "✅ Reteach completed.";
 
-      return api.sendMessage(
-        msg,
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(
+        msg);
 
     } catch (error) {
       console.error(
@@ -187,14 +160,10 @@ module.exports = {
         error.response?.data?.message ||
         error.response?.data?.error;
 
-      return api.sendMessage(
+      return message.reply(
         apiError
           ? `❌ ${apiError}`
-          : "❌ API error or server not responding.",
-
-        event.threadID,
-        event.messageID
-      );
+          : "❌ API error or server not responding.");
     }
   },
 };
