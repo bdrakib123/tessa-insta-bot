@@ -226,7 +226,7 @@ module.exports = {
 			message.reply({
 				attachment: gameData.imageStream
 			}, (err, info) => {
-				message.unsend(Reply.messageID, event.threadID);
+				message.unsend(Reply.messageID);
 				global.GoatBot.onReply.set(info.messageID, {
 					commandName,
 					messageID: info.messageID,
@@ -242,7 +242,7 @@ module.exports = {
 				getLang("win", gameData.answer, gameData.tryNumber - 1, rewardPoint) :
 				getLang("loss", gameData.answer);
 			message.unsend((await oldGameData.messageData).messageID, event.threadID);
-			message.unsend(Reply.messageID, event.threadID);
+			message.unsend(Reply.messageID);
 			message.reply({
 				body: messageText,
 				attachment: gameData.imageStream
