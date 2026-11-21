@@ -31,7 +31,7 @@ module.exports = {
 		version: "1.20",
 		author: "Hoon",
 		countDown: 5,
-		role: 2,
+		role: 5,
 		description: {
 			vi: "Quản lý các tệp lệnh của bạn",
 			en: "Manage your command files"
