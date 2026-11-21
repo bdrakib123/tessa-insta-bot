@@ -281,3 +281,4 @@ The following nine commands were restored from the original source and adapted t
 
 - `scripts/cmds/tiktok.js`: corrected all seven loading/search/download cleanup calls to use `message.unsend(messageID)` without the unsupported FCA thread-ID argument. The Instagram facade only accepts the message ID; the old calls silently failed inside their cleanup guards.
 - `scripts/cmds/autotiktok.js`: corrected both wait-message cleanup calls to `message.unsend(messageID)`; removed the unsupported FCA thread-ID argument from the Instagram facade calls.
+- `scripts/cmds/dua.js`: corrected the selected-list cleanup call to `message.unsend(messageID)`; removed the unsupported FCA thread-ID argument.
