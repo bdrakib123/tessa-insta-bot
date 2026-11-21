@@ -527,7 +527,7 @@ event.messageID
      */
 
     if (!phone.specs) {
-      loading = await message.reply(`🔎 Loading "${model}"...`);
+      loading = await messageFacade.reply(`🔎 Loading "${model}"...`);
 
       const response = await axios.get(
         `${API_BASE}/api/phone`,
