@@ -112,3 +112,12 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 ### Uptime card follow-up
 - `scripts/cmds/up.js`: fixed its render-error response to use `message.reply(...)`; the successful path's direct `sendMessage(form, threadID, callback, replyToMessage)` and `unsendMessage(messageID)` calls already match the Instagram client method signatures. Confirmed `canvas` remains a declared dependency (`^2.11.2`), so this command was not disabled for a missing package.
+
+
+### Latest strict compatibility pass
+- Removed `notice` because it only targets Messenger group threads (`isGroup === true`), while this adapter is DM-only.
+- Removed `reject` because its only avatar source is a Facebook-avatar API and it does not resolve Instagram profiles.
+- Removed `jsontomongodb` and `jsontosqlite` because the selected JSON database backend exposes neither MongoDB models nor a Sequelize instance.
+- Fixed `pingall` loading-message cleanup to avoid an undefined `event` reference; fixed `edit` authorization failure output to use the Instagram message facade.
+- Inventory: 274 command files remain; 70 have been removed. `randomchat`, `autofb`, and `testdm` remain disabled in config and must not be treated as available.
+- No live Instagram account or end-to-end DM test has been run.
