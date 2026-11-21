@@ -304,3 +304,5 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/unsend.js`: corrected the command's target-message removal call to `message.unsend(messageID)`.
 - `scripts/cmds/uptime.js` has one `api.editMessage` call after its initial callback-based status message; it remains in the edit-method verification queue. Its `api.sendMessage` search hit was only a comment, not executable code.
 - `scripts/cmds/video.js`: corrected all three reply/loading-message cleanup calls to pass only the message ID to the Instagram facade.
+- `scripts/cmds/ytb.js`: corrected both reply-result cleanup paths to await `message.unsend(messageID)` with the Instagram facade's supported signature.
+- `scripts/cmds/wlt.js`: `getThreadName` probes `api.getThreadInfo` only when the method exists and falls back to `Unknown Group`; this is a graceful fallback, but group-thread metadata support remains unverified on Instagram. Not rewritten speculatively.
