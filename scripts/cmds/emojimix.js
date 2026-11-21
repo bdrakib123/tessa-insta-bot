@@ -20,44 +20,24 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const emoji1 = args[0];
     const emoji2 = args[1];
 
     if (!emoji1 || !emoji2) {
-      return api.sendMessage(
-        "❌ দুটি emoji দিন\n\nউদাহরণ:\n/em 🙂 😘",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ দুটি emoji দিন\n\nউদাহরণ:\n/em 🙂 😘");
     }
 
     try {
-      api.setMessageReaction(
-        "⏳",
-        event.messageID,
-        event.threadID,
-        () => {},
-        true
-      );
+      await message.reaction("⏳", event.messageID);
 
       // Get Emoji Kitchen image URL
       const imageUrl = emojiMixer(emoji1, emoji2);
 
       if (!imageUrl) {
-        api.setMessageReaction(
-          "❌",
-          event.messageID,
-          event.threadID,
-          () => {},
-          true
-        );
+        await message.reaction("❌", event.messageID);
 
-        return api.sendMessage(
-          `😢 ${emoji1} + ${emoji2} mix করা সম্ভব নয়।`,
-          event.threadID,
-          event.messageID
-        );
+        return message.reply(`😢 ${emoji1} + ${emoji2} mix করা সম্ভব নয়।`);
       }
 
       // Download image as stream
@@ -69,39 +49,19 @@ module.exports = {
         }
       });
 
-      api.setMessageReaction(
-        "✨",
-        event.messageID,
-        event.threadID,
-        () => {},
-        true
-      );
+      await message.reaction("✨", event.messageID);
 
-      return api.sendMessage(
-        {
+      return message.reply({
           body: `✨ ${emoji1} + ${emoji2}`,
           attachment: response.data
-        },
-        event.threadID,
-        event.messageID
-      );
+        });
 
     } catch (error) {
       console.error("[EmojiMix]", error);
 
-      api.setMessageReaction(
-        "❌",
-        event.messageID,
-        event.threadID,
-        () => {},
-        true
-      );
+      await message.reaction("❌", event.messageID);
 
-      return api.sendMessage(
-        "❌ Emoji mix করতে গিয়ে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ Emoji mix করতে গিয়ে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     }
   }
 };
