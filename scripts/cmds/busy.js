@@ -59,21 +59,38 @@ module.exports = {
 		);
 	},
 
-	onChat: async ({ event, message, getLang }) => {
-		const { mentions } = event;
+	onChat: async ({ api, event, message, getLang }) => {
+		const targets = new Map();
+		const mentions = event.mentions || {};
 
-		if (!mentions || Object.keys(mentions).length == 0)
-			return;
-		const arrayMentions = Object.keys(mentions);
+		for (const [userID, displayName] of Object.entries(mentions)) {
+			targets.set(String(userID), String(displayName || userID).replace("@", ""));
+		}
 
-		for (const userID of arrayMentions) {
-			const reasonBusy = global.db.allUserData.find(item => item.userID == userID)?.data.busy || false;
-			if (reasonBusy !== false) {
-				return message.reply(
-					reasonBusy ?
-						getLang("alreadyOnWithReason", mentions[userID].replace("@", ""), reasonBusy) :
-						getLang("alreadyOn", mentions[userID].replace("@", "")));
+		// Instagram event payloads do not always expose Messenger-style
+		// mention metadata. Resolve visible @handles when that metadata is absent.
+		if (targets.size === 0 && typeof api.getUserProfile === "function") {
+			const handles = [...new Set((String(event.body || "").match(/(?:^|\\s)@([A-Za-z0-9._]{1,30})/g) || [])
+				.map(value => value.trim().slice(1)))].slice(0, 5);
+			for (const handle of handles) {
+				try {
+					const profile = await api.getUserProfile(handle);
+					const userID = profile?.id || profile?.pk || profile?.user_id;
+					if (userID != null) targets.set(String(userID), profile?.username || handle);
+				} catch (_) {}
 			}
+		}
+
+		for (const [userID, displayName] of targets) {
+			const userData = (global.db?.allUserData || []).find(item => String(item.userID) === userID);
+			if (!userData || !Object.prototype.hasOwnProperty.call(userData.data || {}, "busy")) continue;
+
+			const reasonBusy = String(userData.data.busy || "").trim();
+			return message.reply(
+				reasonBusy
+					? getLang("alreadyOnWithReason", displayName, reasonBusy)
+					: getLang("alreadyOn", displayName)
+			);
 		}
 	}
 };
