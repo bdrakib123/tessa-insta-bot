@@ -60,6 +60,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `inbox` now replies to the current Instagram conversation's `threadID`; it no longer incorrectly passes the sender's user ID as a conversation ID.
 - The inbound handler now uses the package-documented `markThreadSeen(threadID, itemID)` method for the existing autoseen toggle; the previous FCA-only `markAsRead` / `markAsDelivered` calls were not part of the documented Instagram client surface.
 - The message facade now calls the Instagram client's documented `unsendMessage(messageID)` signature only; it no longer forwards FCA callback/thread arguments. The reaction watcher uses the native API's separate `unsendMessage(threadID, itemID)` signature.
+- `ytb` now passes its event into the shared download handler; its completion callbacks previously referenced an out-of-scope `event` when trying to remove the loading message. The command's video/audio attachment delivery still needs a live DM test.
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
