@@ -22,7 +22,7 @@ module.exports = {
 
     if (event.type === "message_reply" && event.messageReply?.senderID) {
       targetID = event.messageReply.senderID;
-    } else if (event.mentions && Object.keys(event.mentions).length > 0) {
+    } else if (event.mentions && Object.keys(event.mentions || {}).length > 0) {
       targetID = Object.keys(event.mentions)[0];
     }
 
