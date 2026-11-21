@@ -197,3 +197,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Instagram facade updates: `phone`, `simma-teach`, `simma-remove`, and `mongodb`; username-based plain-text tagging in `mens`; Instagram profile data in `rajakar`; optional mention guards in `intro` and `transfer`; URL-avatar loading in `toilet`.
 - Permission/platform updates: `setrole` uses bot-admin permission, `off` uses bot-admin role, `clearcache` is Owner-only, `mongodb` is Owner-only, and `spamreport` reports DM threads. Removed `ngc` and `setcount` (group-only features). `removebg` and `deploy` now require environment variables for their API/deploy keys.
 - Current inventory: 242 JavaScript command files remain; 102 have been removed. Live Instagram testing is still pending.
+
+- Latest follow-up fixes: `admin`/`adminonly` use the current config object; `user` handles absent mentions; `weather` uses the queried location timezone and requires `ACCUWEATHER_API_KEY`; `phone` uses its passed message facade in the details helper. `removebg`, `deploy`, and `weather` credentials are no longer embedded in current source.
