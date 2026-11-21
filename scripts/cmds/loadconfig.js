@@ -26,7 +26,11 @@ module.exports = {
 	},
 
 	onStart: async function ({ message, getLang }) {
-		global.GoatBot.config = fs.readJsonSync(global.client.dirConfig);
+		const nextConfig = fs.readJsonSync(global.client.dirConfig);
+		const loggedInOwnerID = String(global.InstaBot?.userID || "");
+		const ownerIDs = Array.isArray(nextConfig.ownerBot) ? nextConfig.ownerBot.map(String) : [];
+		if (loggedInOwnerID) nextConfig.ownerBot = [...new Set([...ownerIDs, loggedInOwnerID])];
+		global.GoatBot.config = nextConfig;
 		global.GoatBot.configCommands = fs.readJsonSync(global.client.dirConfigCommands);
 		message.reply(getLang("success"));
 	}
