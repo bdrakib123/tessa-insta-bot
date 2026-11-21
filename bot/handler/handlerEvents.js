@@ -110,7 +110,17 @@ module.exports = function (api) {
     if (!threadID) return;
 
     const senderID = event.userID || event.senderID || event.author;
-    const isGroup = false; // IG personal DMs only — no box admin concept
+    const isGroup = false;
+
+    // Record every inbound Instagram DM event in the JSON-backed statistics.
+    try {
+      if (messageID && senderID) {
+        const spamTracker = require("../../scripts/utils/spamTracker");
+        await spamTracker.record({ threadID, senderID });
+      }
+    } catch (error) {
+      logger.warn("SPAM_TRACKER", error?.message || error);
+    } // IG personal DMs only — no box admin concept
 
     const { usersData, threadsData } = global.db;
     let threadData = await threadsData.get(threadID);
@@ -300,6 +310,14 @@ module.exports = function (api) {
           else return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2", commandName));
         }
         return true;
+      }
+
+      // Keep command leaderboard separate from total inbound message counts.
+      try {
+        const spamTracker = require("../../scripts/utils/spamTracker");
+        await spamTracker.increment("command", commandName);
+      } catch (error) {
+        logger.warn("SPAM_TRACKER", error?.message || error);
       }
 
       // ———————————————— countDown ———————————————— //
