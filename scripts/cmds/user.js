@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { getTime } = global.utils;
 
 module.exports = {
@@ -51,7 +52,7 @@ module.exports = {
 		}
 	},
 
-	onStart: async function ({ args, usersData, message, event, prefix, getLang }) {
+	onStart: async function ({ api, args, usersData, message, event, prefix, getLang }) {
 		const type = args[0];
 		switch (type) {
 			// find user
@@ -80,7 +81,7 @@ module.exports = {
 					reason = args.slice(1).join(" ").replace(mentions[uid], "");
 				}
 				else if (args[1]) {
-					uid = args[1];
+					uid = await resolveExplicitTarget({ api, event, args: [args[1]] });
 					reason = args.slice(2).join(" ");
 				}
 				else return message.SyntaxError();
@@ -115,12 +116,12 @@ module.exports = {
 				if (event.type == "message_reply") {
 					uid = event.messageReply.senderID;
 				}
-				else if (Object.keys(event.mentions).length > 0) {
+				else if (Object.keys(event.mentions || {}).length > 0) {
 					const { mentions } = event;
 					uid = Object.keys(mentions)[0];
 				}
 				else if (args[1]) {
-					uid = args[1];
+					uid = await resolveExplicitTarget({ api, event, args: [args[1]] });
 				}
 				else
 					return message.SyntaxError();
