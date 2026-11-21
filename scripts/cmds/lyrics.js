@@ -85,7 +85,7 @@ module.exports = {
 				`👤 Artist: ${artist}\n\n` +
 				`${lyrics}`;
 
-			// Messenger message limit check
+			// Instagram DM message length check
 			if (text.length > maxLength) {
 				text =
 					text.substring(0, maxLength) +
