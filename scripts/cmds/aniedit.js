@@ -278,7 +278,7 @@ module.exports = {
       // SEND VIDEO
       // ==========================================
 
-      await api.sendMessage(
+      await message.reply(
         {
           body:
 `🎬 𝗔𝗻𝗶𝗺𝗲 𝗘𝗱𝗶𝘁 𝗥𝗲𝗮𝗱𝘆!
