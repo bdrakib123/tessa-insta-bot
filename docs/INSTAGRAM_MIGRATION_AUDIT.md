@@ -88,3 +88,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 - Additional removals in the same strict pass: `all` (requires Messenger `event.participantIDs` to mention every group member), `autofile` (only loads files in configured owner group chats and uses the Facebook user-info API), `family` (uses the Facebook-avatar endpoint), and `pair` (depends on Messenger group participant/gender metadata and Facebook avatars).
 - Updated inventory: 270 JavaScript command files remain; 74 command files have been removed in total. These removals are based on explicit source dependencies, not assumptions about future Instagram support.
+
+- Removed `badwords`: its second-violation path calls `api.removeUserFromGroup` and registers a Messenger group-admin event callback. The Instagram client/DM adapter has no supported group-kick operation.
+- Removed `findpair`: this was only a source scanner for commands importing the Facebook-avatar helper; after those dependencies were removed/migrated, it had no remaining purpose.
+- Migrated `rank` avatar retrieval from the Facebook-avatar helper to the Instagram client's documented `getProfilePictureV2` method, retaining a fallback image when profile-picture lookup fails.
+- Inventory after this pass: 268 command files remain; 76 command files removed in total. `count` was retained because its own `onChat` handler maintains per-DM message counts in the JSON thread store; it does not require Messenger's group member list for the normal DM use case.
