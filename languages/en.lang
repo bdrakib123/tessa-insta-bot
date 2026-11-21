@@ -151,3 +151,20 @@ role.3=💎 BOT PREMIUM
 role.4=⚡ BOT DEV
 role.5=👑 OWNER
 role.unknown=👤 USER
+
+# Instagram port runtime messages
+InstaBot.starting=Starting Hoon Tessa Bot...
+InstaBot.loadingFolder=Loading %1 (%2 files)...
+InstaBot.loadedFolder=Loaded %2 of %3 %1 file(s).
+InstaBot.botIDLogged=Instagram account ID: %1
+InstaBot.listening=Instagram realtime listener is active.
+InstaBot.autoRestart=Automatic restart scheduled in %1 minute(s).
+InstaBot.autoRestartCron=Automatic restart cron expressions are not supported; use a numeric minute interval.
+InstaBot.skipped=Skipped file: %1
+InstaBot.failedCommand=Failed to load command %1: %2
+InstaBot.failedEvent=Failed to load event %1: %2
+login.sendPacing=Send pacing: %1 | global gap %2ms | thread gap %3ms | jitter %4ms
+watchdog.started=Watchdog started; stall threshold: %1 minute(s).
+watchdog.dead=Instagram session is %1. Watchdog stopped: %2
+watchdog.restart=No healthy Instagram requests after %1 recovery attempts; restarting.
+watchdog.revive=No successful Instagram request for %1 minute(s); re-arming listener. Last error: %2
