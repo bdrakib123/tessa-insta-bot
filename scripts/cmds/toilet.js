@@ -1,6 +1,5 @@
 const fs = require("fs");
 const { getStreamFromURL } = global.utils;
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const Jimp = require("jimp");
 const { Readable } = require("stream");
 
@@ -14,7 +13,7 @@ module.exports = {
     guide: "{prefix}toilet @mention | reply"
   },
 
-  onStart: async function ({ event, threadsData, message, usersData }) {
+  onStart: async function ({ api, event, threadsData, message, usersData }) {
     try {
       const senderID = event.senderID;
 
@@ -49,8 +48,13 @@ module.exports = {
         .catch(() => targetInfo?.name || "User2");
 
       // 🔥 Local avatar path
-      const avatarPath1 = await getAvatarUrl(senderID).catch(() => null);
-      const avatarPath2 = await getAvatarUrl(targetID).catch(() => null);
+      const getInstagramAvatar = async (uid) => {
+        if (typeof api.getProfilePictureV2 !== "function") return null;
+        const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+        return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      };
+      const avatarPath1 = await getInstagramAvatar(senderID).catch(() => null);
+      const avatarPath2 = await getInstagramAvatar(targetID).catch(() => null);
 
       // -------------------------
       // BACKGROUND (Drive direct link format)
