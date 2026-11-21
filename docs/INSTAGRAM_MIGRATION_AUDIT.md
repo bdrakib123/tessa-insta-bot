@@ -183,3 +183,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - `balrank` now displays tracked DM message counts rather than iterating Messenger-style thread member lists; both `balrank` and `user-stats` read the JSON statistics populated by the Instagram handler.
 
 - `control` now manages roles against the authenticated Instagram owner ID instead of the legacy Facebook owner UID source. The bulk economy mutation command `eco` is Owner-only (Role 5).
+
+- `loadconfig` now re-adds the authenticated Instagram account to `ownerBot` after reloading `config.json`, so a config reload cannot accidentally remove the active account's Owner role.
