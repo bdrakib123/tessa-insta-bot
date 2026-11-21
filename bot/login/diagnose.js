@@ -16,7 +16,7 @@ const APP_ID = "936619743392459";
 const PROBE_URL = "https://www.instagram.com/api/v1/accounts/edit/web_form_data/";
 
 function readCookieJar() {
-  const cookieFilePath = path.join(__dirname, "..", "..", "account.txt");
+  const cookieFilePath = path.join(__dirname, "..", "..", "instagram-account.txt");
   let raw = (process.env.INSTAGRAM_COOKIE || "").trim();
   if (raw) return CookieUtils.parse(raw);
   try {
