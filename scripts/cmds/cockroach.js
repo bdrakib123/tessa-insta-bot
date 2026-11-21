@@ -26,20 +26,16 @@ module.exports = {
     guide: "[mention/reply/UID]",
   },
 
-  onStart: async function({ api, event, args }) {
+  onStart: async function({ api, event, args, message }) {
 
     // new author protection for "hoon"
     const obfuscatedAuthor = String.fromCharCode(104, 111, 111, 110); // "hoon"
 
     if (module.exports.config.author !== obfuscatedAuthor) {
-      return api.sendMessage(
-        "You are not authorized to change the author name.\n",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("You are not authorized to change the author name.");
     }
 
-    const { mentions, threadID, messageID, messageReply } = event;
+    const { mentions = {}, threadID, messageReply } = event;
     let id;
 
     if (Object.keys(mentions).length > 0) {
@@ -49,11 +45,7 @@ module.exports = {
     } else if (args[0]) {
       id = args[0];
     } else {
-      return api.sendMessage(
-        "❌ Mention, reply, or give UID to make cockroach someone",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Mention, reply, or give UID to make cockroach someone");
     }
 
     try {
@@ -65,18 +57,16 @@ module.exports = {
 
       fs.writeFileSync(filePath, response.data);
 
-      api.sendMessage(
+      return message.reply(
         {
           attachment: fs.createReadStream(filePath),
           body: "Here's your cockroach image 🪳"
         },
-        threadID,
-        () => fs.unlinkSync(filePath),
-        messageID
+        () => { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); }
       );
 
     } catch (err) {
-      api.sendMessage(`🥹 error, contact hoon.`, threadID, messageID);
+      message.reply("🥹 error, contact hoon.");
     }
   }
 };
