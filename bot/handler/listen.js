@@ -279,7 +279,7 @@ function startListening(api) {
     // Drop the bot's own outbound messages unless selfListen is on (FCA
     // parity): with selfListen the bot answers commands sent from its own
     // account, which is how the operator tests without a second account.
-    const selfListen = global.InstaBot.config.optionsFca?.selfListen === true;
+    const selfListen = global.InstaBot.config.selfListen === true;
     if (!selfListen && event.senderID && String(event.senderID) === String(global.InstaBot.userID)) return;
 
     // Skip the history Instagram replays for a thread the bot has just joined:
