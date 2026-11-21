@@ -126,3 +126,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - Latest inventory: 249 command files remain; 95 removed from the 344-file starting inventory.
 
 - `spam` remains available only to the authenticated Owner (Role 5), has a 10-message maximum, and waits one second between sends to reduce accidental Instagram rate-limit pressure.
+
+- Whitelist gate safety: `checkWhitelist` now exempts the authenticated Instagram Owner, configured developers, and bot admins from both user and thread whitelist restrictions. This prevents the account owner from locking themselves out when either whitelist mode is enabled.
