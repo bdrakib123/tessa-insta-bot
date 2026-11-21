@@ -71,8 +71,8 @@ module.exports = {
 			}
 		}
 		catch (error) {
-			const err = error.response.data;
-			return message.reply(getLang("errorGetCharacter", err.error, err.message));
+			const err = error.response?.data || {};
+			return message.reply(getLang("errorGetCharacter", err.error || "Request failed", err.message || error.message));
 		}
 
 		const endpoint = `https://goatbotserver.onrender.com/taoanhdep/avataranime`;
@@ -93,10 +93,8 @@ module.exports = {
 			});
 		}
 		catch (error) {
-			error.response.data.on("data", function (e) {
-				const err = JSON.parse(e);
-				message.reply(getLang("error", err.error, err.message));
-			});
+			const err = error.response?.data;
+			message.reply(getLang("error", err?.error || "Image generation failed", err?.message || error.message));
 		}
 	}
 };
