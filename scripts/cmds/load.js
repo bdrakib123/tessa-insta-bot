@@ -18,27 +18,21 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const { messageReply, threadID, messageID } = event;
 
     const name = args[0]?.trim();
 
     if (!name) {
-      return api.sendMessage(
+      return message.reply(
         "❌ Command name missing.\n\n" +
         "Reply to code and use:\n" +
-        "load edc",
-        threadID,
-        messageID
-      );
+        "load edc");
     }
 
     if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
-      return api.sendMessage(
-        "❌ Invalid command name.",
-        threadID,
-        messageID
-      );
+      return message.reply(
+        "❌ Invalid command name.");
     }
 
     const savePath = path.join(__dirname, `${name}.js`);
@@ -65,12 +59,9 @@ module.exports = {
     }
 
     if (!source) {
-      return api.sendMessage(
+      return message.reply(
         "❌ No code or link found.\n\n" +
-        `Reply to JavaScript code and use:\nload ${name}`,
-        threadID,
-        messageID
-      );
+        `Reply to JavaScript code and use:\nload ${name}`);
     }
 
     let code = source;
@@ -111,13 +102,10 @@ module.exports = {
           fetchUrl.includes("github.com") &&
           !fetchUrl.includes("raw.githubusercontent.com")
         ) {
-          return api.sendMessage(
+          return message.reply(
             "❌ This is a GitHub webpage link.\n\n" +
             "Use a GitHub file link like:\n" +
-            "https://github.com/user/repo/blob/main/test.js",
-            threadID,
-            messageID
-          );
+            "https://github.com/user/repo/blob/main/test.js");
         }
 
         // =========================
@@ -150,11 +138,8 @@ module.exports = {
           );
 
           if (!match) {
-            return api.sendMessage(
-              "❌ Cannot extract Google Docs ID.",
-              threadID,
-              messageID
-            );
+            return message.reply(
+              "❌ Cannot extract Google Docs ID.");
           }
 
           fetchUrl =
@@ -181,12 +166,9 @@ module.exports = {
           /^<html[\s>]/i.test(code) ||
           /^<!DOCTYPE html>/i.test(code)
         ) {
-          return api.sendMessage(
+          return message.reply(
             "❌ The link returned an HTML webpage, not JavaScript code.\n\n" +
-            "Use the GitHub file link (/blob/) or raw.githubusercontent.com link.",
-            threadID,
-            messageID
-          );
+            "Use the GitHub file link (/blob/) or raw.githubusercontent.com link.");
         }
       }
 
@@ -199,11 +181,8 @@ module.exports = {
         .trim();
 
       if (!code || code.length < 5) {
-        return api.sendMessage(
-          "❌ Empty or invalid code.",
-          threadID,
-          messageID
-        );
+        return message.reply(
+          "❌ Empty or invalid code.");
       }
 
       // =========================
@@ -236,12 +215,9 @@ module.exports = {
           ? e.stderr.toString()
           : e.message;
 
-        return api.sendMessage(
+        return message.reply(
           "❌ JavaScript syntax error:\n\n" +
-          errorText.slice(0, 1800),
-          threadID,
-          messageID
-        );
+          errorText.slice(0, 1800));
       }
 
       // =========================
@@ -258,7 +234,7 @@ module.exports = {
         savePath
       );
 
-      return api.sendMessage(
+      return message.reply(
         existed
           ? `✅ Command updated!\n\n` +
             `📦 ${name}.js\n` +
@@ -268,10 +244,7 @@ module.exports = {
           : `✅ Command installed!\n\n` +
             `📦 ${name}.js\n` +
             `🔍 Syntax valid.\n\n` +
-            `🔄 Restart bot to load it.`,
-        threadID,
-        messageID
-      );
+            `🔄 Restart bot to load it.`);
 
     } catch (error) {
       console.error("[LOAD ERROR]", error);
@@ -282,12 +255,9 @@ module.exports = {
         } catch {}
       }
 
-      return api.sendMessage(
+      return message.reply(
         "❌ Failed to install command.\n\n" +
-        `Reason: ${error.message || "Unknown error"}`,
-        threadID,
-        messageID
-      );
+        `Reason: ${error.message || "Unknown error"}`);
     }
   }
 };
