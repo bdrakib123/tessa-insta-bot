@@ -88,5 +88,12 @@
   "autoRestart": {
     "time": 432000000
   },
-  "selfListen": false
+  "selfListen": false,
+  "disabledEvents": [
+    "autoUpdateInfoThread",
+    "checkwarn",
+    "leave",
+    "logsbot",
+    "welcome"
+  ]
 }
