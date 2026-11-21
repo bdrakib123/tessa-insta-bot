@@ -527,10 +527,7 @@ event.messageID
      */
 
     if (!phone.specs) {
-      loading = await api.sendMessage(
-        `🔎 Loading "${model}"...`,
-        event.threadID
-      );
+      loading = await message.reply(`🔎 Loading "${model}"...`);
 
       const response = await axios.get(
         `${API_BASE}/api/phone`,
