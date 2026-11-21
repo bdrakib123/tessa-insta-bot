@@ -229,3 +229,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Security hardening: `eval`, `dev`, `fileshow`, and `loadconfig` are now Owner-only (Role 5); previously Role 2/4 allowed admins or developers to execute arbitrary JavaScript, modify developer access, inspect source files, or reload configuration. The `bot` Simma chat command now reads `SIMMA_API_KEY` from the environment instead of embedding its credential in source.
 
 - Additional command fixes: `ignoreonlyad` now reads the current `adminOnly.ignoreCommand` list after config reload instead of holding a stale module-level reference. `setlang` now invokes its syntax-error handler correctly and `setlang default -g` resets the global language to the configured English default rather than looking for `null.lang`.
+
+- Instagram identity fallback fixes: `refresh` now resolves a supplied @username through `getUserProfile` before updating the JSON user record; `intro` supports @handle lookup when the event has no mention-ID metadata. `busy` now supports visible @handles and correctly notifies for DND mode with no custom reason (previously the empty string was treated as inactive).
