@@ -34,6 +34,7 @@ module.exports = {
 			dashBoardData.getAll()
 		]);
 
+		fs.ensureDirSync(`${__dirname}/tmp`);
 		const pathThreads = `${__dirname}/tmp/threadsData.json`;
 		const pathUsers = `${__dirname}/tmp/usersData.json`;
 		const pathDashBoard = `${__dirname}/tmp/dashBoardData.json`;
