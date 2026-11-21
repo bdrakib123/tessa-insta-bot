@@ -125,3 +125,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `kiss`: it requires a group member roster and selects/validates targets against `threadsData.members`, which is not a supported Instagram DM group roster.
 - Fixed `miabby` FCA-style reply argument ordering and ensured its cache directory exists before writing the generated image.
 - Inventory: 258 command files remain; 86 command files removed in total.
+
+- Migrated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` away from the Facebook-avatar helper to Instagram `getProfilePictureV2`; `trash` and `rajakar` reply paths now use the message facade.
+- Removed `sis`, `marry`, `prs`, and `ps`: these commands require group member rosters, gender metadata, or group candidate selection that is unavailable in the DM-only runtime.
+- Inventory: 254 command files remain; 90 command files removed in total.
