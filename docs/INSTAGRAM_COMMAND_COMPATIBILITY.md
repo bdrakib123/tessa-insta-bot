@@ -1,36 +1,47 @@
 # Instagram command compatibility audit
 
-This audit covers the first migration pass for the Instagram personal-account DM runtime.
+This is a staged source audit for the Instagram personal-account Direct Message runtime. It is not a claim that every remaining command has passed live testing.
 
-## Deleted Facebook/group-only commands
+## Removed commands
 
-The following 28 command files were removed from `scripts/cmds` because their original behavior depends on Facebook groups, Facebook account/session data, or Facebook thread metadata that has no equivalent in this Instagram DM bot:
+The following 50 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime:
 
+### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
 
-A separate additional file, `setavt.js`, was also removed because its `changeAvatar` operation changes the Facebook bot profile and is not supported by the Instagram client API.
+### Additional removals (22)
+`setavt`, `block`, `coverpic`, `gban`, `gchat`, `gcn`, `inactive`, `join`, `supportgc`, `show-gc`, `spamgc`, `spamkick`, `pnduser`, `thread`, `setname`, `botnick`, `adduser`, `approvedib`, `clearname`, `warn`, `filteruser`, `joindate`.
 
-## Adapted for Instagram
+Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
-- `uid`: now resolves a DM reply, mention, Instagram username, or Instagram profile URL using the Instagram target resolver and reads the profile with `getUserProfile` / `getUserInfoV2`.
-- `userinfo`: now displays Instagram profile fields only; Facebook gender, Messenger, friend-status and group fields were removed.
-- `pp`: now gets the Instagram profile picture through `getProfilePictureV2` (with a supported fallback) and sends it as an attachment.
-- `finduser`: now searches only users stored in the fresh Instagram DM database. It no longer queries Facebook groups or thread participants.
+## Adapted commands
 
-## Still requires a separate implementation
+- `uid`: resolves a DM reply, mention, Instagram username, or Instagram profile URL and reads the Instagram profile through the InstaClient profile methods.
+- `userinfo`: displays available Instagram profile information; Facebook/Messenger-specific fields were removed.
+- `pp`: retrieves the Instagram profile picture and sends it as a message attachment.
+- `finduser`: searches only users stored in the fresh Instagram DM database.
+- `cookie`: checks whether the Instagram cookie is configured through `INSTAGRAM_COOKIE` or `instagram-account.txt`; it never displays the cookie value and does not claim to validate the session.
+- `info`: now reports Instagram bot runtime information and saved DM-user count; Facebook profile/contact details were removed.
+- `owner`: now shows the configured bot owner ID and Instagram runtime, without legacy Facebook/contact details.
+- `refresh`: now refreshes user profile data only; Facebook group refresh and legacy FCA SQLite JoinDates code were removed.
+- `autoreact`: corrected the InstaClient reaction callback argument order to match the package's FCA-compatible API.
 
-- Instagram profile-picture mutation is not implemented; `setavt` was removed.
-- Facebook group management, group-wide welcome/leave, participant listing, group role promotion, and Facebook token/appstate tools were removed rather than pretending they work in DMs.
-- Other commands are not certified merely because they load. Commands using Facebook-specific endpoints, thread assumptions, profile URLs, or unsupported methods still need review and real-DM tests.
+## Reviewed but retained
 
-## Audit coverage and testing status
+- `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain, but role behavior in Instagram group DMs still needs live verification.
+- `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
+- `notification` and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
+- `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
-- The command folder originally contained approximately 344 JavaScript files, including examples/templates.
-- The 28 files above were removed from the migration branch; `setavt.js` was additionally removed.
-- Four profile/user commands were adapted.
-- `moment.js` is owner-authored/manual per the project notes; preserve its implementation.
-- No real Instagram account login or live DM test has been performed in this branch yet. Static checks do not prove Instagram session compatibility.
+## Current counts
 
-## Re-enable policy
+- Original command directory: approximately 344 JavaScript files (includes templates/examples).
+- Removed from this branch: 50 command files.
+- Remaining command JavaScript files: 294.
+- Adapted or rewritten in this pass: 9 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`).
 
-Do not restore a deleted Facebook-only command unchanged. If a replacement is written later, implement it against the Instagram DM API and test it with a real account before enabling it.
+## Testing status and limitations
+
+No live Instagram login, real DM test, package installation, or runtime test has been performed from this branch yet. Source-level method names and signatures were checked against the published `@eryxenx/insta-chat` 2.2.7 package documentation, but runtime behavior depends on current Instagram session access and rate limits.
+
+Do not restore a deleted Facebook-only command unchanged. A replacement must be implemented against documented Instagram DM methods and tested with a real account before enabling it.
