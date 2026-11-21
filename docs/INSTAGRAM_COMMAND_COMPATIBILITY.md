@@ -280,3 +280,4 @@ The following nine commands were restored from the original source and adapted t
 - This is a source/API-signature fix only; the external word API and live Instagram DM game flow still require runtime testing.
 
 - `scripts/cmds/tiktok.js`: corrected all seven loading/search/download cleanup calls to use `message.unsend(messageID)` without the unsupported FCA thread-ID argument. The Instagram facade only accepts the message ID; the old calls silently failed inside their cleanup guards.
+- `scripts/cmds/autotiktok.js`: corrected both wait-message cleanup calls to `message.unsend(messageID)`; removed the unsupported FCA thread-ID argument from the Instagram facade calls.
