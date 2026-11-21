@@ -19,7 +19,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, message }) {
+  onStart: async function ({ api, event, message, usersData }) {
 
     const {
       threadID,
@@ -112,8 +112,7 @@ module.exports = {
       fs.writeFileSync(pathSave, canvas.toBuffer());
 
       // user info
-      const userInfo = await api.getUserInfo(targetID);
-      const name = userInfo[targetID]?.name || "Unknown";
+      const name = await usersData.getName(targetID).catch(() => "Unknown");
 
       // send result
       return message.reply({
