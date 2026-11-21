@@ -51,4 +51,35 @@ function resolveHandle(api, handle) {
   return handle;
 }
 
-module.exports = { resolveTarget, resolveHandle };
+
+async function resolveExplicitTarget({ api, event = {}, args = [] }) {
+  if (event.messageReply?.senderID) return String(event.messageReply.senderID);
+
+  const mentions = event.mentions || {};
+  const mentionedID = Object.keys(mentions)[0];
+  if (mentionedID) return String(mentionedID);
+
+  const raw = String(args[0] || "").trim();
+  if (!raw) return null;
+  const isNumeric = raw.length > 0 && [...raw].every(char => char >= "0" && char <= "9");
+  if (isNumeric) return raw;
+
+  let handle = raw.startsWith("@") ? raw.slice(1) : raw;
+  const marker = handle.toLowerCase().indexOf("instagram.com/");
+  if (marker >= 0) handle = handle.slice(marker + "instagram.com/".length).split(/[/?#]/)[0];
+  handle = handle.trim();
+  if (!handle) return null;
+
+  if (typeof api?.getUserProfile === "function") {
+    try {
+      const profile = await api.getUserProfile(handle);
+      const id = profile?.id || profile?.pk || profile?.user_id;
+      if (id != null) return String(id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  return handle;
+}
+module.exports = { resolveTarget, resolveHandle, resolveExplicitTarget };
