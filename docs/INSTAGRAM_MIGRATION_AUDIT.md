@@ -93,3 +93,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `findpair`: this was only a source scanner for commands importing the Facebook-avatar helper; after those dependencies were removed/migrated, it had no remaining purpose.
 - Migrated `rank` avatar retrieval from the Facebook-avatar helper to the Instagram client's documented `getProfilePictureV2` method, retaining a fallback image when profile-picture lookup fails.
 - Inventory after this pass: 268 command files remain; 76 command files removed in total. `count` was retained because its own `onChat` handler maintains per-DM message counts in the JSON thread store; it does not require Messenger's group member list for the normal DM use case.
+
+- Removed `customrankcard`: the command calls `global.client.makeRankCard(...)`, but the Instagram compatibility runtime explicitly initializes `global.client.makeRankCard` to `null` and no runtime implementation assigns it. Its render action would fail.
+- Updated `setrankup` to retain working per-DM text/reset configuration while explicitly disabling the Google Drive attachment mode; this build uses placeholder/disabled Google credentials and cannot upload or retrieve those Drive attachments.
+- Inventory: 267 command files remain; 77 command files removed in total. The `rank` command now uses Instagram profile-picture lookup rather than the Facebook avatar endpoint.
