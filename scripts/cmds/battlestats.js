@@ -4,7 +4,6 @@ const fs    = require("fs");
 const path  = require("path");
 
 const BG_URL = "https://drive.google.com/uc?export=download&id=1agM67cer6p7YSGopRiWMQylSdlqTjBsN";
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 const W = 720, H = 1280;
 
@@ -155,7 +154,7 @@ module.exports = {
     }
 
     // ── Instant loading reply ───────────────────────────────
-    await api.sendMessage("⚔️ Loading your battle status...", threadID, messageID);
+    await message.reply("⚔️ Loading your battle status...");
 
     const cachePath = path.join(__dirname, "cache", `bstats_${targetID}_${Date.now()}.png`);
     if (!fs.existsSync(path.join(__dirname, "cache")))
@@ -194,7 +193,11 @@ module.exports = {
       const mm = Math.floor((remainMs % 3600000) / 60000);
 
       // ── Load images ─────────────────────────────────────
-      const avatarUrl = await getAvatarUrl(targetID);
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(targetID), { size: 640 })
+        : null;
+      const avatarUrl = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      if (!avatarUrl) throw new Error("Instagram profile picture unavailable");
 
 const [bgImg, avImg] = await Promise.all([
   loadImage(BG_URL),
@@ -404,11 +407,9 @@ const [bgImg, avImg] = await Promise.all([
       // ── Save & send ───────────────────────────────────────
       fs.writeFileSync(cachePath, canvas.toBuffer());
 
-      return api.sendMessage(
+      return message.reply(
         { body: "", attachment: fs.createReadStream(cachePath) },
-        threadID,
-        () => { try { fs.unlinkSync(cachePath); } catch (_) {} },
-        messageID
+        () => { try { fs.unlinkSync(cachePath); } catch (_) {} }
       );
 
     } catch (err) {
@@ -435,7 +436,6 @@ const [bgImg, avImg] = await Promise.all([
         `Wins: ${wins}  Losses: ${losses}  WR: ${wr}%\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n` +
         `HP: ${100+(d.fightBonusHP||0)}  ATK: +${d.fightAtkBonus||0}  DEF: ${d.fightDefBonus||0}%  AGI: +${d.fightAgilityBonus||0}%`,
-        threadID, messageID
       );
 
       try { if (fs.existsSync(cachePath)) fs.unlinkSync(cachePath); } catch (_) {}
