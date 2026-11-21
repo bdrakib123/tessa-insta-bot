@@ -261,10 +261,7 @@ async function downloadTikTok(link, message, api, event) {
     // ========================================
 
     if (wait?.messageID) {
-      await message.unsend(
-        wait.messageID,
-        event.threadID
-      ).catch(() => {});
+      await message.unsend(wait.messageID).catch(() => {});
     }
 
 
@@ -339,10 +336,7 @@ async function downloadTikTok(link, message, api, event) {
     // ========================================
 
     if (wait?.messageID) {
-      await message.unsend(
-        wait.messageID,
-        event.threadID
-      ).catch(() => {});
+      await message.unsend(wait.messageID).catch(() => {});
     }
 
 
