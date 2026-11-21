@@ -137,3 +137,8 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `botsts` because its bot-added/removed logger requires Messenger `log:subscribe` and `log:unsubscribe` events.
 - Updated `bestu` and `wish` to use Instagram profile-picture lookup; updated `pic` reaction calls and `botstats` reply calls to the Instagram facade.
 - Inventory: 266 command files remain; 78 removed in total.
+
+- Removed `botsts` because it only listens for Messenger group join/leave events.
+- Migrated `bestu` and `wish` avatar retrieval to Instagram; fixed `pic` reactions, `botstats` replies, and `phone` command reply/attachment argument order.
+- `own` now labels identifiers as Instagram user IDs.
+- Inventory: 266 command files remain; 78 removed in total.
