@@ -12,21 +12,18 @@ module.exports = {
     category: "fun"
   },
 
-  onStart: async function ({ api, event, message }) {
+  onStart: async function ({ event, message }) {
     try {
+      if (!event.threadID) {
+        return message.reply("❌ Instagram DM thread পাওয়া যায়নি।");
+      }
 
-      message.reply(
-        "✅ Message sent successfully!\n📩 Check your inbox or message request."
-      );
-
-      api.sendMessage(
-        "🤖 Hello! I'm tessa Bot.",
-        event.senderID
-      );
-
+      // Instagram sendMessage requires a conversation thread ID, not the
+      // sender's user ID. Reply in the already-open DM conversation.
+      return message.reply("🤖 Hello! I'm Tessa Bot.\n\n✅ Instagram inbox connection is working.");
     } catch (error) {
-      console.log(error);
-      message.reply("❌ Failed to send message.");
+      console.error("[INBOX] Failed to reply:", error);
+      return message.reply("❌ Failed to send message.");
     }
   }
 };
