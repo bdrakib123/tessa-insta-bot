@@ -204,3 +204,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 - Removed `Main.js` plus `assist_json/approved_main.json` and `pending_main.json`: source inspection found no loader/runtime integration, so its approval message falsely claimed to unlock commands. The existing `wlt` command is the actual thread whitelist mechanism.
 - `backupdata` is Owner-only; `age`, `magic`, `mine`/`sell`, and `jail` received source-level fixes. Current inventory: 241 JavaScript command files remain; 103 removed from a 344-file starting inventory.
+
+- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
