@@ -272,6 +272,7 @@ module.exports = {
             "❌ Error: Could not fetch the active group list.\n\n" +
             `Reason: ${err.message || "Unknown error"}`,
             threadID,
+            undefined,
             messageID
           )
         );
@@ -445,6 +446,7 @@ module.exports = {
                   api.sendMessage(
                     "❌ Failed to send message to target group.",
                     threadID,
+                    undefined,
                     messageID
                   )
                 );
