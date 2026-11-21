@@ -1,7 +1,6 @@
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -18,7 +17,7 @@ module.exports = {
     guide: "{pn} @mention OR reply"
   },
 
-  onStart: async function ({ message, event, usersData }) {
+  onStart: async function ({ api, message, event, usersData }) {
 
     let mentionedID;
 
@@ -44,8 +43,13 @@ module.exports = {
       const nameMentioned = await usersData.getName(mentionedID).catch(() => "User");
 
       // 🖼 Avatar
-      const avatarPathSender = await getAvatarUrl(senderID).catch(() => null);
-      const avatarPathMentioned = await getAvatarUrl(mentionedID).catch(() => null);
+      const getInstagramAvatar = async (uid) => {
+        if (typeof api.getProfilePictureV2 !== "function") return null;
+        const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+        return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      };
+      const avatarPathSender = await getInstagramAvatar(senderID).catch(() => null);
+      const avatarPathMentioned = await getInstagramAvatar(mentionedID).catch(() => null);
 
       if (!avatarPathSender || !avatarPathMentioned)
         return message.reply("❌ Avatar পাওয়া যায়নি।");
