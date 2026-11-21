@@ -138,8 +138,8 @@ module.exports = {
 		else if (args[0] == "info") {
 			const rankGuessNumber = await globalData.get("rankGuessNumber", "data", []);
 			let targetID;
-			if (Object.keys(event.mentions).length)
-				targetID = Object.keys(event.mentions)[0];
+			if (Object.keys(event.mentions || {}).length)
+				targetID = Object.keys(event.mentions || {})[0];
 			else if (event.messageReply)
 				targetID = event.messageReply.senderID;
 			else if (!isNaN(args[1]))
