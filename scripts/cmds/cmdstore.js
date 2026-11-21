@@ -15,7 +15,7 @@ module.exports.config = {
   }
 };
 
-module.exports.onStart = async function ({ api, event, args }) {
+module.exports.onStart = async function ({ api, event, args, message }) {
   const query = args.join(" ").toLowerCase();
   let page = 1;
 
@@ -82,9 +82,9 @@ number → details`;
   }, event.messageID);
 };
 
-module.exports.onReply = async function ({ api, event, Reply }) {
+module.exports.onReply = async function ({ api, event, Reply, message }) {
   if (Reply.author !== event.senderID)
-    return api.sendMessage("Who are you? 🐸", event.threadID);
+    return message.reply("Who are you? 🐸");
 
   const body = event.body.toLowerCase().trim();
   const totalPages = Math.ceil(Reply.cmds.length / ITEMS_PER_PAGE);
@@ -93,24 +93,24 @@ module.exports.onReply = async function ({ api, event, Reply }) {
   // ▶ NEXT
   if (body === "n" || body === "next") {
     if (page >= totalPages)
-      return api.sendMessage("❌ | এটা শেষ পেজ", event.threadID);
+      return message.reply("❌ | এটা শেষ পেজ");
 
     return this.onStart({
       api,
       event,
-      args: [String(page + 1)]
+      args: [String(page + 1)], message
     });
   }
 
   // ◀ PREV
   if (body === "p" || body === "prev") {
     if (page <= 1)
-      return api.sendMessage("❌ | এটা প্রথম পেজ", event.threadID);
+      return message.reply("❌ | এটা প্রথম পেজ");
 
     return this.onStart({
       api,
       event,
-      args: [String(page - 1)]
+      args: [String(page - 1)], message
     });
   }
 
@@ -119,7 +119,7 @@ module.exports.onReply = async function ({ api, event, Reply }) {
     return this.onStart({
       api,
       event,
-      args: [body]
+      args: [body], message
     });
   }
 
@@ -145,5 +145,5 @@ module.exports.onReply = async function ({ api, event, Reply }) {
 │ Description: ${cmd.description?.en || "No description"}
 ╰─────────────⭓`;
 
-  api.sendMessage(msg, event.threadID, event.messageID);
+  message.reply(msg);
 };
