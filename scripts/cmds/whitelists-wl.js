@@ -45,6 +45,7 @@ module.exports = {
 			config.whiteListMode = { enable: false, whiteListIds: [] };
 		if (!Array.isArray(config.whiteListMode.whiteListIds))
 			config.whiteListMode.whiteListIds = [];
+		config.whiteListMode.whiteListIds = config.whiteListMode.whiteListIds.map(String);
 		if (!config.hideNotiMessage || typeof config.hideNotiMessage !== "object")
 			config.hideNotiMessage = {};
 		const permission = [
