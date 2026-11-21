@@ -42,7 +42,7 @@ module.exports = {
 	onStart: async function ({ message, args, usersData, event, getLang, api }) {
 		const permission = global.GoatBot.config.adminBot;
 		if (!permission.includes(event.senderID)) {
-			api.sendMessage(args.join(" "), event.threadID, event.messageID);
+			message.reply(args.join(" "));
 			return;
 		}
 		switch (args[0]) {
