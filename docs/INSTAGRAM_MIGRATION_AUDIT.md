@@ -135,7 +135,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Rewrote `memevid` to remove its undefined `obfuscatedAuthor` guard (which previously threw before the command could run), stream the downloaded video safely, and send success/error replies through the Instagram facade.
 - Current inventory remains 254 command files; 90 removed. No live API or DM delivery test has been run for these external-media commands.
 
-- Final inventory after removing the three previously disabled commands: 240 command files remain; 104 command files have been removed in total. `config.disabledCommands` is now empty. Five Messenger-only event handlers remain source-preserved but are skipped through `config.disabledEvents`.
+- Historical snapshot before the later social-command restorations: 240 command files remain; 104 command files have been removed in total. `config.disabledCommands` is now empty. Five Messenger-only event handlers remain source-preserved but are skipped through `config.disabledEvents`.
 
 
 ### Latest command compatibility pass (2026-11-21)
@@ -144,7 +144,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Fixed `botoff` so its confirmation is sent before the temporary outbound mute hook is activated.
 - Adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` to use the Instagram message facade for reply/error paths. `load` remains a privileged remote command installer and is security-sensitive.
 - Corrected `clear` to call `unsendMessage(messageID)` without FCA-only thread arguments.
-- Current inventory: 240 JavaScript command files remain; 104 have been removed. This count is a source-tree inventory, not a runtime-compatibility certification.
+- Historical snapshot: 240 JavaScript command files remain; 104 have been removed. This count is a source-tree inventory, not a runtime-compatibility certification.
 
 
 ### Latest Instagram DM compatibility pass (2026-11-21)
@@ -152,7 +152,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Updated `wish` to send its birthday-card attachment through `message.reply`, removing the Messenger-only mention payload and incorrect thread argument from its error reply.
 - Removed `update`: it fetched GoatBot V2 release metadata and invoked the old upstream `node update` process, which is not a safe updater for this Instagram fork.
 - Removed `war`: its two-player challenge flow requires multiple participants in one Messenger group thread, which the current DM-only runtime does not support.
-- Current source inventory: 240 JavaScript command files remain; 104 have been removed. This is not a claim that all remaining commands pass live Instagram tests.
+- Historical snapshot: 240 JavaScript command files remain; 104 have been removed. This is not a claim that all remaining commands pass live Instagram tests.
 
 - `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
 
@@ -160,7 +160,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 - Latest review: adapted `aniedit`, `anisr`, and `animeinfo` to the Instagram message facade; guarded missing mention metadata in `balance`/`balrank`; hardened `avatar` error handling; corrected `catbox` media labels; restricted `clearcache` to Owner; moved the Render deploy hook to `RENDER_DEPLOY_HOOK`.
 - Removed `broken` (group-only GC scanner) and `count` (Messenger group-member message-count command). `coinflip` is retained in solo mode; cross-user PvP challenge is explicitly rejected in Instagram DMs.
-- Current source inventory: 240 JavaScript command files remain; 104 have been removed. This is not a claim that remaining commands pass live tests.
+- Historical snapshot: 240 JavaScript command files remain; 104 have been removed. This is not a claim that remaining commands pass live tests.
 
 - Latest audit additions: `note` now stores personal notes in the JSON user database; `loadfile` uses the repository root and validates paths; `mens` uses Instagram profile usernames instead of FCA mention metadata; `phone`, `simma-teach`, `simma-remove`, and `mongodb` use the Instagram message facade. `setrole` now requires bot-admin permission, `off` uses the bot-admin role, and `spamreport` labels thread statistics as DM threads.
 - Further fixes: `transfer` handles absent mention metadata; `toilet` reads Instagram avatar URLs and no longer depends on Messenger thread members; `removebg` and `deploy` secrets were moved to environment variables. `ngc` and `setcount` were removed as Messenger group-only commands.
