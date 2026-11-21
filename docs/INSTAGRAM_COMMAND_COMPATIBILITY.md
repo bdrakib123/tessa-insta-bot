@@ -313,3 +313,10 @@ The following nine commands were restored from the original source and adapted t
 - `pinterest.js` uses five documented `api.editMessage(text, loading.messageID)` calls; the final attachment send was moved to `message.send` to keep callback/thread handling behind the message facade.
 - Runtime behavior, Instagram login, rate limits, and media uploads remain unverified because no live account session has been used.
 - `scripts/cmds/unsend.js`: replaced the unverified `api.getCurrentUserID()` call with the documented `api.userID` property (the client quick-start exposes `api.username || api.userID`) before validating ownership of the replied-to message.
+
+
+### Event-script compatibility pass (2026-11-21)
+- `scripts/events/autoUpdateInfoThread.js`: replaced both unverified `api.getCurrentUserID()` calls with the documented `api.userID` property. The event still contains Facebook-style `log:subscribe` / `log:unsubscribe` group lifecycle and Role-2 runtime authorization logic; retain only after confirming Instagram group events normalize to this shape in a live test.
+- `scripts/events/logsbot.js`: replaced `api.getCurrentUserID()` with `api.userID`. Its owner notification currently passes `ownerID` directly as a `threadID`; Instagram uses distinct DM thread IDs, so owner-log delivery is not confirmed and needs a thread lookup before being considered compatible.
+- `scripts/events/checkwarn.js`: added a capability guard around `api.removeUserFromGroup`; the documented Instagram client reference does not list this Facebook group-kick method. When unavailable, the event now logs and skips automatic removal instead of throwing. This moderation behavior is not available until a supported Instagram group-removal method exists.
+- `scripts/events/welcome.js` uses documented `getThreadInfo` and `getUserInfo` methods; message rendering and Instagram group-event delivery still need live testing.
