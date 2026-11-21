@@ -146,3 +146,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Updated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` to use Instagram profile-picture lookup.
 - Removed `crush` and `pairme` (group member roster/gender dependent), `findlove`, `findgay`, `findlesbu` (Messenger group participant-list dependent), and `trypair` (random group target plus references to removed commands).
 - Inventory: 260 command files remain; 84 removed in total.
+
+- Updated `angry`, `dance`, `divorce`, `engaged`, `fight`, `gay`, and `bonk` to use Instagram profile-picture lookup instead of the Facebook-avatar helper.
+- Removed `bro` because it requires a random group member roster.
+- Inventory: 259 command files remain; 85 removed in total.
