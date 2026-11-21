@@ -3,7 +3,6 @@ const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
 const { getStreamFromURL } = global.utils;
 
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -17,7 +16,7 @@ module.exports = {
     guide: "{pn} @mention | reply"
   },
 
-  onStart: async function ({ api, event }) {
+  onStart: async function ({ api, event, message }) {
 
     const { threadID, messageID, senderID, mentions, messageReply } = event;
 
@@ -45,7 +44,11 @@ module.exports = {
         "https://drive.google.com/uc?export=download&id=1-aXXY6_odmrSIHcv25qwV8bOO8aE2xm4";
 
       // 🔥 AVATAR FROM CUSTOM API
-      const avatarURL = await getAvatarUrl(targetID);
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(targetID), { size: 640 })
+        : null;
+      const avatarURL = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      if (!avatarURL) throw new Error("Instagram profile picture unavailable");
 
       const bgStream = await getStreamFromURL(backgroundURL);
       const bgBuffer = await streamToBuffer(bgStream);
@@ -82,28 +85,22 @@ module.exports = {
       const buffer = canvas.toBuffer("image/png");
       fs.writeFileSync(imgPath, buffer);
 
-      return api.sendMessage(
+      return message.reply(
         {
           body: `‎এই যে দেখেন আমাদের নতুন রাজাকার: ${userName}`,
           mentions: [{ tag: userName, id: targetID }],
           attachment: fs.createReadStream(imgPath)
         },
-        threadID,
         () => {
           if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
-        },
-        messageID
+        }
       );
 
     } catch (error) {
 
       console.log("RAJAKAR ERROR:", error);
 
-      return api.sendMessage(
-        "Something went wrong, please try again later.",
-        threadID,
-        messageID
-      );
+      return message.reply("Something went wrong, please try again later.");
 
     }
 
