@@ -1,4 +1,3 @@
-const { config } = global.GoatBot;
 const { writeFileSync } = require("fs-extra");
 
 module.exports = {
@@ -62,6 +61,7 @@ module.exports = {
 		event,
 		getLang
 	}) {
+		const config = global.GoatBot.config;
 
 		// =====================================================
 		// ADD ADMIN
