@@ -15,7 +15,7 @@ module.exports = {
     guide: "{pn} <query> - <amount (max 20)>"
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     let loading = null;
     const downloadedFiles = [];
 
@@ -27,10 +27,8 @@ module.exports = {
       const input = args.join(" ").trim();
 
       if (!input) {
-        return api.sendMessage(
-          "📌 Usage:\npinterest cat - 5\npin anime girl - 10",
-          event.threadID,
-          event.messageID
+        return message.reply(
+          "📌 Usage:\npinterest cat - 5\npin anime girl - 10"
         );
       }
 
@@ -49,10 +47,8 @@ module.exports = {
       }
 
       if (!query) {
-        return api.sendMessage(
-          "❌ Please enter a search query.",
-          event.threadID,
-          event.messageID
+        return message.reply(
+          "❌ Please enter a search query."
         );
       }
 
@@ -91,9 +87,8 @@ module.exports = {
       // LOADING
       // ═══════════════════════════════════
 
-      loading = await api.sendMessage(
-        `⏳ Searching Pinterest for "${query}"...`,
-        event.threadID
+      loading = await message.reply(
+        `⏳ Searching Pinterest for "${query}"...`
       );
 
       // ═══════════════════════════════════
@@ -365,11 +360,7 @@ module.exports = {
         }
       } catch {}
 
-      return api.sendMessage(
-        errorMessage,
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(errorMessage);
     }
   }
 };
