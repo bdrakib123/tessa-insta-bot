@@ -210,3 +210,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
 
 - Instagram owner identity: startup now adds the authenticated Instagram account ID to `config.ownerBot` (while preserving any configured extra owners). This makes Role 5 commands work with the logged-in Instagram account rather than relying on the legacy Facebook UID source. Remote-code installers (`load`, `docs`, `edc`, `loadfile`) and sensitive maintenance commands are Owner-only; `owner-game`, `total-bonus`, and `deploy` now validate against Instagram `ownerBot` IDs.
+
+- JSON statistics are now populated by the Instagram handler: inbound DM events update per-user/per-thread counts and period history, while accepted commands update the command leaderboard. `user-stats` uses the per-user DM count instead of Messenger `threadData.members[].count`; `spamcount` is labeled as DM message counts.
