@@ -303,3 +303,4 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/trash.js`: removed the direct FCA-only `api.getUserInfo` call and obtains the target's display name through `usersData.getName`, with a safe fallback.
 - `scripts/cmds/unsend.js`: corrected the command's target-message removal call to `message.unsend(messageID)`.
 - `scripts/cmds/uptime.js` has one `api.editMessage` call after its initial callback-based status message; it remains in the edit-method verification queue. Its `api.sendMessage` search hit was only a comment, not executable code.
+- `scripts/cmds/video.js`: corrected all three reply/loading-message cleanup calls to pass only the message ID to the Instagram facade.
