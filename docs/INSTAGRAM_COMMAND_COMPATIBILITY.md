@@ -150,3 +150,8 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Updated `angry`, `dance`, `divorce`, `engaged`, `fight`, `gay`, and `bonk` to use Instagram profile-picture lookup instead of the Facebook-avatar helper.
 - Removed `bro` because it requires a random group member roster.
 - Inventory: 259 command files remain; 85 removed in total.
+
+- Updated `hero`, `heroine`, `hug`, `kill`, `jail`, `lesbu`, and `love` to use Instagram profile pictures.
+- Removed `kiss` because it depends on group-member records.
+- Fixed `miabby` reply argument ordering and cache-directory creation.
+- Inventory: 258 command files remain; 86 removed in total.
