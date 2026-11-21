@@ -70,6 +70,7 @@ async function displayBoard(data) {
     }
   }
 
+  fs.mkdirSync(require("path").dirname(path), { recursive: true });
   fs.writeFileSync(path, canvas.toBuffer("image/png"));
 
   return fs.createReadStream(path);
