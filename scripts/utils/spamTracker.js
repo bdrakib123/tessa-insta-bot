@@ -72,7 +72,7 @@ async function increment(type, key) {
     type === "command" ? data.commands : null;
   if (!target) return null;
   incrementMap(target, key);
-  data.total++;
+  if (type !== "command") data.total++;
   await persist();
   return { type, key: String(key), count: target[String(key)] };
 }
@@ -82,7 +82,7 @@ async function record({ threadID, senderID, commandName } = {}) {
   if (senderID) incrementMap(data.users, senderID);
   if (threadID) incrementMap(data.threads, threadID);
   if (commandName) incrementMap(data.commands, commandName);
-  data.total += [senderID, threadID, commandName].filter(Boolean).length;
+  data.total++;
 
   const now = Date.now();
   data.events.push({
