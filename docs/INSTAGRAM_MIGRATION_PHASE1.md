@@ -14,7 +14,7 @@
 ## Command audit progress
 
 - Removed 60 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
-- Adapted or rewritten 11 commands for Instagram profile/DM behavior or corrected API argument signatures.
+- Adapted or rewritten 12 commands for Instagram profile/DM behavior or corrected API argument signatures.
 - 284 command JavaScript files remain; they are not all certified by runtime tests.
 - The detailed staged compatibility list and known caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Group-admin-only controls and the old notification-group workflow are not part of the supported Instagram feature set.
@@ -32,7 +32,7 @@ The session device/app-state files and `instagram-account.txt` are ignored by Gi
 
 - No Instagram login has been performed from this branch.
 - GitHub Actions is not available for automated tests in this account, so runtime syntax/startup tests still need to be run in Termux or Render before deployment.
-- The command audit is staged: 60 unsupported or unsafe commands have been removed and 11 commands adapted, but the 284 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
+- The command audit is staged: 60 unsupported or unsafe commands have been removed and 12 commands adapted, but the 284 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
 - The Hoon dashboard remains disabled until its assumptions about Facebook groups and database models are removed.
 
 ## Safety
