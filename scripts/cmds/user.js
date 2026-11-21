@@ -74,7 +74,7 @@ module.exports = {
 					uid = event.messageReply.senderID;
 					reason = args.slice(1).join(" ");
 				}
-				else if (Object.keys(event.mentions).length > 0) {
+				else if (Object.keys(event.mentions || {}).length > 0) {
 					const { mentions } = event;
 					uid = Object.keys(mentions)[0];
 					reason = args.slice(1).join(" ").replace(mentions[uid], "");
