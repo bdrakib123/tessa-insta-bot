@@ -4,8 +4,6 @@ const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 const GIFEncoder = require("gifencoder");
 
-const getAvatarUrl = require("../../hoon/customApi/getAvatarUrl");
-
 module.exports = {
   config: {
     name: "eid",
@@ -15,10 +13,10 @@ module.exports = {
     category: "fun"
   },
 
-  onStart: async function ({ api, event, usersData }) {
+  onStart: async function ({ api, event, usersData, message }) {
     try {
       const uid =
-        Object.keys(event.mentions)[0] ||
+        Object.keys(event.mentions || {})[0] ||
         event.messageReply?.senderID ||
         event.senderID;
 
@@ -28,13 +26,15 @@ module.exports = {
       const cache = path.join(__dirname, "cache");
       if (!fs.existsSync(cache)) fs.mkdirSync(cache);
 
-      const avatarPath = await getAvatarUrl(uid);
+      const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+      const avatarPath = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb;
+      if (!avatarPath) throw new Error("Instagram profile picture unavailable");
 
       // 🔽 Calligraphy PNG Download
       const calligraphyURL =
         "https://drive.google.com/uc?export=download&id=14BLnmu9KB_tKNRYJKjYRxHs4qKXhzDtY";
 
-      const calligraphyPath = path.join(cache, "calligraphy.png");
+      const calligraphyPath = path.join(cache, `calligraphy_${uid}_${Date.now()}.png`);
 
       const res = await axios({
         url: calligraphyURL,
@@ -51,7 +51,8 @@ module.exports = {
       const encoder = new GIFEncoder(width, height);
       const gifPath = path.join(cache, `eid_v2_${uid}.gif`);
 
-      encoder.createReadStream().pipe(fs.createWriteStream(gifPath));
+      const gifWriter = fs.createWriteStream(gifPath);
+      encoder.createReadStream().pipe(gifWriter);
       encoder.start();
       encoder.setRepeat(0);
       encoder.setDelay(120);
@@ -146,24 +147,26 @@ module.exports = {
       }
 
       encoder.finish();
+      await new Promise((resolve, reject) => {
+        gifWriter.on("finish", resolve);
+        gifWriter.on("error", reject);
+      });
 
       // 📤 send
-      api.sendMessage(
+      await message.reply(
         {
           body: `🌙✨ Eid Mubarak ${name} ✨🌙`,
           attachment: fs.createReadStream(gifPath)
         },
-        event.threadID,
         () => {
           fs.unlinkSync(gifPath);
           fs.unlinkSync(calligraphyPath);
-        },
-        event.messageID
+        }
       );
 
     } catch (e) {
       console.error(e);
-      api.sendMessage("❌ Eid v2 failed!", event.threadID);
+      message.reply("❌ Eid v2 failed!");
     }
   }
 };
