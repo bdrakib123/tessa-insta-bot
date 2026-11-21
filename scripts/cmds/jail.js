@@ -60,7 +60,7 @@ module.exports = {
 
       // ✅ Save temp
       const tmpDir = path.join(__dirname, "tmp");
-      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir);
+      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
       const outputPath = path.join(tmpDir, `jail_${Date.now()}.png`);
       fs.writeFileSync(outputPath, canvas.toBuffer("image/png"));
