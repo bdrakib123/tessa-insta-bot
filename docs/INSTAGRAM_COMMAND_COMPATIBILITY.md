@@ -278,3 +278,5 @@ The following nine commands were restored from the original source and adapted t
 ### Additional strict compatibility fix — wordgame
 - `scripts/cmds/wordgame.js`: corrected both answer-cleanup calls from the FCA-style `message.unsend(messageID, threadID)` to the Instagram facade's documented `message.unsend(messageID)` signature, and awaited the operation. The old extra thread argument was unsupported and could break message cleanup on both correct and incorrect answers.
 - This is a source/API-signature fix only; the external word API and live Instagram DM game flow still require runtime testing.
+
+- `scripts/cmds/tiktok.js`: corrected all seven loading/search/download cleanup calls to use `message.unsend(messageID)` without the unsupported FCA thread-ID argument. The Instagram facade only accepts the message ID; the old calls silently failed inside their cleanup guards.
