@@ -71,7 +71,7 @@ module.exports = {
 		console.log("====================================");
 	},
 
-	onStart: async function ({ api, event, args }) {
+	onStart: async function ({ api, event, args, message }) {
 		const threadID = String(event.threadID);
 
 		if (!global.__OFF_DATA__) {
@@ -93,7 +93,7 @@ module.exports = {
 		const replyMsg = `𝐎𝐤 𝐁𝐨𝐬𝐬 𝐚𝐦𝐢 ${minutes} 𝐦𝐢𝐧𝐮𝐭𝐞 𝐠𝐮𝐦𝐚𝐥𝐚𝐦 𝐚𝐩𝐧𝐢𝐨 𝐠𝐮𝐦𝐚𝐧.`;
 
 		// প্রথমে নিশ্চিতকরণ মেসেজ পাঠাবে, তারপর ওই গ্রুপের জন্য বট অফ হবে
-		return api.sendMessage(replyMsg, threadID, () => {
+		return message.reply(replyMsg, () => {
 			global.__OFF_DATA__[threadID] = {
 				sleepUntil: Date.now() + sleepMs
 			};
