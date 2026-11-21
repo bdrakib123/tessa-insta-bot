@@ -300,3 +300,4 @@ The following nine commands were restored from the original source and adapted t
 - Additional edit-method queue: `scripts/cmds/slot.js` has 2 `api.editMessage` calls; left unchanged pending client-method verification.
 - `scripts/cmds/spam.js`: routed repeated outgoing messages through `message.send` so each message uses the Instagram facade's thread routing.
 - `scripts/cmds/sura.js`: corrected the selected-surah list cleanup call to use only the message ID.
+- `scripts/cmds/trash.js`: removed the direct FCA-only `api.getUserInfo` call and obtains the target's display name through `usersData.getName`, with a safe fallback.
