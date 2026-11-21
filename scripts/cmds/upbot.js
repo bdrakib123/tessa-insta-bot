@@ -5,7 +5,6 @@ const { createCanvas, loadImage } = require("canvas");
 const moment = require("moment-timezone");
 const { getStreamFromURL } = global.utils;
 
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -19,11 +18,11 @@ module.exports = {
     description: "Bot system status"
   },
 
-  onStart: async function ({ api, event }) {
-    return this.handleUptime({ api, event });
+  onStart: async function ({ api, event, message }) {
+    return this.handleUptime({ api, event, message });
   },
 
-  onChat: async function ({ api, event }) {
+  onChat: async function ({ api, event, message }) {
     const { body } = event;
     if (!body) return;
 
@@ -31,18 +30,15 @@ module.exports = {
 
     // 🔓 Removed Owner Check to allow access
     if (msg === "up" || msg === "uptime") {
-      return this.handleUptime({ api, event });
+      return this.handleUptime({ api, event, message });
     }
   },
 
-  handleUptime: async function ({ api, event }) {
+  handleUptime: async function ({ api, event, message }) {
 
     const { threadID, messageID, senderID } = event;
 
-    const checking = await api.sendMessage(
-      "🔍 Checking system status...",
-      threadID
-    );
+    const checking = await message.reply("🔍 Checking system status...");
 
     const start = Date.now();
 
@@ -62,15 +58,29 @@ module.exports = {
     // 👤 name
     let name = "User";
     try {
-      const info = await api.getUserInfo(senderID);
-      name = info[senderID]?.name || "User";
+      if (typeof api.getUserInfoV2 === "function") {
+        const info = await api.getUserInfoV2(String(senderID));
+        const profile = info?.[String(senderID)] || info?.[Object.keys(info || {})[0]];
+        name = profile?.fullName || profile?.name || profile?.username || "User";
+      } else if (typeof api.getUserProfile === "function") {
+        const profile = await api.getUserProfile(String(senderID));
+        name = profile?.fullName || profile?.name || profile?.username || "User";
+      }
     } catch {}
 
     const bgURL =
       "https://drive.google.com/uc?export=download&id=1UHvduHuRA6rf5XLTl5mt6Jad8-Lz0O3s";
 
     // 🔥 avatar fix (path)
-    const avatarPath = await getAvatarUrl(senderID);
+    let avatarPath = null;
+    try {
+      if (typeof api.getProfilePictureV2 === "function") {
+        const picture = await api.getProfilePictureV2(String(senderID), { size: 640 });
+        avatarPath = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      }
+    } catch (error) {
+      console.warn("[UPBOT] Instagram avatar lookup failed:", error?.message || error);
+    }
 
     const cacheDir = path.join(__dirname, "cache");
     const cachePath = path.join(cacheDir, `status_${Date.now()}.png`);
@@ -84,7 +94,9 @@ module.exports = {
       const bgBuffer = await streamToBuffer(bgStream);
 
       const bg = await loadImage(bgBuffer);
-      const avatar = await loadImage(avatarPath);
+      const avatar = avatarPath
+        ? await loadImage(avatarPath)
+        : await loadImage(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><rect width="100%" height="100%" fill="#334155"/><circle cx="110" cy="82" r="42" fill="#94a3b8"/><path d="M30 220c0-46 36-78 80-78s80 32 80 78" fill="#94a3b8"/></svg>'));
 
       const canvas = createCanvas(bg.width, bg.height);
       const ctx = canvas.getContext("2d");
@@ -174,26 +186,23 @@ module.exports = {
       const buffer = canvas.toBuffer("image/png");
       fs.writeFileSync(cachePath, buffer);
 
-      return api.sendMessage(
+      return message.reply(
         { attachment: fs.createReadStream(cachePath) },
-        threadID,
         async () => {
-          api.unsendMessage(checking.messageID);
+          if (checking?.messageID) {
+            try { await api.unsendMessage(checking.messageID); } catch {}
+          }
           if (fs.existsSync(cachePath)) fs.unlinkSync(cachePath);
-        },
-        messageID
+        }
       );
 
     } catch (e) {
 
       console.error("UPBOT ERROR:", e);
-      api.unsendMessage(checking.messageID);
-
-      return api.sendMessage(
-        "❌ Status generate error!",
-        threadID,
-        messageID
-      );
+      if (checking?.messageID) {
+        try { await api.unsendMessage(checking.messageID); } catch {}
+      }
+      return message.reply("❌ Status generate error!");
     }
   }
 };
