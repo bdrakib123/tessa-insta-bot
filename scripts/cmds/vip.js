@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 module.exports = {
 	config: {
 		name: "vip",
@@ -11,33 +12,22 @@ module.exports = {
 		}
 	},
 
-	onStart: async function ({ args, message, usersData, event }) {
+	onStart: async function ({ api, args, message, usersData, event }) {
 		if (!global.GoatBot.config.premiumUsers)
 			global.GoatBot.config.premiumUsers = [];
 
-		const vip = global.GoatBot.config.premiumUsers;
+		const vip = global.GoatBot.config.premiumUsers.map(String);
+		global.GoatBot.config.premiumUsers = vip;
 
-		// UID বের করার হেলপার ফাংশন (Reply, Mention, অথবা Direct Args থেকে)
-		function getTargetUID() {
-			// ১. রিপ্লাই করা থাকলে সেখান থেকে UID নিবে
-			if (event.type === "message_reply") {
-				return event.messageReply.senderID;
-			}
-			// ২. মেনশন করা থাকলে প্রথম মেনশন থেকে UID নিবে
-			if (Object.keys(event.mentions || {}).length > 0) {
-				return Object.keys(event.mentions)[0];
-			}
-			// ৩. কোনো UID সরাসরি লিখে দিলে সেটা নিবে
-			if (args[1] && !isNaN(args[1])) {
-				return args[1];
-			}
-			return null;
+		async function getTargetUID() {
+			const target = await resolveExplicitTarget({ api, event, args: [args[1]] });
+			return target == null ? null : String(target);
 		}
 
 		switch ((args[0] || "").toLowerCase()) {
 
 			case "add": {
-				const uid = getTargetUID();
+				const uid = await getTargetUID();
 				if (!uid)
 					return message.reply("⚠️ | অনুগ্রহ করে একজন ব্যবহারকারীকে মেনশন করুন, মেসেজে রিপ্লাই দিন অথবা UID প্রদান করুন।");
 
