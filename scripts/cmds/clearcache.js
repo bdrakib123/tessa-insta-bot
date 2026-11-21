@@ -5,7 +5,7 @@ module.exports = {
 		version: "1.0",
 		author: "Hoon",
 		countDown: 120,
-		role: 4,
+		role: 5,
 		shortDescription: {
 			en: "Clear require cache"
 		},
