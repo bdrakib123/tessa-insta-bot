@@ -30,7 +30,7 @@ module.exports = {
         if (
             !event.messageReply ||
             String(event.messageReply.senderID) !==
-            String(api.getCurrentUserID())
+            String(api.userID)
         ) {
             return message.reply(getLang("syntaxError"));
         }
