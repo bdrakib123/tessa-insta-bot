@@ -110,10 +110,7 @@ module.exports = {
 
     // Auto remove after 80 seconds
     setTimeout(() => {
-      message.unsend(
-        helpMsg.messageID,
-        event.threadID
-      );
+      message.unsend(helpMsg.messageID);
     }, 80000);
   },
 
@@ -133,10 +130,7 @@ module.exports = {
     const pageInput = parseInt(body);
 
     // Remove previous help message
-    message.unsend(
-      Reply.messageID,
-      event.threadID
-    );
+    message.unsend(Reply.messageID);
 
     const { msg } = generateHelpMenu(
       prefix,
@@ -155,10 +149,7 @@ module.exports = {
 
     // Auto remove after 80 seconds
     setTimeout(() => {
-      message.unsend(
-        helpMsg.messageID,
-        event.threadID
-      );
+      message.unsend(helpMsg.messageID);
     }, 80000);
   }
 };
