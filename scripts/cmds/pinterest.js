@@ -301,11 +301,10 @@ module.exports = {
       // SEND
       // ═══════════════════════════════════
 
-      return api.sendMessage(
+      return message.send(
         {
           attachment: attachments
         },
-        event.threadID,
         () => {
           cleanup(downloadedFiles);
         }
