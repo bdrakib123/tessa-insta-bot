@@ -1,5 +1,6 @@
 const axios = require("axios");
 const fs = require("fs");
+const path = require("path");
 
 module.exports = {
 config: {
@@ -26,6 +27,8 @@ return message.reply("❌ No image found.");
 }
 
 const imageUrl = event.messageReply.attachments[0].url;
+const apiKey = String(process.env.REMOVE_BG_API_KEY || "").trim();
+if (!apiKey) return message.reply("❌ REMOVE_BG_API_KEY environment variable is not configured.");
 
 await message.reply("⏳ Removing background...");
 
@@ -34,7 +37,7 @@ method: "POST",
 url: "https://api.remove.bg/v1.0/removebg",
 responseType: "arraybuffer",
 headers: {
-"X-Api-Key": "GkKJJxnWon9WbH7uMq5vRicW"
+"X-Api-Key": apiKey
 },
 data: {
 image_url: imageUrl,
@@ -42,7 +45,7 @@ size: "auto"
 }
 });
 
-const filePath = __dirname + "/removebg.png";
+const filePath = path.join(__dirname, `removebg_${event.senderID}_${Date.now()}.png`);
 fs.writeFileSync(filePath, response.data);
 
 await message.reply({
@@ -52,7 +55,7 @@ attachment: fs.createReadStream(filePath)
 
 setTimeout(() => {
 if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-}, 5000);
+}, 30000);
 
 } catch (err) {
 console.error(err);
