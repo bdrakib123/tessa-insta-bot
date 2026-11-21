@@ -3,7 +3,6 @@ const fs = require("fs");
 const path = require("path");
 const moment = require("moment");
 const utils = require("../../utils.js");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 /* ================= HELPERS ================= */
 function formatNumber(num) {
@@ -55,12 +54,13 @@ module.exports = {
       /* ================= AVATAR (LOCAL CACHE) ================= */
       let avatar;
       try {
-        const avatarPath = await getAvatarUrl(uid);
-        if (avatarPath && fs.existsSync(avatarPath)) {
-          avatar = await loadImage(avatarPath);
-        } else {
-          avatar = await loadImage(path.join(__dirname, "default_avatar.png"));
+        let avatarUrl = null;
+        if (typeof api.getProfilePictureV2 === "function") {
+          const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+          avatarUrl = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
         }
+        if (avatarUrl) avatar = await loadImage(avatarUrl);
+        else avatar = await loadImage(path.join(__dirname, "default_avatar.png"));
       } catch {
         avatar = await loadImage(path.join(__dirname, "default_avatar.png"));
       }
@@ -73,13 +73,14 @@ module.exports = {
         "Unknown";
 
       try {
-        const info = await api.getUserInfo(uid);
-        if (info && info[uid]) {
-          username =
-            info[uid].vanity ||
-            info[uid].username ||
-            username;
+        let profile = null;
+        if (typeof api.getUserProfile === "function") {
+          profile = await api.getUserProfile(String(uid));
+        } else if (typeof api.getUserInfoV2 === "function") {
+          const info = await api.getUserInfoV2(String(uid));
+          profile = info?.[String(uid)] || info?.[Object.keys(info || {})[0]] || null;
         }
+        if (profile) username = profile.username || username;
       } catch {}
 
       if (!username.startsWith("@")) {
