@@ -1,7 +1,6 @@
 const fs = require("fs");
 const path = require("path");
 const { createCanvas, loadImage } = require("canvas");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -15,7 +14,7 @@ module.exports = {
     guide: "{p}gay @mention | reply | UID"
   },
 
-  onStart: async function ({ message, event }) {
+  onStart: async function ({ api, message, event }) {
     try {
       // 🎯 Target detect
       let targetID =
@@ -35,7 +34,12 @@ module.exports = {
           : "User";
 
       // 🖼️ Avatar
-      const avatarPath = await getAvatarUrl(targetID).catch(() => null);
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(targetID), { size: 640 })
+        : null;
+      const avatarPath = typeof picture === "string"
+        ? picture
+        : picture?.hd || picture?.url || picture?.thumb || null;
       if (!avatarPath) {
         return message.reply("❌ Avatar not found.");
       }
