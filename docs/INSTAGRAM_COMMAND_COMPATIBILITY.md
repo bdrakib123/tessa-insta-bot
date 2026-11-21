@@ -286,3 +286,4 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/findfile.js`: corrected pagination's old-page cleanup call to `message.unsend(messageID)` without the unsupported thread-ID argument.
 - `scripts/cmds/guessnumber.js`: corrected both reply-state cleanup calls to the Instagram facade's single-argument `message.unsend(messageID)`.
 - `scripts/cmds/help.js`: corrected all three help-page cleanup calls to remove the unsupported FCA thread-ID argument.
+- `scripts/cmds/math.js`: removed the direct FCA-only `api.getUserInfo` profile lookup; uses the existing `usersData.getName(senderID)` store method with a safe fallback, matching the command's other user-data dependencies.
