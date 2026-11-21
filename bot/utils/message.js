@@ -27,7 +27,8 @@ function message(api, event) {
     reply: async (form, callback, messageID) =>
       api.sendMessage(form, event.threadID, callback, messageID || event.messageID),
     SyntaxError: async () => api.sendMessage(syntaxErrorText(), event.threadID, undefined, event.messageID),
-    unsend: async (messageID, callback) => api.unsendMessage(messageID, typeof callback === "function" ? callback : undefined, event.threadID),
+    // InstaClient documents unsendMessage(messageID) only; do not pass FCA callback/thread slots.
+    unsend: async (messageID) => api.unsendMessage(messageID),
     reaction: async (emoji, messageID, callback) =>
       api.setMessageReaction(emoji, messageID, callback, event.threadID),
     err: async (err) => sendMessageError(err),
