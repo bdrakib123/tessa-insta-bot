@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 53 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 54 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -14,6 +14,9 @@ The following 53 command files were removed because their behavior depends on Fa
 
 ### Third removal batch (3)
 `autosetname`, `out`, `ownban`.
+
+### Fourth removal batch (1)
+`autolock` (MongoDB/Mongoose distributed lock; not compatible with the JSON-only fresh database configuration).
 
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
@@ -36,14 +39,13 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
 - `notification`, `sendnoti`, and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
-- `autolock` still uses a MongoDB/Mongoose distributed lock. It is not adapted to the JSON store; do not enable/use it unless MongoDB is intentionally configured.
 - `shownick` depends on `getThreadInfo().nicknames`; the method exists in the Instagram client, but the nickname field is not confirmed for all Instagram group threads.
 
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 53 command files.
-- Remaining command JavaScript files: 291.
+- Removed from this branch: 54 command files.
+- Remaining command JavaScript files: 290.
 - Adapted or rewritten in this pass: 9 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`).
 
 ## Testing status and limitations
