@@ -67,6 +67,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - `REMOVE_BG_API_KEY` for `removebg`.
 - `ACCUWEATHER_API_KEY` for `weather`.
 - `GOOGLE_API_KEY` and `GOOGLE_CX` for Google image search.
+- `ESRGAN_API_KEY` for the `4k` Real-ESRGAN command.
 
 The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
 
@@ -92,3 +93,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `loadconfig` now re-adds the authenticated Instagram account to `ownerBot` after reloading `config.json`, so a config reload cannot accidentally remove the active account's Owner role.
 
 - Syntax validation: source parsing passed for 80+ changed JavaScript files (including the Instagram handler, login bootstrap, database/statistics adapter, and migrated commands). This is a syntax-only check; no live Instagram login, package installation, or end-to-end DM test has been run.
+
+- `4k` now sends the required multipart `apikey` field from `ESRGAN_API_KEY`; the command loader `cmd` is Owner-only and reads the current `configCommands` object after config reloads.
