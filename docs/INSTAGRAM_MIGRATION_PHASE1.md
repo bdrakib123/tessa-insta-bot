@@ -52,11 +52,11 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 
 - `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
 
-- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 241 command files remain after 102 removals.
+- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 244 command files remained after 100 removals at that stage.
 - `coinflip` now keeps solo play but explicitly disables cross-user PvP in DM-only runtime. `clearcache` is Owner-only. `deploy` reads `RENDER_DEPLOY_HOOK` from environment rather than embedding a secret.
 - Adapted `aniedit`, `anisr`, and `animeinfo` message delivery to the Instagram facade; added mention guards in `balance` and `balrank`, hardened `avatar` errors, and removed Facebook-specific wording from `catbox`.
 
-- Removed `ngc` (Messenger group title change) and `setcount` (Messenger group member count editor); 241 command files remain after 102 removals.
+- Removed `ngc` (Messenger group title change) and `setcount` (Messenger group member count editor); 242 command files remained after 102 removals at that stage.
 - Migrated `note` from unavailable MongoDB model to JSON user storage, fixed `loadfile` path validation/root, and updated `phone`, `simma-teach`, `simma-remove`, `mens`, `rajakar`, `transfer`, and `toilet` for Instagram DM behavior.
 - Updated permission boundaries for `setrole`, `off`, and `mongodb`; moved `removebg` and Render deploy credentials to environment variables.
 
