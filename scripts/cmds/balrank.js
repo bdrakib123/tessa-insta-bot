@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const utils = require("../../utils.js");
 const spamTracker = require("../utils/spamTracker");
 
@@ -171,6 +172,17 @@ module.exports = {
               user =>
                 String(user.uid) === input
             ) + 1;
+        }
+      }
+
+      // Instagram @username / profile URL fallback.
+      if (!target && !/^\d+$/.test(input)) {
+        const resolvedID = await resolveExplicitTarget({ api, event, args: [input] });
+        if (resolvedID) {
+          target = leaderboard.find(user => String(user.uid) === String(resolvedID));
+          if (target) {
+            rankPosition = leaderboard.findIndex(user => String(user.uid) === String(resolvedID)) + 1;
+          }
         }
       }
 
