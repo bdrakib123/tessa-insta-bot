@@ -58,6 +58,8 @@ module.exports = {
 			case "image":
 			case "mp3":
 			case "video": {
+				return message.reply("⚠️ Rank-up attachments are disabled because Google Drive credentials are not configured. Use `setrankup text <message>` instead.");
+				/*
 				const attachments = [...event.attachments, ...(event.messageReply?.attachments || [])].filter(item => ["photo", 'png', "animated_image", "video", "audio"].includes(item.type));
 				if (!attachments.length && !(args[1] || '').match(checkUrlRegex))
 					return message.reply(getLang("missingAttachment", attachments.length));
@@ -78,6 +80,11 @@ module.exports = {
 					data
 				});
 				return message.reply(getLang("changedAttachment"));
+				*/
+			}
+			case "reset": {
+				await threadsData.set(threadID, {}, "data.rankup");
+				return message.reply("✅ Rank-up message settings reset.");
 			}
 		}
 	}
