@@ -350,7 +350,7 @@ module.exports = {
            * Register ONLY when the BOT itself joins/is added.
            */
           const botID = String(
-            api.getCurrentUserID()
+            api.userID
           );
 
           const botWasAdded =
@@ -768,7 +768,7 @@ module.exports = {
            * this GC is no longer an active runtime GC.
            */
           const botID = String(
-            api.getCurrentUserID()
+            api.userID
           );
 
           if (String(leftID) === botID) {
