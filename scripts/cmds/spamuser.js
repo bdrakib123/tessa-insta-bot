@@ -5,7 +5,7 @@ module.exports = {
     version: "1.0",
     author: "Hoon",
     role: 2,
-    shortDescription: "Show top spam users",
+    shortDescription: "Show users with the most Instagram DM messages",
     category: "system",
     guide: {
       en: "{pn}"
@@ -26,7 +26,7 @@ module.exports = {
     if (topUsers.length === 0)
       return message.reply("ℹ️ No spam user data found.");
 
-    let text = "👤 𝗧𝗢𝗣 𝟭𝟱 𝗦𝗣𝗔𝗠 𝗨𝗦𝗘𝗥𝗦\n\n";
+    let text = "👤 𝗧𝗢𝗣 𝟭𝟱 𝗗𝗠 𝗨𝗦𝗘𝗥𝗦\n\n";
 
     let i = 1;
     for (const [uid, count] of topUsers) {
@@ -36,7 +36,7 @@ module.exports = {
         if (user?.name) name = user.name;
       } catch {}
 
-      text += `${i}. ${name}\n🆔 ${uid}\n📨 Spam Count → ${count}\n\n`;
+      text += `${i}. ${name}\n🆔 ${uid}\n📨 DM Messages → ${count}\n\n`;
       i++;
     }
 
