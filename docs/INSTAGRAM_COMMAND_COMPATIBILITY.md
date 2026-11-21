@@ -95,3 +95,9 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 ### Additional compatibility findings — direct sendMessage calls
 - `scripts/cmds/dl.js`: replaced FCA-style `api.sendMessage(text, threadID, messageID)` calls with the Instagram-aware `message.reply(...)` facade. The previous third argument was interpreted by the Instagram client as a callback rather than a reply target; file upload now uses the same facade with `{ body, attachment }`.
 - `scripts/cmds/autofb.js`: preserved the source file but disabled it in `config.json`. It is Facebook-only and calls `eval()` on JavaScript returned by a third-party SnapSave endpoint, which is an unsafe remote-code execution pattern; it also uses FCA sendMessage argument ordering. Do not re-enable unless rewritten to parse non-executable responses and use the Instagram message facade.
+
+
+### Follow-up command API corrections
+- `scripts/cmds/reply.js`: changed the target-message reply call to `message.reply(text, undefined, targetMessageID)`; the previous FCA-style third positional argument was interpreted as an Instagram callback.
+- `scripts/cmds/image.js`: migrated all 10 reaction calls to the message facade (`message.reaction(emoji, messageID)`), avoiding the FCA-only argument order and suppressing non-critical reaction failures.
+- `scripts/cmds/pinterest.js`: changed usage/error/loading messages to the Instagram-aware message facade. Kept `api.editMessage(text, messageID)` and the attachment send callback because those match the Instagram client signatures; the final send remains a direct attachment call with the correct thread and callback positions.
