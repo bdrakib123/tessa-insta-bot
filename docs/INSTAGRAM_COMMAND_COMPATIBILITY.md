@@ -301,3 +301,5 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/spam.js`: routed repeated outgoing messages through `message.send` so each message uses the Instagram facade's thread routing.
 - `scripts/cmds/sura.js`: corrected the selected-surah list cleanup call to use only the message ID.
 - `scripts/cmds/trash.js`: removed the direct FCA-only `api.getUserInfo` call and obtains the target's display name through `usersData.getName`, with a safe fallback.
+- `scripts/cmds/unsend.js`: corrected the command's target-message removal call to `message.unsend(messageID)`.
+- `scripts/cmds/uptime.js` has one `api.editMessage` call after its initial callback-based status message; it remains in the edit-method verification queue. Its `api.sendMessage` search hit was only a comment, not executable code.
