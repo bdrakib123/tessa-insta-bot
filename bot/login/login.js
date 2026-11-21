@@ -80,7 +80,7 @@ async function connect(cookieData, sessionParams) {
       // FCA selfListen: true = also process commands sent from the bot's own
       // account (useful for testing). Off by default; the bot otherwise drops
       // its own outbound messages so a command cannot reply to itself forever.
-      selfListen: global.InstaBot.config.optionsFca?.selfListen === true,
+      selfListen: global.InstaBot.config.selfListen === true,
       // Outbound send pacing. The bot's no-delay profile (config.sendPacing) is
       // handed to the package as its documented option — the throttle lives in
       // the package, not patched here. Applied on the native client so it is in
