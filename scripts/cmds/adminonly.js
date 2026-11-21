@@ -1,6 +1,4 @@
 const fs = require("fs-extra");
-const { config } = global.GoatBot;
-const { client } = global;
 
 module.exports = {
 	config: {
@@ -39,6 +37,8 @@ module.exports = {
 	},
 
 	onStart: function ({ args, message, getLang }) {
+		const config = global.GoatBot.config;
+		const client = global.client;
 		let isSetNoti = false;
 		let value;
 		let indexGetVal = 0;
