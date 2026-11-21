@@ -36,6 +36,56 @@ function getRole(senderID) {
   return (config.adminBot || []).map(String).includes(uid) ? 2 : 0;
 }
 
+function getPermissionMessageKey(requiredRole) {
+  switch (Number(requiredRole)) {
+    case 1: return "onlyAdmin";
+    case 2: return "onlyAdminBot2";
+    case 3: return "onlyPremium";
+    case 4: return "onlyDev";
+    case 5: return "onlyOwner";
+    default: return null;
+  }
+}
+
+// Match GoatBot-Pro's original role permissions. A user can hold more than
+// one role; premium membership must not hide their admin/developer access.
+function hasRequiredRole(senderID, requiredRole, userData) {
+  const need = Number(requiredRole);
+  if (!Number.isFinite(need)) return false;
+  if (need === 0) return true;
+
+  const config = global.InstaBot.config;
+  const uid = String(senderID || "");
+  if (!uid) return false;
+
+  const roles = [];
+  if ((config.ownerBot || []).some(id => String(id) === uid)) roles.push(5);
+  if ((config.devUsers || []).some(id => String(id) === uid)) roles.push(4);
+
+  const premiumListed = (config.premiumUsers || []).some(id => String(id) === uid);
+  const premiumExpired = Boolean(
+    userData?.data?.premiumExpireTime &&
+    userData.data.premiumExpireTime < Date.now()
+  );
+  if (premiumListed && !premiumExpired) roles.push(3);
+
+  if ((config.adminBot || []).some(id => String(id) === uid)) roles.push(2);
+
+  const permissions = {
+    0: [0],
+    1: [0, 1],
+    2: [0, 1, 2, 3],
+    3: [0, 3],
+    4: [0, 1, 2, 3, 4],
+    5: [0, 1, 2, 3, 4, 5]
+  };
+
+  return roles.some(role => {
+    if (need === 5) return role === 5;
+    return (permissions[role] || []).includes(need);
+  });
+}
+
 function getRoleConfig(command) {
   let roleConfig;
   if (typeof command.config.role === "number") {
@@ -267,36 +317,11 @@ module.exports = function (api) {
       if (command) commandName = command.config.name;
 
       if (!command) {
-        // Bare prefix (e.g. "/") → GoatBot-Pro's "I'm alive" ping.
-        if (!hideNotiMessage.commandNotFound && (!commandName || commandName.trim() === "")) {
-          return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "prefixOnly", prefix));
-        }
-        if (!hideNotiMessage.commandNotFound && commandName) {
-          const input = commandName.toLowerCase();
-          const allCommands = Array.from(GoatBot.commands.keys());
-          function levenDist(a, b) {
-            const m = a.length;
-            const n = b.length;
-            const dp = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => i || j));
-            for (let i = 1; i <= m; i++) {
-              for (let j = 1; j <= n; j++) {
-                dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-              }
-            }
-            return dp[m][n];
+        if (hideNotiMessage.commandNotFound === false) {
+          if (!commandName || commandName.trim() === "") {
+            return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "commandNotFound2", prefix));
           }
-          const scored = allCommands.map((cmd) => {
-            const c = cmd.toLowerCase();
-            const substringBonus = input.includes(c) || c.includes(input) ? -100 : 0;
-            return { cmd, score: levenDist(input, c) + substringBonus };
-          });
-          scored.sort((a, b) => a.score - b.score);
-          const bestScore = scored[0].score;
-          const top = scored
-            .filter((s) => s.score <= bestScore + 1)
-            .slice(0, 3)
-            .map((s) => `› ${prefix}${s.cmd}`);
-          return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "commandNotFoundSuggestion", top.join("\n"), prefix));
+          return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "commandNotFound", commandName, prefix));
         }
         return true;
       }
@@ -304,10 +329,12 @@ module.exports = function (api) {
       // ————————————— CHECK PERMISSION ———————————— //
       const roleConfig = getRoleConfig(command);
       const needRole = roleConfig.onStart;
-      if (needRole > role) {
-        if (!hideNotiMessage.needRoleToUseCmd) {
-          if (needRole === 1) return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdmin", commandName));
-          else return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2", commandName));
+      if (!hasRequiredRole(senderID, needRole, userData)) {
+        if (hideNotiMessage.needRoleToUseCmd === false) {
+          const messageKey = getPermissionMessageKey(needRole);
+          if (messageKey) {
+            return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, messageKey, commandName));
+          }
         }
         return true;
       }
@@ -488,10 +515,12 @@ module.exports = function (api) {
       }
 
       const needRole = getRoleConfig(command).onReply;
-      if (needRole > role) {
-        if (!hideNotiMessage.needRoleToUseCmdOnReply) {
-          if (needRole === 1) return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReply", commandName));
-          else return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2ToUseOnReply", commandName));
+      if (!hasRequiredRole(senderID, needRole, userData)) {
+        if (hideNotiMessage.needRoleToUseCmdOnReply === false) {
+          const messageKey = getPermissionMessageKey(needRole);
+          if (messageKey) {
+            return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, messageKey, commandName));
+          }
         }
         return true;
       }
@@ -527,10 +556,12 @@ module.exports = function (api) {
       }
 
       const needRole = getRoleConfig(command).onReaction;
-      if (needRole > role) {
-        if (!hideNotiMessage.needRoleToUseCmdOnReaction) {
-          if (needRole === 1) return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminToUseOnReaction", commandName));
-          else return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot2ToUseOnReaction", commandName));
+      if (!hasRequiredRole(senderID, needRole, userData)) {
+        if (hideNotiMessage.needRoleToUseCmdOnReaction === false) {
+          const messageKey = getPermissionMessageKey(needRole);
+          if (messageKey) {
+            return await message.reply(getText({ lang: langCode, head: "handlerEvents" }, messageKey, commandName));
+          }
         }
         return true;
       }
