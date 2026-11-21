@@ -252,3 +252,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Statistics labels now match their data: `spamrank`, `spamuser`, and `spamreport` display Instagram DM activity/message counts rather than claiming to identify spam. Their existing command names remain for backward compatibility.
 
 - `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
+
+- Removed the stale AccuWeather credential value from `configCommands.json`; the `weather` command reads only `ACCUWEATHER_API_KEY` from the runtime environment. The old key still needs rotation because it was committed previously.
