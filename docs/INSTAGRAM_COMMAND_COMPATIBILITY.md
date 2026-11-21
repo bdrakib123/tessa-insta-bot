@@ -129,3 +129,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `findpair`, an obsolete scanner for Facebook-avatar-dependent commands.
 - Updated `rank` to fetch avatars with Instagram `getProfilePictureV2`, with a fallback image on lookup failure.
 - Inventory: 268 command files remain; 76 have been removed. `count` remains because its own event handler tracks messages per DM thread in the JSON store.
+
+- Removed `customrankcard` because its required `global.client.makeRankCard` renderer is initialized as `null` and never implemented by the Instagram runtime.
+- `setrankup` now supports per-DM text/reset settings only; Google Drive attachment configuration is explicitly disabled because credentials are placeholders.
+- Inventory: 267 command files remain; 77 removed in total.
