@@ -286,23 +286,29 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/findfile.js`: corrected pagination's old-page cleanup call to `message.unsend(messageID)` without the unsupported thread-ID argument.
 - `scripts/cmds/guessnumber.js`: corrected both reply-state cleanup calls to the Instagram facade's single-argument `message.unsend(messageID)`.
 - `scripts/cmds/help.js`: corrected all three help-page cleanup calls to remove the unsupported FCA thread-ID argument.
-- `scripts/cmds/math.js`: removed the direct FCA-only `api.getUserInfo` profile lookup; uses the existing `usersData.getName(senderID)` store method with a safe fallback, matching the command's other user-data dependencies.
+- `scripts/cmds/math.js`: initial fallback to `usersData.getName` was reverted after confirming `api.getUserInfo` is part of the Instagram client's documented FCA-compatible surface; original profile-name behavior is preserved.
 - `scripts/cmds/off.js`: routed the confirmation message through `message.reply` (preserving the callback and reply-to message ID) instead of bypassing the Instagram facade with raw `api.sendMessage`.
 - `scripts/cmds/pinterest.js`: routed the final multi-image attachment send through `message.send` so thread routing and callback handling use the Instagram message facade. The command still contains `api.editMessage` calls; those remain flagged for client-method verification rather than being guessed or silently rewritten.
 
-### Client-method verification queue
-- `scripts/cmds/quiz.js` (3 calls), `scripts/cmds/quizen.js` (3 calls), and `scripts/cmds/race.js` (4 calls) use `api.editMessage`. The current `bot/utils/message.js` facade does not expose an edit method. Do not claim these commands fully work until `@eryxenx/insta-chat` 2.2.7's edit capability/signature is verified or a safe edit adapter is implemented. No speculative rewrite was made.
-- `scripts/cmds/restart.js` has an `onLoad` startup notification using raw `api.sendMessage` after a previous restart. This lifecycle callback does not receive the normal per-event `message` facade, so it needs a dedicated Instagram client signature check; left unchanged pending verification.
+### Client-method verification
+- The package's published API reference confirms the `InstaClient` (FCA-shaped) methods `sendMessage(form, threadID, callback, replyToMessage)`, `editMessage(text, messageID)`, `unsendMessage(messageID)`, `getThreadInfo(threadID)`, and `getUserInfo(userID)`. The direct `api.editMessage` calls in the commands below use the documented text-first/message-ID-second order; these calls do not need to be routed through the per-event `message` facade.
+- `scripts/cmds/restart.js` retains a raw `api.sendMessage` in `onLoad` because this startup lifecycle callback has no per-event message facade. The underlying Instagram `InstaClient` supports `sendMessage(form, threadID, callback, replyToMessage)`, so the current direct call is consistent with the documented client surface; startup behavior still needs runtime verification.
 - `scripts/cmds/rules.js`: corrected the old rules-page cleanup call to use the Instagram facade's single-argument `message.unsend(messageID)`.
-- Additional edit-method queue: `scripts/cmds/roulette.js` (1 call) and `scripts/cmds/rps.js` (2 calls) also depend on `api.editMessage`; left unchanged pending verification of the Instagram client method and argument contract.
+- `scripts/cmds/roulette.js` (1 call) and `scripts/cmds/rps.js` (2 calls) use the documented `api.editMessage(text, messageID)` signature.
 - `scripts/cmds/sing.js`: corrected both loading-message cleanup calls to use the Instagram facade's single-argument unsend method.
 - `scripts/cmds/song.js`: corrected all three reply/loading-message cleanup calls to remove the unsupported thread-ID argument.
-- Additional edit-method queue: `scripts/cmds/slot.js` has 2 `api.editMessage` calls; left unchanged pending client-method verification.
+- `scripts/cmds/slot.js` has 2 `api.editMessage(text, messageID)` calls, matching the documented Instagram client signature.
 - `scripts/cmds/spam.js`: routed repeated outgoing messages through `message.send` so each message uses the Instagram facade's thread routing.
 - `scripts/cmds/sura.js`: corrected the selected-surah list cleanup call to use only the message ID.
-- `scripts/cmds/trash.js`: removed the direct FCA-only `api.getUserInfo` call and obtains the target's display name through `usersData.getName`, with a safe fallback.
+- `scripts/cmds/trash.js`: initial fallback to `usersData.getName` was reverted after confirming `api.getUserInfo` is documented by the Instagram client; original profile-name behavior is preserved.
 - `scripts/cmds/unsend.js`: corrected the command's target-message removal call to `message.unsend(messageID)`.
-- `scripts/cmds/uptime.js` has one `api.editMessage` call after its initial callback-based status message; it remains in the edit-method verification queue. Its `api.sendMessage` search hit was only a comment, not executable code.
+- `scripts/cmds/uptime.js` has one `api.editMessage(text, messageID)` call, matching the documented Instagram client signature. Its earlier `api.sendMessage` search hit was only a comment, not executable code.
 - `scripts/cmds/video.js`: corrected all three reply/loading-message cleanup calls to pass only the message ID to the Instagram facade.
 - `scripts/cmds/ytb.js`: corrected both reply-result cleanup paths to await `message.unsend(messageID)` with the Instagram facade's supported signature.
-- `scripts/cmds/wlt.js`: `getThreadName` probes `api.getThreadInfo` only when the method exists and falls back to `Unknown Group`; this is a graceful fallback, but group-thread metadata support remains unverified on Instagram. Not rewritten speculatively.
+- `scripts/cmds/wlt.js`: `getThreadName` probes `api.getThreadInfo` only when the method exists and falls back to `Unknown Group`; `getThreadInfo(threadID)` is documented by the Instagram client. Actual group-thread metadata still requires a live group-DM test.
+
+
+### Documentation cross-check (2026-11-21)
+- Cross-checked the installed `@eryxenx/insta-chat` 2.2.7 dependency against its published API reference. The `editMessage`, `getUserInfo`, and `getThreadInfo` methods are supported on the default `InstaClient` surface. Updated the earlier provisional queue accordingly; no command should be deleted solely for using these documented methods.
+- `pinterest.js` uses five documented `api.editMessage(text, loading.messageID)` calls; the final attachment send was moved to `message.send` to keep callback/thread handling behind the message facade.
+- Runtime behavior, Instagram login, rate limits, and media uploads remain unverified because no live account session has been used.
