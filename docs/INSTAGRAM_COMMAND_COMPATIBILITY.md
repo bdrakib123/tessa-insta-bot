@@ -119,13 +119,13 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 ### Latest strict compatibility pass
 - Removed `notice` because it only targets Messenger group threads (`isGroup === true`), while this adapter is DM-only.
-- Removed `reject` because its only avatar source is a Facebook-avatar API and it does not resolve Instagram profiles.
+- `reject` was initially removed because it used a Facebook-avatar helper; it was later restored with `getProfilePictureV2` and the shared Instagram target resolver.
 - Removed `jsontomongodb` and `jsontosqlite` because the selected JSON database backend exposes neither MongoDB models nor a Sequelize instance.
 - Fixed `pingall` loading-message cleanup to avoid an undefined `event` reference; fixed `edit` authorization failure output to use the Instagram message facade.
 - Inventory: 274 command files remain; 70 have been removed. `randomchat`, `autofb`, and `testdm` were subsequently deleted and are no longer present.
 - No live Instagram account or end-to-end DM test has been run.
 
-- Also removed `all` (Messenger group participant list), `autofile` (owner-group-only file loader plus Facebook user-info API), `family` (Facebook-avatar API), and `pair` (Messenger group member/gender metadata plus Facebook avatars).
+- Removed `all` (Messenger group participant list), `autofile` (owner-group-only file loader plus Facebook user-info API), and `pair` (Messenger group member/gender metadata plus Facebook avatars). `family` was initially removed for its Facebook-avatar helper, then restored with Instagram profile pictures and explicit target selection.
 - Current inventory: 270 JavaScript command files remain; 74 have been removed in total.
 
 - Removed `badwords` because its enforcement path tries to kick users through the Messenger-only `removeUserFromGroup` API and group-admin event callback.
@@ -147,20 +147,20 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Inventory: 266 command files remain; 78 removed in total.
 
 - Updated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` to use Instagram profile-picture lookup.
-- Removed `crush` and `pairme` (group member roster/gender dependent), `findlove`, `findgay`, `findlesbu` (Messenger group participant-list dependent), and `trypair` (random group target plus references to removed commands).
+- `crush` and `pairme` were initially removed because of group roster/gender dependencies, then restored with explicit target-only Instagram DM behavior. `findlove`, `findgay`, `findlesbu` remain removed (Messenger group participant-list dependent), as does `trypair` (random group target plus references to removed commands).
 - Inventory: 260 command files remain; 84 removed in total.
 
 - Updated `angry`, `dance`, `divorce`, `engaged`, `fight`, `gay`, and `bonk` to use Instagram profile-picture lookup instead of the Facebook-avatar helper.
-- Removed `bro` because it requires a random group member roster.
+- `bro` was initially removed because it selected a random group member; it was later restored with explicit Instagram DM target selection.
 - Inventory: 259 command files remain; 85 removed in total.
 
 - Updated `hero`, `heroine`, `hug`, `kill`, `jail`, `lesbu`, and `love` to use Instagram profile pictures.
-- Removed `kiss` because it depends on group-member records.
+- `kiss` was initially removed because it depended on group-member records; it was later restored without the group-member dependency.
 - Fixed `miabby` reply argument ordering and cache-directory creation.
 - Inventory: 258 command files remain; 86 removed in total.
 
 - Updated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` to use Instagram profile pictures; corrected `trash`/`rajakar` reply handling.
-- Removed `sis`, `marry`, `prs`, and `ps` because they require group member lists/gender metadata.
+- `sis`, `marry`, and `ps` were initially removed because they required group member lists/gender metadata, then restored with explicit Instagram DM targets and gender-independent layouts. `prs` remains removed because it chooses a random partner from the group roster.
 - Inventory: 254 command files remain; 90 removed in total.
 
 - Updated `us` avatar lookup to Instagram; updated `rct` reactions to the Instagram facade.
