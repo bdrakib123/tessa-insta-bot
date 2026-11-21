@@ -18,35 +18,29 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event }) {
+  onStart: async function ({ message, event }) {
     let filePath = null;
 
     try {
       const url = getURL(event);
 
       if (!url) {
-        return api.sendMessage(
+        return message.reply(
           "❌ কোনো valid link পাওয়া যায়নি!\n\n" +
           "ব্যবহার:\n" +
           "• dl https://example.com/file.mp3\n" +
-          "• কোনো link-এ reply করে dl",
-          event.threadID,
-          event.messageID
+          "• কোনো link-এ reply করে dl"
         );
       }
 
       if (!/^https?:\/\//i.test(url)) {
-        return api.sendMessage(
-          "❌ শুধু http/https link support করে।",
-          event.threadID,
-          event.messageID
+        return message.reply(
+          "❌ শুধু http/https link support করে।"
         );
       }
 
-      await api.sendMessage(
-        "⏳ Download করছি...",
-        event.threadID,
-        event.messageID
+      await message.reply(
+        "⏳ Download করছি..."
       );
 
       // ─────────────────────────────────────
@@ -170,7 +164,7 @@ module.exports = {
       // SEND FILE
       // ─────────────────────────────────────
 
-      await api.sendMessage(
+      await message.reply(
         {
           body:
             `✅ Download Complete!\n\n` +
@@ -180,9 +174,7 @@ module.exports = {
 
           attachment:
             fs.createReadStream(filePath)
-        },
-        event.threadID,
-        event.messageID
+        }
       );
 
       // ─────────────────────────────────────
@@ -243,10 +235,8 @@ module.exports = {
           "Download timeout হয়েছে।";
       }
 
-      return api.sendMessage(
-        `❌ Download Failed!\n\n📛 ${reason}`,
-        event.threadID,
-        event.messageID
+      return message.reply(
+        `❌ Download Failed!\n\n📛 ${reason}`
       );
     }
   }
