@@ -27,7 +27,7 @@ function message(api, event) {
     reply: async (form, callback, messageID) =>
       api.sendMessage(form, event.threadID, callback, messageID || event.messageID),
     SyntaxError: async () => api.sendMessage(syntaxErrorText(), event.threadID, undefined, event.messageID),
-    unsend: async (messageID, callback) => api.unsendMessage(messageID, callback, event.threadID),
+    unsend: async (messageID, callback) => api.unsendMessage(messageID, typeof callback === "function" ? callback : undefined, event.threadID),
     reaction: async (emoji, messageID, callback) =>
       api.setMessageReaction(emoji, messageID, callback, event.threadID),
     err: async (err) => sendMessageError(err),
