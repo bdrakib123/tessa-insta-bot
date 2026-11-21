@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { createCanvas, loadImage } = require("canvas");
 const axios = require("axios");
 const fs    = require("fs");
@@ -142,16 +143,11 @@ module.exports = {
     },
   },
 
-  onStart: async function ({ api, event, message, usersData }) {
-    const { threadID, messageID, senderID, mentions } = event;
+  onStart: async function ({ api, event, message, usersData, args }) {
+    const { senderID } = event;
 
     // ── Resolve target ──────────────────────────────────────
-    let targetID = senderID;
-    if (event.type === "message_reply") {
-      targetID = event.messageReply.senderID;
-    } else if (Object.keys(mentions || {}).length > 0) {
-      targetID = Object.keys(mentions)[0];
-    }
+    const targetID = await resolveExplicitTarget({ api, event, args }) || String(senderID);
 
     // ── Instant loading reply ───────────────────────────────
     await message.reply("⚔️ Loading your battle status...");
