@@ -328,6 +328,7 @@ module.exports = {
             "❌ Serial number not found.\n\n" +
             "Please run `.rchat list` first.",
             threadID,
+            undefined,
             messageID
           )
         );
