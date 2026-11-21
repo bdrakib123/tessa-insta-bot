@@ -129,3 +129,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Migrated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` away from the Facebook-avatar helper to Instagram `getProfilePictureV2`; `trash` and `rajakar` reply paths now use the message facade.
 - Removed `sis`, `marry`, `prs`, and `ps`: these commands require group member rosters, gender metadata, or group candidate selection that is unavailable in the DM-only runtime.
 - Inventory: 254 command files remain; 90 command files removed in total.
+
+- Migrated `us` to Instagram profile-picture retrieval; its Jimp avatar loader now accepts remote Instagram image URLs.
+- Migrated `rct` automatic reactions to the message facade rather than FCA reaction argument ordering.
+- Rewrote `memevid` to remove its undefined `obfuscatedAuthor` guard (which previously threw before the command could run), stream the downloaded video safely, and send success/error replies through the Instagram facade.
+- Current inventory remains 254 command files; 90 removed. No live API or DM delivery test has been run for these external-media commands.
