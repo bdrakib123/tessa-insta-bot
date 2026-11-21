@@ -100,10 +100,7 @@ module.exports = {
         data.results.length === 0
       ) {
         try {
-          await message.unsend(
-            wait.messageID,
-            event.threadID
-          );
+          await message.unsend(wait.messageID);
         } catch {}
 
         return message.reply(
@@ -162,10 +159,7 @@ module.exports = {
 
       if (results.length === 0) {
         try {
-          await message.unsend(
-            wait.messageID,
-            event.threadID
-          );
+          await message.unsend(wait.messageID);
         } catch {}
 
         return message.reply(
@@ -283,10 +277,7 @@ module.exports = {
        */
 
       try {
-        await message.unsend(
-          wait.messageID,
-          event.threadID
-        );
+        await message.unsend(wait.messageID);
       } catch {}
 
       /*
@@ -351,10 +342,7 @@ module.exports = {
 
       if (wait) {
         try {
-          await message.unsend(
-            wait.messageID,
-            event.threadID
-          );
+          await message.unsend(wait.messageID);
         } catch {}
       }
 
@@ -428,10 +416,7 @@ ${error.response?.data?.detail ||
        */
 
       try {
-        await message.unsend(
-          Reply.messageID,
-          event.threadID
-        );
+        await message.unsend(Reply.messageID);
       } catch {}
 
       /*
@@ -593,10 +578,7 @@ ${error.response?.data?.detail ||
        */
 
       try {
-        await message.unsend(
-          downloading.messageID,
-          event.threadID
-        );
+        await message.unsend(downloading.messageID);
       } catch {}
 
       /*
@@ -658,10 +640,7 @@ modified:hoon`,
 
       if (downloading) {
         try {
-          await message.unsend(
-            downloading.messageID,
-            event.threadID
-          );
+          await message.unsend(downloading.messageID);
         } catch {}
       }
 
