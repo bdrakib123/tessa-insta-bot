@@ -12,41 +12,33 @@ module.exports = {
     guide: "{pn} <path>\nExample:\nfile uid\nfile hoon/customApi/ownerUid"
   },
 
-  onStart: async function ({ args, api, event }) {
+  onStart: async function ({ args, api, event, message }) {
     const input = args[0];
 
     if (!input) {
-      return api.sendMessage(
-        "❌ | Provide file path.\nExample:\nfile index\nfile hoon/customApi/getAvatarUrl",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ | Provide file path.\nExample:\nfile index\nfile hoon/customApi/getAvatarUrl");
     }
 
     // 🔐 Security check
     if (input.includes("..")) {
-      return api.sendMessage(
-        "❌ Invalid path!",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ Invalid path!");
     }
 
     // 📄 Ensure .js extension
     const filePathInput = input.endsWith(".js") ? input : `${input}.js`;
 
     // 📁 Root directory (repo root)
-    const rootDir = path.join(__dirname, "../../..");
+    const rootDir = path.resolve(__dirname, "../..");
 
-    const fullPath = path.join(rootDir, filePathInput);
+    const fullPath = path.resolve(rootDir, filePathInput);
+
+    if (!fullPath.startsWith(rootDir + path.sep)) {
+      return message.reply("❌ Invalid path!");
+    }
 
     // ❌ File exists?
     if (!fs.existsSync(fullPath)) {
-      return api.sendMessage(
-        `❌ File not found:\n${filePathInput}`,
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(`❌ File not found:\n${filePathInput}`);
     }
 
     try {
@@ -54,29 +46,17 @@ module.exports = {
 
       // ⚠️ বড় file block
       if (fileContent.length > 15000) {
-        return api.sendMessage(
-          "⚠️ File too large! Use smaller file.",
-          event.threadID,
-          event.messageID
-        );
+        return message.reply("⚠️ File too large! Use smaller file.");
       }
 
-      return api.sendMessage(
-        {
+      return message.reply({
           body: `📄 ${filePathInput}\n\n${fileContent}`
-        },
-        event.threadID,
-        event.messageID
-      );
+        });
 
     } catch (err) {
       console.error("FILE READ ERROR:", err);
 
-      return api.sendMessage(
-        "❌ Failed to read file.",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ Failed to read file.");
     }
   }
 };
