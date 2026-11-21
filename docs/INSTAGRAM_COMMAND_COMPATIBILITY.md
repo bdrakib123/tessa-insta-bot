@@ -62,6 +62,8 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - The message facade now calls the Instagram client's documented `unsendMessage(messageID)` signature only; it no longer forwards FCA callback/thread arguments. The reaction watcher uses the native API's separate `unsendMessage(threadID, itemID)` signature.
 - `ytb` now passes its event into the shared download handler; its completion callbacks previously referenced an out-of-scope `event` when trying to remove the loading message. The command's video/audio attachment delivery still needs a live DM test.
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
+- The no-prefix command gate now treats configured `ownerBot` IDs as privileged alongside `adminBot`; previously owners had role 5 but could not use no-prefix commands because that gate checked admins only.
+- The `role` command's help and result output now uses actual newline escapes, so the list renders as readable multi-line text rather than showing literal `\\n` sequences.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
 ## Current counts
