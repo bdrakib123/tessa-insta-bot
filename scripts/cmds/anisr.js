@@ -22,20 +22,13 @@ module.exports = {
     }
   },
 
-  onStart: async function ({
-    api,
-    event,
-    args
-  }) {
+  onStart: async function ({ api, event, args, message }) {
 
     const query =
       args.join(" ").trim();
 
     if (!query) {
-      return api.sendMessage(
-        "❌ Please provide an anime character name.\n\nExample:\nanisr naruto",
-        event.threadID
-      );
+      return message.reply(        "❌ Please provide an anime character name.\n\nExample:\nanisr naruto");
     }
 
     let loadingMsg;
@@ -62,24 +55,17 @@ module.exports = {
           .replace(/\/+$/, "");
 
       if (!tikBase) {
-        return api.sendMessage(
-          "❌ TikTok API URL not found in apiUrl.json!",
-          event.threadID
-        );
+        return message.reply(          "❌ TikTok API URL not found in apiUrl.json!");
       }
 
       // ==========================================
       // LOADING
       // ==========================================
 
-      loadingMsg =
-        await api.sendMessage(
-`🔍 Searching TikTok...
+      loadingMsg = await message.reply(`🔍 Searching TikTok...
 
 🎌 Character: ${query}
-⏳ Please wait...`,
-          event.threadID
-        );
+⏳ Please wait...`);
 
       // ==========================================
       // SEARCH QUERY
@@ -306,8 +292,7 @@ module.exports = {
       // SEND VIDEO
       // ==========================================
 
-      await api.sendMessage(
-        {
+      await message.reply(        {
           body:
 `🎬 𝗔𝗻𝗶𝗺𝗲 𝗩𝗶𝗱𝗲𝗼 𝗥𝗲𝗮𝗱𝘆!
 
@@ -332,11 +317,7 @@ modified:hoon`,
             fs.createReadStream(
               filePath
             )
-        },
-
-        event.threadID,
-
-        async () => {
+        }, async () => {
 
           try {
             if (
@@ -386,16 +367,13 @@ ${errorMessage}`,
         } catch {}
       }
 
-      return api.sendMessage(
-`❌ Anime video failed!
+      return message.reply(`❌ Anime video failed!
 
 ${
   error.response?.data?.detail ||
   error.response?.data?.message ||
   error.message
-}`,
-        event.threadID
-      );
+}`);
     }
   }
 };
