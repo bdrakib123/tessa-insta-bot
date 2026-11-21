@@ -394,14 +394,8 @@ module.exports = {
 
     const user = await usersData.get(senderID);
 
-    // Get user info for name
-    let userName = "User";
-    try {
-      const userInfo = await api.getUserInfo(senderID);
-      userName = userInfo[senderID]?.name || "User";
-    } catch (e) {
-      userName = "User";
-    }
+    // Use GoatBot user data instead of the unavailable FCA profile lookup.
+    const userName = await usersData.getName(senderID).catch(() => "User");
 
     // Initialize stats if not exists
     if (!user.data) user.data = {};
