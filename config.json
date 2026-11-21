@@ -1,199 +1,91 @@
 {
-  "facebookAccount": {
-    "email": "makimauhh@gmail.com",
-    "password": "Makimaxtessa01#",
-    "2FASecret": "13640265",
-    "i_user": "",
-    "proxy": null,
-    "userAgent": "Mozilla/5.0 (Linux; Android 12; M2102J20SG) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/101.0.0.0 Mobile Safari/537.36",
-    "intervalGetNewCookie": null,
-    "notes": "Automatic email/password cookie refresh disabled. Existing appState/cookies will be used."
-  },
-  "antiInbox": false,
+  "prefix": ".",
   "language": "en",
+  "timeZone": "Asia/Dhaka",
+  "instagramAccount": {
+    "sessionCookie": "",
+    "sessionParams": {}
+  },
+  "proxy": null,
+  "pollInterval": 20000,
+  "realtime": false,
+  "realtimeSafetyPollMs": 8000,
+  "latencyLog": false,
+  "watchdogStallMs": 180000,
+  "sendPacing": {
+    "enabled": true,
+    "globalMinGapMs": 800,
+    "perThreadMinGapMs": 1200,
+    "jitterMs": 250
+  },
+  "database": {
+    "type": "json",
+    "autoSyncWhenStart": false,
+    "autoRefreshThreadInfoFirstTime": false
+  },
+  "adminBot": [],
+  "ownerBot": [],
+  "devUsers": [],
+  "premiumUsers": [],
   "adminOnly": {
     "enable": false,
     "ignoreCommand": []
   },
-  "adminBot": [
-    "100047508301760",
-    "100063965198191",
-    "61590481391865",
-    "61596078751903"
-  ],
-  "devUsers": [
-    "100047508301760",
-    "100057996725148"
-  ],
-  "premiumUsers": [
-    "61581351693349",
-    "100084104451188",
-    "100088160386843",
-    "100087045981786"
-  ],
-  "ownerBot": [
-    "61581351693349",
-    "61578362017875",
-    "100054756955048"
-  ],
-  "rolePermissions": {
-    "0": [
-      0
-    ],
-    "1": [
-      0,
-      1
-    ],
-    "2": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "3": [
-      0,
-      3
-    ],
-    "4": [
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "5": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ]
-  },
   "whiteListMode": {
     "enable": false,
-    "whiteListIds": [],
-    "notes": "Only thread whitelist is used"
+    "whiteListIds": []
   },
   "whiteListModeThread": {
     "enable": false,
-    "whiteListThreadIds": [
-      "1670256151127899"
-    ],
-    "notes": "Only these groups can use the bot"
+    "whiteListThreadIds": []
   },
-  "nickNameBot": "𖤍~𝐈𝐭'𝐬 𝐌𝐄 𝐁𝐀𝐁𝐘 T͜͡𝗘𝗦𝗦𝗔 𝐁𝐎𝐓_𖠌",
-  "prefix": ".",
-  "database": {
-    "type": "mongodb",
-    "uriMongodb": "mongodb+srv://GoatBot:goatbot1234@goatbot.an3ugni.mongodb.net/goatbot",
-    "autoSyncWhenStart": false,
-    "autoRefreshThreadInfoFirstTime": true,
-    "notes": "mongodb and postgresql supported",
-    "uriPostgresql": "postgresql://neondb_owner:npg_4uPeM1ECNyGA@ep-calm-math-a120fyg0-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-  },
-  "timeZone": "Asia/Dhaka",
-  "credentials": {
-    "gmailAccount": {
-      "email": "ilomikparaphael@gmail.com",
-      "clientId": "707976531024-j0h1m1r5lld2ck2eb0iss8pet8fkiu2g.apps.googleusercontent.com",
-      "clientSecret": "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",
-      "refreshToken": "1//0435VRKIR84KGCgYIARAAGAQSNwF-L9Irq-ndiTGzeY_17lETxH8ccgdXPLS8t9G3WDzioOirdR6kJXEdszdv3O1KFVoHv1r-l_U",
-      "apiKey": ""
-    },
-    "gRecaptcha": {
-      "siteKey": "6LcMWCUqAAAAAKzK5DEfrW0mN71Lz1Ot_mU3mRXk",
-      "secretKey": "6LcMWCUqAAAAAMzJ4v_gN3K97cO7gEnZmbU87bT4"
-    }
-  },
-  "dashBoard": {
-    "enable": true,
-    "expireVerifyCode": 300000,
-    "port": 3001
-  },
-  "serverUptime": {
-    "enable": true,
-    "port": 3001,
-    "socket": {
-      "enable": true,
-      "channelName": "uptime",
-      "verifyToken": "https:uptime.eloimekatula7.repl.co"
-    }
-  },
-  "autoRestart": {
-    "time": 432000000,
-    "notes": "5 days"
-  },
-  "autoUptime": {
-    "enable": true,
-    "timeInterval": 180,
-    "url": "uptime.betterstack.com/team/167465/monitors/news"
-  },
-  "autoLoadScripts": {
-    "enable": true,
-    "ignoreCmds": "",
-    "ignoreEvents": ""
-  },
-  "autoRefreshFbstate": true,
-  "autoReloginWhenChangeAccount": false,
-  "autoRestartWhenListenMqttError": false,
-  "restartListenMqtt": {
-    "enable": true,
-    "timeRestart": 3600000,
-    "delayAfterStopListening": 2000,
-    "logNoti": true
-  },
-  "notiWhenListenMqttError": {
-    "gmail": {
-      "enable": true,
-      "emailGetNoti": "ilomikparaphael@gmail.com"
-    },
-    "telegram": {
-      "enable": false,
-      "botToken": "",
-      "chatId": ""
-    },
-    "discordHook": {
-      "enable": false,
-      "webhookUrl": ""
-    }
+  "noPrefix": {
+    "enable": true
   },
   "hideNotiMessage": {
-    "commandNotFound": false,
-    "adminOnly": false,
-    "threadBanned": false,
-    "userBanned": false,
-    "needRoleToUseCmd": false,
-    "needRoleToUseCmdOnReply": false,
-    "needRoleToUseCmdOnReaction": false,
-    "whiteListModeThread": false
+    "commandNotFound": true,
+    "adminOnly": true,
+    "threadBanned": true,
+    "userBanned": true,
+    "needRoleToUseCmd": true,
+    "needRoleToUseCmdOnReply": true,
+    "needRoleToUseCmdOnReaction": true
   },
+  "reactUnsend": {
+    "enable": false,
+    "onlyAdmin": true,
+    "emojis": []
+  },
+  "enableTypingIndicator": false,
   "logEvents": {
-    "disableAll": false,
-    "message": true,
-    "message_reaction": true,
-    "message_unsend": true,
-    "message_reply": true,
-    "event": true,
+    "disableAll": true,
+    "message": false,
+    "message_reaction": false,
+    "message_unsend": false,
+    "message_reply": false,
+    "event": false,
     "read_receipt": false,
     "typ": false,
     "presence": false
   },
-  "optionsFca": {
-    "forceLogin": false,
-    "listenEvents": true,
-    "updatePresence": true,
-    "listenTyping": true,
-    "logLevel": "error",
-    "selfListen": false,
-    "selfListenEvent": true,
-    "autoMarkDelivery": true,
-    "autoReconnect": true,
-    "autoLogin": true,
-    "credentials": {
-      "email": "makimauhh@gmail.com",
-      "password": "Makimaxtessa01#",
-      "twofactor": "13640265"
+  "credentials": {
+    "gmailAccount": {
+      "email": "",
+      "clientId": "",
+      "clientSecret": "",
+      "refreshToken": "",
+      "apiKey": ""
+    },
+    "gRecaptcha": {
+      "siteKey": "",
+      "secretKey": ""
     }
+  },
+  "dashBoard": {
+    "enable": false,
+    "port": 3001
+  },
+  "autoRestart": {
+    "time": 432000000
   }
 }
