@@ -164,3 +164,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 - Latest audit additions: `note` now stores personal notes in the JSON user database; `loadfile` uses the repository root and validates paths; `mens` uses Instagram profile usernames instead of FCA mention metadata; `phone`, `simma-teach`, `simma-remove`, and `mongodb` use the Instagram message facade. `setrole` now requires bot-admin permission, `off` uses the bot-admin role, and `spamreport` labels thread statistics as DM threads.
 - Further fixes: `transfer` handles absent mention metadata; `toilet` reads Instagram avatar URLs and no longer depends on Messenger thread members; `removebg` and `deploy` secrets were moved to environment variables. `ngc` and `setcount` were removed as Messenger group-only commands.
+
+- Additional hardening: `admin` and `adminonly` now read the latest runtime config instead of retaining a stale config reference. `user` handles missing Instagram mention metadata; `weather` uses the location's timezone and requires `ACCUWEATHER_API_KEY`. `phone`'s detail helper now uses the message facade consistently.
