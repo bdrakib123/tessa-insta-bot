@@ -98,6 +98,7 @@
   ],
   "disabledCommands": [
     "randomchat",
-    "autofb"
+    "autofb",
+    "testdm"
   ]
 }
