@@ -8,7 +8,7 @@
   },
   "proxy": null,
   "pollInterval": 20000,
-  "realtime": false,
+  "realtime": true,
   "realtimeSafetyPollMs": 8000,
   "latencyLog": false,
   "watchdogStallMs": 180000,
@@ -23,10 +23,18 @@
     "autoSyncWhenStart": false,
     "autoRefreshThreadInfoFirstTime": false
   },
-  "adminBot": [],
-  "ownerBot": [],
-  "devUsers": [],
-  "premiumUsers": [],
+  "adminBot": [
+    "77925985089"
+  ],
+  "ownerBot": [
+    "77925985089"
+  ],
+  "devUsers": [
+    "77925985089"
+  ],
+  "premiumUsers": [
+    "77925985089"
+  ],
   "adminOnly": {
     "enable": false,
     "ignoreCommand": []
