@@ -5,7 +5,7 @@ module.exports = {
     version: "1.0",
     author: "Hoon",
     role: 2,
-    shortDescription: "Top spammers with top spammed commands",
+    shortDescription: "Most active DM users and their top commands",
     category: "system",
     guide: {
       en: "{pn}"
@@ -42,7 +42,7 @@ module.exports = {
       .map(([cmd, count], i) => `${i + 1}. ${cmd} → ${count}`)
       .join("\n") || "No command data";
 
-    let text = "🔥 𝗧𝗢𝗣 𝟱 𝗦𝗣𝗔𝗠𝗠𝗘𝗥𝗦\n\n";
+    let text = "💬 𝗧𝗢𝗣 𝟱 𝗔𝗖𝗧𝗜𝗩𝗘 𝗗𝗠 𝗨𝗦𝗘𝗥𝗦\n\n";
 
     let i = 1;
     for (const [uid, count] of topUsers) {
@@ -55,7 +55,7 @@ module.exports = {
       text +=
 `${i}. 👤 ${name}
 🆔 ${uid}
-📨 Total Spam → ${count}
+📨 DM Messages → ${count}
 
 ⚙️ Top Commands:
 ${topCommands}
