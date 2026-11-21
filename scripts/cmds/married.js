@@ -1,7 +1,6 @@
 const Jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 const { getStreamFromURL } = global.utils;
 
 module.exports = {
@@ -18,7 +17,7 @@ module.exports = {
     guide: "{pn} @mention | reply + {pn}"
   },
 
-  onStart: async function ({ message, event }) {
+  onStart: async function ({ api, message, event }) {
     const senderID = event.senderID;
 
     // ✅ target (mention OR reply)
@@ -42,7 +41,7 @@ module.exports = {
       two = mentions[0];
     }
 
-    const imgPath = await makeMarriedImage(one, two);
+    const imgPath = await makeMarriedImage(one, two, api);
 
     return message.reply(
       {
@@ -56,13 +55,18 @@ module.exports = {
 
 /* ================= IMAGE PART ================= */
 
-async function makeMarriedImage(one, two) {
+async function makeMarriedImage(one, two, api) {
   const bgURL =
     "https://drive.google.com/uc?export=download&id=1Y4r9ONma3I44TNqLTVQBN-znDyv9j3Mx";
 
   // avatar paths (local cache)
-  const avatarPath1 = await getAvatarUrl(one).catch(() => null);
-  const avatarPath2 = await getAvatarUrl(two).catch(() => null);
+  const getInstagramAvatar = async (uid) => {
+    if (typeof api.getProfilePictureV2 !== "function") return null;
+    const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+    return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+  };
+  const avatarPath1 = await getInstagramAvatar(one).catch(() => null);
+  const avatarPath2 = await getInstagramAvatar(two).catch(() => null);
 
   const avone = await loadAvatar(avatarPath1, "A");
   const avtwo = await loadAvatar(avatarPath2, "B");
@@ -90,6 +94,9 @@ async function makeMarriedImage(one, two) {
 
 async function loadAvatar(localPath, fallbackChar) {
   try {
+    if (localPath && /^https?:\/\//i.test(localPath)) {
+      return await Jimp.read(localPath);
+    }
     if (localPath && fs.existsSync(localPath)) {
       return await Jimp.read(localPath);
     }
