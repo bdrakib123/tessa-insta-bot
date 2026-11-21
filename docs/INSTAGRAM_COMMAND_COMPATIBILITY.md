@@ -121,3 +121,6 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Fixed `pingall` loading-message cleanup to avoid an undefined `event` reference; fixed `edit` authorization failure output to use the Instagram message facade.
 - Inventory: 274 command files remain; 70 have been removed. `randomchat`, `autofb`, and `testdm` remain disabled in config and must not be treated as available.
 - No live Instagram account or end-to-end DM test has been run.
+
+- Also removed `all` (Messenger group participant list), `autofile` (owner-group-only file loader plus Facebook user-info API), `family` (Facebook-avatar API), and `pair` (Messenger group member/gender metadata plus Facebook avatars).
+- Current inventory: 270 JavaScript command files remain; 74 have been removed in total.
