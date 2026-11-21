@@ -31,6 +31,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `owner`: now shows the configured bot owner ID and Instagram runtime, without legacy Facebook/contact details.
 - `refresh`: now refreshes user profile data only; Facebook group refresh and legacy FCA SQLite JoinDates code were removed.
 - `autoreact`: corrected the InstaClient reaction callback argument order to match the package's FCA-compatible API.
+- `randomchat`: corrected reply-target argument positions for `sendMessage` and callback/thread argument positions for `setMessageReaction` to match the Instagram client API. Cross-thread group-DM relay behavior still requires live testing.
 - `scripts/utils/spamTracker.js`: replaced the PostgreSQL-only statistics backend with a bounded JSON-backed store (`database/spam-stats.json`), so `spamuser`, `spamcmd`, `spamcount`, and `spamreport` can use the fresh JSON setup.
 
 ## Reviewed but retained
@@ -46,7 +47,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
 - Removed from this branch: 54 command files.
 - Remaining command JavaScript files: 290.
-- Adapted or rewritten in this pass: 9 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`).
+- Adapted or rewritten in this pass: 10 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`).
 
 ## Testing status and limitations
 
