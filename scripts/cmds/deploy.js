@@ -37,7 +37,11 @@ module.exports = {
       return message.reply("❌ Only bot owner can use this command.");
     }
 
-    const DEPLOY_HOOK_URL = "https://api.render.com/deploy/srv-d7uae23tqb8s73a0sh90?key=rZeS4phUYWs";
+    const DEPLOY_HOOK_URL = String(process.env.RENDER_DEPLOY_HOOK || "").trim();
+
+    if (!DEPLOY_HOOK_URL) {
+      return message.reply("❌ RENDER_DEPLOY_HOOK environment variable is not configured.");
+    }
 
     try {
       await message.reply("🚀 Starting Render deployment...");
