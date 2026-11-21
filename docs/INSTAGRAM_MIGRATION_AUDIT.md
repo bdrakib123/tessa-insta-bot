@@ -101,7 +101,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `botsts`: it listens for Messenger `log:subscribe` / `log:unsubscribe` events and reads Facebook participant fields, none of which are emitted by the DM-only Instagram adapter.
 - Migrated `bestu` and `wish` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
 - Migrated `pic` reactions to the message facade and corrected `botstats` replies to use `message.reply` instead of the FCA third-argument reply convention.
-- Inventory: 296 command files remain; 78 command files removed in total. These source edits are not live-account tests.
+- Inventory: 266 command files remain; 78 command files removed in total. These source edits are not live-account tests.
 
 - Removed `botsts`, the Messenger bot join/leave event logger; it depends on `log:subscribe`, `log:unsubscribe`, and Facebook participant fields.
 - Updated `bestu` and `wish` to use Instagram `getProfilePictureV2` instead of the Facebook-avatar helper.
@@ -145,3 +145,11 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` to use the Instagram message facade for reply/error paths. `load` remains a privileged remote command installer and is security-sensitive.
 - Corrected `clear` to call `unsendMessage(messageID)` without FCA-only thread arguments.
 - Current inventory: 248 JavaScript command files remain; 96 have been removed. This count is a source-tree inventory, not a runtime-compatibility certification.
+
+
+### Latest Instagram DM compatibility pass (2026-11-21)
+- Updated `upbot` and `user-stats` to use Instagram `getProfilePictureV2` and Instagram profile lookup instead of the Facebook-avatar helper / legacy `getUserInfo` path. `upbot` now sends its status image and cleanup replies through the message facade.
+- Updated `wish` to send its birthday-card attachment through `message.reply`, removing the Messenger-only mention payload and incorrect thread argument from its error reply.
+- Removed `update`: it fetched GoatBot V2 release metadata and invoked the old upstream `node update` process, which is not a safe updater for this Instagram fork.
+- Removed `war`: its two-player challenge flow requires multiple participants in one Messenger group thread, which the current DM-only runtime does not support.
+- Current source inventory: 246 JavaScript command files remain; 98 have been removed. This is not a claim that all remaining commands pass live Instagram tests.
