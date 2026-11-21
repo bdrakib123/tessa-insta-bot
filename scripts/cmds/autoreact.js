@@ -1,16 +1,13 @@
 module.exports = {
   config: {
     name: "autoreact",
-    version: "1.0",
-    author: "Hoon",
+    version: "2.0",
+    author: "Hoon / Instagram port",
     countDown: 0,
     role: 0,
-    shortDescription: "Auto React",
-    longDescription: "React ⌛ to any message containing a link",
+    shortDescription: "Auto react to messages containing a link",
     category: "events",
-    guide: {
-      en: ""
-    }
+    guide: { en: "" }
   },
 
   onStart: async function () {},
@@ -24,14 +21,9 @@ module.exports = {
     if (!linkRegex.test(event.body)) return;
 
     try {
-      api.setMessageReaction(
-        "⌛",
-        event.messageID,
-        event.threadID,
-        () => {}
-      );
-    } catch (e) {
-      console.log("AutoReact Error:", e);
+      await api.setMessageReaction("⌛", event.messageID, () => {}, event.threadID);
+    } catch (error) {
+      console.error("[AUTOREACT] Instagram reaction failed:", error?.message || error);
     }
   }
 };
