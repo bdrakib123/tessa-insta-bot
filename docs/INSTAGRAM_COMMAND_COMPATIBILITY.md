@@ -309,7 +309,7 @@ The following nine commands were restored from the original source and adapted t
 
 
 ### Documentation cross-check (2026-11-21)
-- Cross-checked the installed `@eryxenx/insta-chat` 2.2.7 dependency against its published API reference. The `editMessage`, `getUserInfo`, and `getThreadInfo` methods are supported on the default `InstaClient` surface. Updated the earlier provisional queue accordingly; no command should be deleted solely for using these documented methods.
+- Cross-checked the declared `@eryxenx/insta-chat` `^2.2.7` dependency against its published API reference. The `editMessage`, `getUserInfo`, and `getThreadInfo` methods are supported on the default `InstaClient` surface. Updated the earlier provisional queue accordingly; no command should be deleted solely for using these documented methods.
 - `pinterest.js` uses five documented `api.editMessage(text, loading.messageID)` calls; the final attachment send was moved to `message.send` to keep callback/thread handling behind the message facade.
 - Runtime behavior, Instagram login, rate limits, and media uploads remain unverified because no live account session has been used.
 - `scripts/cmds/unsend.js`: replaced the unverified `api.getCurrentUserID()` call with the documented `api.userID` property (the client quick-start exposes `api.username || api.userID`) before validating ownership of the replied-to message.
