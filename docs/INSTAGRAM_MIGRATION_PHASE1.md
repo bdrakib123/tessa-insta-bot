@@ -121,3 +121,6 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
 
 - Removed the stale AccuWeather credential value from `configCommands.json`; the `weather` command reads only `ACCUWEATHER_API_KEY` from the runtime environment. The old key still needs rotation because it was committed previously.
+
+- Restored and adapted `family`, `kiss`, `crush`, `bro`, `sis`, `marry`, `pairme`, `reject`, and `ps` to use explicit Instagram DM targets and Instagram profile pictures. Group-random features remain removed; `customrankcard` remains unsupported until a rank-card renderer is implemented.
+- Latest inventory: 249 command files remain; 95 removed from the 344-file starting inventory.
