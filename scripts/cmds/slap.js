@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
@@ -22,20 +23,10 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, message, getLang }) {
+  onStart: async function ({ api, event, message, getLang, args }) {
 
     const uid1 = event.senderID;
-    let uid2;
-
-    // ✅ Priority 1: Reply
-    if (event.type === "message_reply") {
-      uid2 = event.messageReply.senderID;
-    }
-
-    // ✅ Priority 2: Mention
-    else if (Object.keys(event.mentions || {}).length > 0) {
-      uid2 = Object.keys(event.mentions)[0];
-    }
+    const uid2 = await resolveExplicitTarget({ api, event, args });
 
     if (!uid2)
       return message.reply(getLang("noTag"));
