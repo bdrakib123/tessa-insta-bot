@@ -46,12 +46,12 @@ module.exports = {
     });
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ event, args, message }) {
     const { threadID, messageID } = event;
 
     const text = args.join(" ");
     if (!text) {
-      return api.sendMessage("✏️ Enter some text!", threadID, messageID);
+      return message.reply("✏️ Enter some text!");
     }
 
     // ✅ Google Drive direct image link
@@ -59,12 +59,13 @@ module.exports = {
       "https://drive.google.com/uc?export=download&id=1D7Xx1rW0f4t7OUz6nGBc6-KTKHlXc52j";
 
     const pathImg = __dirname + "/cache/mia.png";
+    fs.ensureDirSync(__dirname + "/cache");
 
     try {
       const res = await axios.get(imageURL, { responseType: "arraybuffer" });
       fs.writeFileSync(pathImg, Buffer.from(res.data));
     } catch (err) {
-      return api.sendMessage("❌ Failed to download image!", threadID, messageID);
+      return message.reply("❌ Failed to download image!");
     }
 
     const baseImage = await loadImage(pathImg);
@@ -88,11 +89,9 @@ module.exports = {
     // Save final image
     fs.writeFileSync(pathImg, canvasImg.toBuffer());
 
-    return api.sendMessage(
+    return message.reply(
       { attachment: fs.createReadStream(pathImg) },
-      threadID,
-      () => fs.unlinkSync(pathImg),
-      messageID
+      () => fs.unlinkSync(pathImg)
     );
   },
 };
