@@ -241,6 +241,13 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - The command compatibility inventory is 249 JavaScript files retained and 95 removed from the 344-file starting command inventory. Detailed removals, fixes, and caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Additional follow-up fixes in this continuation cover message-unsend argument order, facade-routed sends, profile lookup behavior, and event self-ID lookups. Syntax parsing passed for the 23 command/event files changed in this pass.
 - The documented `@eryxenx/insta-chat` 2.2.7 FCA-shaped API confirms `editMessage`, `getUserInfo`, `getThreadInfo`, and standard `sendMessage` signatures. Some Messenger-only event behavior remains disabled in config.
-- High-priority unresolved startup check: `bot/login/login.js` directly constructs `InstaAPI` and calls `.init()`, while the public package reference documents the `login(...)` factory path. Verify this exact constructor/export contract against the installed 2.2.7 package before live startup.
+- Startup constructor cross-reference: the same `new InstaAPI(cookie, options) → await native.init() → new InstaClient(native, options)` sequence is used in the public `EryXenX/Instabot-Pro` reference repository, whose `package.json` also declares `@eryxenx/insta-chat: ^2.2.7`. This corroborates the integration pattern and lowers the source-level concern, but it does not replace checking the installed package exports or performing a live Instagram login. Keep runtime login verification pending.
 - No Instagram cookie is committed. The legacy Facebook `account.txt` was removed from this branch, but Git history still contains it; revoke the old Facebook session/cookies. `instagram-account.txt`, `.env`, `device.json`, and `appstate.json` are ignored.
 - No live Instagram login, DM, media upload, or package install was run. This branch has no test script, package lock, or GitHub Actions workflow; runtime verification remains pending.
+
+
+### Login bootstrap cross-reference (2026-11-21)
+
+- The migration branch login flow was compared with the public `EryXenX/Instabot-Pro` implementation. Both use the same `InstaAPI` constructor, `.init()` call, and `InstaClient` wrapper while declaring the same `^2.2.7` package dependency.
+- The upstream reference is evidence that the constructor-based integration is an established pattern for this package version; it is not proof that the current deployment can authenticate. No package install or account login was attempted.
+- `logsbot`, `welcome`, `autoUpdateInfoThread`, and `checkwarn` remain disabled in the Instagram event configuration. Their Messenger-specific event behavior is not claimed as supported.
