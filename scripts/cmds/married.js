@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const Jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
@@ -17,16 +18,12 @@ module.exports = {
     guide: "{pn} @mention | reply + {pn}"
   },
 
-  onStart: async function ({ api, message, event }) {
+  onStart: async function ({ api, message, event, args }) {
     const senderID = event.senderID;
 
     // ✅ target (mention OR reply)
-    let targetID = Object.keys(event.mentions || {})[0];
-    if (!targetID && event.messageReply) {
-      targetID = event.messageReply.senderID;
-    }
+    let targetID = await resolveExplicitTarget({ api, event, args });
 
-    // ❌ no target
     if (!targetID) {
       return message.reply("❌ Please mention or reply to someone ❗");
     }
