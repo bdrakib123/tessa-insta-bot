@@ -75,3 +75,13 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 ### Uptime card follow-up
 - `scripts/cmds/up.js`: fixed its render-error response to use `message.reply(...)`; the successful path's direct `sendMessage(form, threadID, callback, replyToMessage)` and `unsendMessage(messageID)` calls already match the Instagram client method signatures. Confirmed `canvas` remains a declared dependency (`^2.11.2`), so this command was not disabled for a missing package.
+
+
+### Latest strict compatibility pass
+- Removed `scripts/cmds/notice.js`: it only broadcasts to threads explicitly marked as Messenger-style groups (`isGroup === true`). This Instagram runtime is DM-only and the adapter does not provide group membership/thread discovery, so it would always find no supported targets.
+- Removed `scripts/cmds/reject.js`: its avatar helper calls a Facebook-avatar endpoint and rejects non-numeric IDs; it cannot resolve Instagram profile pictures. No unverified fallback was kept.
+- Removed `scripts/cmds/jsontomongodb.js` and `scripts/cmds/jsontosqlite.js`: the active database controller is JSON-only and exposes null MongoDB/SQLite models and no Sequelize instance. Those migration commands would fail if their backend checks were bypassed and cannot perform the advertised migrations in this runtime.
+- `scripts/cmds/pingall.js`: removed the undefined `event.threadID` reference from loading-message cleanup; cleanup now uses the Instagram message facade.
+- `scripts/cmds/edit.js`: corrected the author-guard failure response to use `message.reply` instead of FCA positional `api.sendMessage`.
+- Current command inventory after this pass: 274 JavaScript command files remain; 70 command files have been removed in total. Three additional commands remain source-preserved but disabled in config (`randomchat`, `autofb`, `testdm`).
+- This is source/API compatibility review only. Instagram login, live DM delivery, and package/runtime tests have not been performed.
