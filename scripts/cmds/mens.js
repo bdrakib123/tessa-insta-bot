@@ -6,9 +6,9 @@ module.exports = {
     author: "Hoon",
     countDown: 3,
     role: 3,
-    shortDescription: "Mention the replied user",
-    longDescription: "Tag the user from a replied message and add optional text.",
-    category: "group",
+    shortDescription: "Send the replied user Instagram username",
+    longDescription: "Reply with the Instagram @username text and optional message; it does not create a native mention notification.",
+    category: "user",
     guide: {
       en: "{pn} [optional text] (reply to a message)",
     },
