@@ -70,6 +70,7 @@ function loadCommands(rootDir) {
   fs.ensureDirSync(path.join(cmdPath, "tmp"));
   // `.eg.js` (example) and `.dev.js` are upstream templates, not live commands.
   const files = fs.readdirSync(cmdPath).filter((f) => f.endsWith(".js") && !f.endsWith(".eg.js") && !f.endsWith(".dev.js"));
+  const disabledCommands = new Set((global.InstaBot.config.disabledCommands || []).map((name) => String(name).toLowerCase()));
 
   logger.info("LOADED", getText("InstaBot", "loadingFolder", "commands", files.length));
 
@@ -92,6 +93,10 @@ function loadCommands(rootDir) {
         continue;
       }
       const commandName = cmd.config.name;
+      if (disabledCommands.has(String(commandName).toLowerCase())) {
+        failed.push({ file, message: "disabled: not supported by Instagram DM runtime" });
+        continue;
+      }
       if (primaryNames.has(commandName)) {
         failed.push({ file, message: `command name "${commandName}" already exists in another file; keeping the first` });
         continue;
