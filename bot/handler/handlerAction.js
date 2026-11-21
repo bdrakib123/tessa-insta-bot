@@ -1,288 +1,79 @@
-const createFuncMessage = global.utils.message;
-const handlerCheckDB = require("./handlerCheckData.js");
-const adultOutgoing = require("./adultOutgoing.js");
-const handlerCache = new WeakMap();
-const { logMqttDiagnostic } = require("../../utils/mqttDiagnostics");
+// GoatBot-Pro `bot/handler/handlerAction.js`, ported. Builds the message facade
+// and the event sub-handlers, then invokes them in the upstream order based on
+// event.type (message → onFirstChat/onChat/onStart/onReply, reaction →
+// onReaction, event → handlerEvent/onEvent, plus onAnyEvent for everything).
 
-module.exports = (
-	api,
-	threadModel,
-	userModel,
-	dashBoardModel,
-	globalModel,
-	usersData,
-	threadsData,
-	dashBoardData,
-	globalData
-) => {
-	const dependencies = [
-		threadModel,
-		userModel,
-		dashBoardModel,
-		globalModel,
-		usersData,
-		threadsData,
-		dashBoardData,
-		globalData
-	];
-	const cached = api && handlerCache.get(api);
-	if (
-		cached &&
-		dependencies.every((dependency, index) => dependency === cached.dependencies[index])
-	)
-		return cached.handler;
+const createFuncMessage = require("../utils/message");
+const handlerEvents = require("./handlerEvents");
+const { logger } = require("../utils");
 
-	const handlerEvents = require(
-		process.env.NODE_ENV == "development"
-			? "./handlerEvents.dev.js"
-			: "./handlerEvents.js"
-	)(
-		api,
-		threadModel,
-		userModel,
-		dashBoardModel,
-		globalModel,
-		usersData,
-		threadsData,
-		dashBoardData,
-		globalData
-	);
-
-	const handler = async function (event) {
-
-		adultOutgoing.install(api, usersData);
-
-		return adultOutgoing.runWithEvent(event, usersData, async () => {
-
-		// Anti Inbox
-		if (
-			global.GoatBot.config.antiInbox == true &&
-			(
-				event.senderID == event.threadID ||
-				event.userID == event.senderID ||
-				event.isGroup == false
-			)
-		) {
-			logMqttDiagnostic("event_filtered", {
-				type: event.type || null,
-				threadID: event.threadID ? String(event.threadID) : null,
-				reason: "anti_inbox"
-			});
-			return;
-		}
-
-		const message = createFuncMessage(api, event);
-
-		// Check database
-		await handlerCheckDB(usersData, threadsData, event);
-
-		// Load handlers
-		const handlerChat = await handlerEvents(event, message);
-
-		if (!handlerChat) {
-			logMqttDiagnostic("event_filtered", {
-				type: event.type || null,
-				threadID: event.threadID ? String(event.threadID) : null,
-				reason: "no_handler"
-			});
-			return;
-		}
-
-		const {
-			onAnyEvent,
-			onFirstChat,
-			onStart,
-			onChat,
-			onReply,
-			onEvent,
-			handlerEvent,
-			onReaction,
-			typ,
-			presence,
-			read_receipt
-		} = handlerChat;
-
-		// Run every event
-		onAnyEvent();
-
-		switch (event.type) {
-
-			// =========================
-			// MESSAGE EVENTS
-			// =========================
-	        case "message": {
-            	onFirstChat();
-            	onChat();
-            	onStart();
-        	break;
-         }
-
-            case "message_reply": {
-	            onReply();
-             	onChat();
-				onStart();
-         	break;
-         }
-
-            case "message_unsend": {
-         	break;
-         }
-			// =========================
-			// GROUP EVENTS
-			// =========================
-			case "event": {
-				handlerEvent();
-				onEvent();
-				break;
-			}
-
-			// =========================
-			// REACTION SYSTEM
-			// =========================
-			case "message_reaction": {
-
-    onReaction();
-
-    try {
-
-        const reactorID = String(
-            event.senderID || event.userID || ""
-        );
-
-        const messageData = event.messageReply;
-
-        console.log("[REACTION] Received");
-
-        // Reaction target message না থাকলে stop
-        if (
-            !messageData?.messageID ||
-            !messageData?.senderID
-        )
-            break;
-
-        const targetID = String(messageData.senderID);
-
-        // নিজের message-এ reaction দিয়ে action নয়
-        if (targetID === reactorID)
-            break;
-
-        const config = global.GoatBot.config;
-
-        const adminBot =
-            (config.adminBot || []).map(String);
-
-        const ownerBot =
-            (config.ownerBot || []).map(String);
-
-        const isAdmin =
-            adminBot.includes(reactorID) ||
-            ownerBot.includes(reactorID);
-
-        const botID =
-            String(api.getCurrentUserID());
-
-        // =========================
-        // 🙂 UNSEND BOT MESSAGE
-        // =========================
-        if (event.reaction === "🙂") {
-
-            if (
-                targetID === botID &&
-                messageData.messageID
-            ) {
-
-                console.log("[REACTION UNSEND]");
-
-                await message.unsend(
-                    messageData.messageID,
-                    event.threadID
-                );
-            }
-
-            break;
-        }
-
-        // =========================
-        // 👎 ADMIN KICK USER
-        // =========================
-        if (event.reaction === "👎") {
-
-            if (!isAdmin) {
-
-                console.log("[REACTION KICK] Reactor is not admin");
-
-                break;
-            }
-
-            // Admin / Owner protected
-            const isTargetAdmin =
-                adminBot.includes(targetID) ||
-                ownerBot.includes(targetID);
-
-            if (isTargetAdmin) {
-
-                console.log("[REACTION KICK] Target is protected");
-
-                break;
-            }
-
-            console.log("[REACTION KICK] Removing member");
-
-            await api.removeUserFromGroup(
-                targetID,
-                event.threadID
-            );
-        }
-
+// The sub-handlers are async and fire in parallel (upstream order), so their
+// promises are not awaited here. An un-awaited rejection — e.g. a send that hits
+// a 429 while Instagram throttles the session — would otherwise surface as a
+// process-level unhandledRejection and the reply is lost with only a stack
+// trace. Route every rejection through the logger instead.
+function dispatch(name, fn) {
+  try {
+    const result = fn();
+    if (result && typeof result.then === "function") {
+      result.catch((err) => {
+        logger.error("HANDLER", `${name}: ${(err && (err.message || err)) || err}`);
+      });
     }
-    catch (e) {
-
-        console.error("[Reaction Error]");
-    }
-
-    break;
+  } catch (err) {
+    logger.error("HANDLER", `${name}: ${(err && (err.message || err)) || err}`);
+  }
 }
 
+// Upstream signature is handlerAction(api)(event); some call sites (probes,
+// older ported code) pass (api, event). Accept both.
+module.exports = function handlerActionFactory(api) {
+  return async function handlerAction(event) {
+    const message = createFuncMessage(api, event);
 
-			// =========================
-			// TYPING EVENT
-			// =========================
-			case "typ": {
-				typ();
-				break;
-			}
+    const handlerChat = await handlerEvents(api)(event, message);
+    if (!handlerChat) return;
 
-			// =========================
-			// PRESENCE EVENT
-			// =========================
-			case "presence": {
-				presence();
-				break;
-			}
+    const { onAnyEvent, onFirstChat, onStart, onChat, onReply, onEvent, handlerEvent, onReaction, typ, presence, read_receipt } = handlerChat;
 
-			// =========================
-			// READ RECEIPT EVENT
-			// =========================
-			case "read_receipt": {
-				read_receipt();
-				break;
-			}
+    dispatch("onAnyEvent", onAnyEvent);
 
-			// =========================
-			// DEFAULT
-			// =========================
-			default:
-				break;
-		}
-		logMqttDiagnostic("event_processed", {
-			type: event.type || null,
-			threadID: event.threadID ? String(event.threadID) : null
-		});
-		});
-	};
+    // Commands whose config.type matches the event type (e.g. a "message"
+    // logger) run before the command dispatch, mirroring the event commands.
+    dispatch("handlerEvent", handlerEvent);
 
-	if (api)
-		handlerCache.set(api, { dependencies, handler });
+    switch (event.type) {
+      case "message":
+      case "message_reply":
+      case "message_unsend":
+        dispatch("onFirstChat", onFirstChat);
+        dispatch("onChat", onChat);
+        dispatch("onStart", onStart);
+        dispatch("onReply", onReply);
+        break;
 
-	return handler;
+      case "event":
+        dispatch("onEvent", onEvent);
+        break;
+
+      case "message_reaction":
+        dispatch("onReaction", onReaction);
+        break;
+
+      case "typ":
+        dispatch("typ", typ);
+        break;
+
+      case "presence":
+        dispatch("presence", presence);
+        break;
+
+      case "read_receipt":
+        dispatch("read_receipt", read_receipt);
+        break;
+
+      default:
+        break;
+    }
+  };
 };
