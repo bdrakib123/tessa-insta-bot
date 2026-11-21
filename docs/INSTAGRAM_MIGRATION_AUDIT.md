@@ -1,6 +1,6 @@
 # Instagram Migration Audit
 
-Status: Phase 0 complete — isolated migration branch created. No runtime files, credentials, deployment settings, or database data have been changed.
+Status: Initial Phase 0 baseline snapshot. The isolated branch has since received the Instagram runtime/database port and staged command audit; main, production credentials, deployment settings, and old database data remain untouched.
 
 ## Target
 
@@ -40,5 +40,5 @@ Status: Phase 0 complete — isolated migration branch created. No runtime files
 - Phase 1: Map startup, login, listener, event normalization, message API, and database contracts.
 - Phase 2: Port the Instagram adapter/runtime into this repository behind the isolated branch.
 - Phase 3: Adapt the bootstrap, dependency manifest, config, and fresh database initialization.
-- Phase 4: Audit all 343 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily.
+- Phase 4: Audit all 343 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 57 removed, 10 adapted, 287 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Phase 5: Run static/load tests and document unsupported Instagram capabilities before deployment.
