@@ -169,10 +169,10 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 - Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
 
-- Latest final inventory: 240 JavaScript command files remain; 104 command files have been removed from the 344-file starting inventory. `Main.js` and its two JSON files were removed because they only maintained an approval list and claimed to unlock commands without any integration into the command loader or runtime gate.
+- Earlier inventory snapshot before restoring compatible social commands: 240 JavaScript command files remained; 104 had been removed from the 344-file starting inventory. `Main.js` and its two JSON files were removed because they only maintained an approval list and claimed to unlock commands without any integration into the command loader or runtime gate.
 - Further command fixes: `backupdata` is Owner-only and creates its temp directory; `age` rejects invalid/future dates; `magic` now calls the correctly named Instagram-compatible stream helper; `mine` exports its resource table for `sell`; `jail` creates its temp directory recursively.
 
-- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
+- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. At that earlier checkpoint, 241 JavaScript commands remained and 103 had been removed.
 
 - `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
 
