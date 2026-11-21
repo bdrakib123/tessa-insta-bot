@@ -170,7 +170,7 @@ module.exports = {
 
         /*
          * First 360p try.
-         * Smaller file হওয়ায় Messenger-এর জন্য safer।
+         * Smaller file হওয়ায় Instagram-এর জন্য safer।
          */
         try {
           response = await axios.post(
@@ -263,7 +263,7 @@ module.exports = {
         });
 
         /*
-         * Messenger attachment পাঠানোর পর কিছু সময় রেখে
+         * Instagram attachment পাঠানোর পর কিছু সময় রেখে
          * temp file delete।
          */
         setTimeout(() => {
