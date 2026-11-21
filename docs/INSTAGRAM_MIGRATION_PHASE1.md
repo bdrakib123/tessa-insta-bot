@@ -77,7 +77,7 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
 
 - `Main.js` and its two `assist_json` files were removed because the approval tracker had no command-loader integration and could not actually unlock commands. `backupdata` is Owner-only; fixed age validation, magic stream helper, mine resource export, and jail temp directory creation.
-- Current inventory: 240 command files remain; 104 removed from the 344-file starting inventory.
+- Historical snapshot: 240 command files remain; 104 removed from the 344-file starting inventory.
 
 - Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
 
@@ -104,7 +104,7 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - Instagram identity fallback fixes: `refresh` now resolves a supplied @username through `getUserProfile` before updating the JSON user record; `intro` supports @handle lookup when the event has no mention-ID metadata. `busy` now supports visible @handles and correctly notifies for DND mode with no custom reason (previously the empty string was treated as inactive).
 
 - Latest review removed `poll` because multi-voter polling is not supported by the one-to-one Instagram DM runtime. `guessnumber` now rejects multi-player mode; its `info` target and social image commands support Instagram @username lookup via the shared target resolver.
-- Current inventory: 240 command files remain; 104 removed from the 344-file starting inventory.
+- Historical snapshot: 240 command files remain; 104 removed from the 344-file starting inventory.
 
 - Further Instagram target coverage: `rank`, `user-stats`, `battlestats`, and `balrank` now accept a replied-to user, normalized mention ID, numeric ID, or Instagram @username/profile URL via the shared target resolver. The `dev` owner-only command now reads the current config object after reload and normalizes developer IDs as strings.
 
