@@ -25,7 +25,7 @@ module.exports = {
 
     let targetID = senderID;
 
-    if (Object.keys(mentions).length > 0) {
+    if (Object.keys(mentions || {}).length > 0) {
       targetID = Object.keys(mentions)[0];
     } 
     else if (messageReply) {
