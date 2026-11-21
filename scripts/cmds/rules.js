@@ -227,7 +227,7 @@ module.exports = {
 		const totalRules = rulesOfThread.length;
 		if (num > totalRules)
 			return message.reply(`${getLang("rulesNotExist", num)}, ${totalRules == 0 ? getLang("noRules") : getLang("numberRules", totalRules)}`);
-		message.reply(`${num}. ${rulesOfThread[num - 1]}`, () => message.unsend(Reply.messageID, event.threadID));
+		message.reply(`${num}. ${rulesOfThread[num - 1]}`, () => message.unsend(Reply.messageID));
 	},
 
 	onReaction: async ({ threadsData, message, Reaction, event, getLang }) => {
