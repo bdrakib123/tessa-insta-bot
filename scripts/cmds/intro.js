@@ -50,11 +50,10 @@ module.exports = {
 			);
 		}
 
-		// Instagram @handles and profile links are a fallback when the
-		// normalized DM event does not include mention IDs.
-		if (args[0] && (args[0].startsWith("@") || /instagram\\.com\\//i.test(args[0]))) {
-			const link = args[0].match(/instagram\\.com\\/([A-Za-z0-9._]+)/i);
-			const handle = link ? link[1] : args[0].replace(/^@/, "");
+		// Instagram @handles are a fallback when the normalized DM event
+		// does not include Messenger-style mention IDs.
+		if (args[0] && args[0].startsWith("@")) {
+			const handle = args[0].slice(1).trim();
 			try {
 				const profile = await api.getUserProfile(handle);
 				targetID = String(profile?.id || profile?.pk || profile?.user_id || "");
@@ -63,7 +62,7 @@ module.exports = {
 				const intro = user?.data?.intro;
 				return message.reply(
 					intro
-						? `📝 ${user.name || profile.username || handle}'s Intro:\\n\\n${intro}`
+						? "📝 " + (user.name || profile.username || handle) + "'s Intro:\n\n" + intro
 						: "❌ এই ইউজার এখনো কোনো ইন্ট্রো সেট করেনি।"
 				);
 			} catch (error) {
