@@ -88,12 +88,6 @@ module.exports = {
 					.map(({ value }) => value);
 			}
 
-			if (isTag) {
-				formMessage.mentions = [{
-					tag: `@${userData.name}`,
-					id: event.senderID
-				}];
-			}
 
 			message.reply(formMessage);
 		}
