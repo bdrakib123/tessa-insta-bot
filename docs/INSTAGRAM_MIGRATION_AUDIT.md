@@ -175,3 +175,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
 
 - `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
+
+- Instagram owner identity: startup now adds the authenticated Instagram account ID to `config.ownerBot` (while preserving any configured extra owners). This makes Role 5 commands work with the logged-in Instagram account rather than relying on the legacy Facebook UID source. Remote-code installers (`load`, `docs`, `edc`, `loadfile`) and sensitive maintenance commands are Owner-only; `owner-game`, `total-bonus`, and `deploy` now validate against Instagram `ownerBot` IDs.
