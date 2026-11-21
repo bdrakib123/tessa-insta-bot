@@ -284,3 +284,5 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/dua.js`: corrected the selected-list cleanup call to `message.unsend(messageID)`; removed the unsupported FCA thread-ID argument.
 - `scripts/cmds/event.js`: fixed both reaction-result cleanup callbacks to pass only the message ID to `message.unsend`, matching the Instagram facade.
 - `scripts/cmds/findfile.js`: corrected pagination's old-page cleanup call to `message.unsend(messageID)` without the unsupported thread-ID argument.
+- `scripts/cmds/guessnumber.js`: corrected both reply-state cleanup calls to the Instagram facade's single-argument `message.unsend(messageID)`.
+- `scripts/cmds/help.js`: corrected all three help-page cleanup calls to remove the unsupported FCA thread-ID argument.
