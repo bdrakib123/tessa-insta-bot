@@ -82,6 +82,7 @@ function loadCommands(rootDir) {
   // commands and leaving on* hook lists pointing at a module without the hook.
   const loaded = [];
   const failed = [];
+  const skipped = [];
   const primaryNames = global.InstaBot.primaryNames;
   for (const file of files) {
     try {
@@ -94,7 +95,7 @@ function loadCommands(rootDir) {
       }
       const commandName = cmd.config.name;
       if (disabledCommands.has(String(commandName).toLowerCase())) {
-        failed.push({ file, message: "disabled: not supported by Instagram DM runtime" });
+        skipped.push({ file, message: "disabled: not supported by Instagram DM runtime" });
         continue;
       }
       if (primaryNames.has(commandName)) {
@@ -140,7 +141,8 @@ function loadCommands(rootDir) {
     for (const { file, message } of failed) console.log(`   ✖ ${file}: ${message}`);
   }
   logger.info("LOADED", getText("InstaBot", "loadedFolder", "commands", loaded.length, files.length));
-  return { ok: loaded.length, total: files.length, failed };
+  if (skipped.length) logger.warn("LOADED", `Skipped ${skipped.length} Instagram-incompatible command(s): ${skipped.map((item) => item.file).join(", ")}`);
+  return { ok: loaded.length, total: files.length, failed, skipped };
 }
 
 function loadEvents(rootDir) {
