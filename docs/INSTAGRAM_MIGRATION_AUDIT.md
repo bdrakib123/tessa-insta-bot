@@ -233,3 +233,14 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 ### Credential hygiene follow-up (2026-11-21)
 - Removed the tracked root `account.txt` cookie jar from `migration/instagram-adapter-port`. Inspection of cookie names/domains (without exposing values) confirmed it contained 14 non-empty Facebook-domain cookies, including session/authentication cookie names. It was identical to the legacy file on `main`; `main` was not modified.
 - This deletion removes the file from the current Instagram branch tree but does not erase prior Git history or revoke any cookie. Treat those historical Facebook cookies as exposed: log out/revoke the Facebook sessions and rotate/revoke any still-valid credentials. Do not re-add the legacy file; use only the dedicated Instagram session secret mechanism outside Git.
+
+
+## Current continuation status (2026-11-21)
+
+- Working branch remains `migration/instagram-adapter-port`; `main` has not been modified.
+- The command compatibility inventory is 249 JavaScript files retained and 95 removed from the 344-file starting command inventory. Detailed removals, fixes, and caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
+- Additional follow-up fixes in this continuation cover message-unsend argument order, facade-routed sends, profile lookup behavior, and event self-ID lookups. Syntax parsing passed for the 23 command/event files changed in this pass.
+- The documented `@eryxenx/insta-chat` 2.2.7 FCA-shaped API confirms `editMessage`, `getUserInfo`, `getThreadInfo`, and standard `sendMessage` signatures. Some Messenger-only event behavior remains disabled in config.
+- High-priority unresolved startup check: `bot/login/login.js` directly constructs `InstaAPI` and calls `.init()`, while the public package reference documents the `login(...)` factory path. Verify this exact constructor/export contract against the installed 2.2.7 package before live startup.
+- No Instagram cookie is committed. The legacy Facebook `account.txt` was removed from this branch, but Git history still contains it; revoke the old Facebook session/cookies. `instagram-account.txt`, `.env`, `device.json`, and `appstate.json` are ignored.
+- No live Instagram login, DM, media upload, or package install was run. This branch has no test script, package lock, or GitHub Actions workflow; runtime verification remains pending.
