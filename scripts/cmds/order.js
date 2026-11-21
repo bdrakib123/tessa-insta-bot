@@ -11,14 +11,11 @@ module.exports = {
     category: "utility",
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     try {
       if (args.length < 2) {
-        return api.sendMessage(
-          "Usage:\norder <count> <text>\norder list <count> <text>",
-          event.threadID,
-          event.messageID
-        );
+        return message.reply(
+          "Usage:\norder <count> <text>\norder list <count> <text>");
       }
 
       let isList = false;
@@ -35,11 +32,11 @@ module.exports = {
       }
 
       if (isNaN(count) || count <= 0) {
-        return api.sendMessage("Invalid number!", event.threadID, event.messageID);
+        return message.reply("Invalid number!");
       }
 
       if (!text) {
-        return api.sendMessage("Text missing!", event.threadID, event.messageID);
+        return message.reply("Text missing!");
       }
 
       let result = "";
@@ -57,11 +54,11 @@ module.exports = {
         result = result.slice(0, 15000) + "\n...";
       }
 
-      return api.sendMessage(result.trim(), event.threadID, event.messageID);
+      return message.reply(result.trim());
 
     } catch (err) {
       console.error(err);
-      return api.sendMessage("Error occurred!", event.threadID, event.messageID);
+      return message.reply("Error occurred!");
     }
   }
 };
