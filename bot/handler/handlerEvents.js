@@ -220,7 +220,10 @@ module.exports = function (api) {
 
       // ══════════ NO PREFIX SYSTEM ══════════
       const noPrefixEnable = config.noPrefix?.enable === true;
-      const isAdminBot = (config.adminBot || []).includes(String(senderID));
+      const uid = String(senderID);
+      const isAdminBot =
+        (config.adminBot || []).some((id) => String(id) === uid) ||
+        (config.ownerBot || []).some((id) => String(id) === uid);
 
       let usedPrefix = prefix;
       let bodyToParse = body;
