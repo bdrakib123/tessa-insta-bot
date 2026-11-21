@@ -18,7 +18,7 @@ if (!args[0]) {
 
 const dob = new Date(args[0]);
 
-if (dob == "Invalid Date") {
+if (Number.isNaN(dob.getTime()) || dob.getTime() > Date.now()) {
   return message.reply("❌ Invalid date format. Example: age 2005-03-07");
 }
 
