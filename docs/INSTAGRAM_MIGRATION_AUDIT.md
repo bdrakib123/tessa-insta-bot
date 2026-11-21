@@ -64,3 +64,10 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - `scripts/cmds/reply.js`: changed the target-message reply call to `message.reply(text, undefined, targetMessageID)`; the previous FCA-style third positional argument was interpreted as an Instagram callback.
 - `scripts/cmds/image.js`: migrated all 10 reaction calls to the message facade (`message.reaction(emoji, messageID)`), avoiding the FCA-only argument order and suppressing non-critical reaction failures.
 - `scripts/cmds/pinterest.js`: changed usage/error/loading messages to the Instagram-aware message facade. Kept `api.editMessage(text, messageID)` and the attachment send callback because those match the Instagram client signatures; the final send remains a direct attachment call with the correct thread and callback positions.
+
+
+### Further command adapter fixes
+- `scripts/cmds/birthday.js`: switched replies to the Instagram message facade and corrected the wish templates so `${name}` is interpolated instead of being sent literally.
+- `scripts/cmds/whitelists-wl.js`: fixed the permission-denied response to use `message.reply` rather than FCA-style `api.sendMessage` positional arguments.
+- `scripts/cmds/uptime.js`: moved the initial status and error replies to the message facade while preserving the callback-based API timing measurement; the edit call still uses the documented `editMessage(text, messageID)` shape.
+- `scripts/cmds/testdm.js`: disabled pending an Instagram user-to-DM-thread resolver. It currently passes each configured admin user ID directly as a conversation thread ID, which is not a safe or verified mapping.
