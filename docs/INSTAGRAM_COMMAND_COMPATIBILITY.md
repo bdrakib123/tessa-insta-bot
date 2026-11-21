@@ -155,3 +155,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `kiss` because it depends on group-member records.
 - Fixed `miabby` reply argument ordering and cache-directory creation.
 - Inventory: 258 command files remain; 86 removed in total.
+
+- Updated `murgi`, `pregnant`, `propose`, `rip`, `salami`, `slap`, `takla`, `tus`, `usta`, `toilet`, `trash`, and `rajakar` to use Instagram profile pictures; corrected `trash`/`rajakar` reply handling.
+- Removed `sis`, `marry`, `prs`, and `ps` because they require group member lists/gender metadata.
+- Inventory: 254 command files remain; 90 removed in total.
