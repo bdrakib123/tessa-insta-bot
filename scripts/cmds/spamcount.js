@@ -5,7 +5,7 @@ module.exports = {
         version: "1.0",
         author: "Hoon",
         role: 2,
-        shortDescription: "Show spam response counts by time period",
+        shortDescription: "Show Instagram DM message counts by time period",
         category: "system",
         guide: {
             en: "{pn}"
@@ -19,7 +19,7 @@ module.exports = {
             const data = await spamTracker.getPeriodCounts();
 
             const lines = [
-                "📊 𝗦𝗣𝗔𝗠 𝗥𝗘𝗦𝗣𝗢𝗡𝗦𝗘 𝗖𝗢𝗨𝗡𝗧",
+                "📊 𝗗𝗠 𝗠𝗘𝗦𝗦𝗔𝗚𝗘 𝗖𝗢𝗨𝗡𝗧",
                 "",
                 "⏱️ Last 1 Hour   : " + Number(data.hour1 || 0).toLocaleString(),
                 "🕐 Last 24 Hours : " + Number(data.hours24 || 0).toLocaleString(),
@@ -36,7 +36,7 @@ module.exports = {
             console.error("[SPAMCOUNT]", err);
 
             return message.reply(
-                "❌ Failed to load spam response statistics."
+                "❌ Failed to load DM message statistics."
             );
         }
     }
