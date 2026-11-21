@@ -68,7 +68,7 @@ module.exports = {
 
             if (!/^\d+$/.test(targetUID)) {
                 return message.reply(
-                    "❌ Invalid Facebook UID.\n\nUID must contain numbers only."
+                    "❌ Invalid Instagram user ID.\n\nUID must contain numbers only."
                 );
             }
 
@@ -103,7 +103,7 @@ module.exports = {
 
             if (!/^\d+$/.test(targetUID)) {
                 return message.reply(
-                    "❌ Invalid Facebook UID.\n\nUID must contain numbers only."
+                    "❌ Invalid Instagram user ID.\n\nUID must contain numbers only."
                 );
             }
 
