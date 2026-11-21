@@ -23,7 +23,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, usersData, threadsData }) {
+  onStart: async function ({ api, event, usersData, threadsData, message }) {
     try {
 
       // =====================================================
@@ -591,7 +591,7 @@ module.exports = {
 
     } catch (err) {
       console.error(err);
-      api.sendMessage(`❌ Critical Error Rendering Matrix:\n${err.message}`, event.threadID, event.messageID);
+      message.reply(`❌ Critical Error Rendering Matrix:\n${err.message}`);
     }
   }
 };
