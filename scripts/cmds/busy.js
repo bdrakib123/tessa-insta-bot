@@ -70,7 +70,7 @@ module.exports = {
 		// Instagram event payloads do not always expose Messenger-style
 		// mention metadata. Resolve visible @handles when that metadata is absent.
 		if (targets.size === 0 && typeof api.getUserProfile === "function") {
-			const handles = [...new Set((String(event.body || "").match(/(?:^|\\s)@([A-Za-z0-9._]{1,30})/g) || [])
+			const handles = [...new Set((String(event.body || "").match(/(?:^|\s)@([A-Za-z0-9._]{1,30})/g) || [])
 				.map(value => value.trim().slice(1)))].slice(0, 5);
 			for (const handle of handles) {
 				try {
