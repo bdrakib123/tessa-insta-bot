@@ -128,3 +128,10 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `spam` remains available only to the authenticated Owner (Role 5), has a 10-message maximum, and waits one second between sends to reduce accidental Instagram rate-limit pressure.
 
 - Whitelist gate safety: `checkWhitelist` now exempts the authenticated Instagram Owner, configured developers, and bot admins from both user and thread whitelist restrictions. This prevents the account owner from locking themselves out when either whitelist mode is enabled.
+
+
+## Latest verified command inventory (2026-11-21)
+
+- Compared the migration branch command tree against `main`: 344 original JavaScript command files versus 249 current files, exactly 95 removed and zero new command filenames. This is the current count; older 241/242/240 counts in the historical notes refer to earlier snapshots and should not be treated as current.
+- `adc` and `event` installers are now Role 5 (Owner-only), because they install remote or supplied executable code.
+- The inventory does not certify all 249 commands as runtime-compatible. Instagram login, package installation, live DM delivery, media upload, and real account testing have not yet been performed.
