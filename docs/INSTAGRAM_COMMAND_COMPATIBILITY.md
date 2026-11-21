@@ -227,3 +227,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `4k` now sends the required multipart `apikey` field from `ESRGAN_API_KEY`; the command loader `cmd` is Owner-only and reads the current `configCommands` object after config reloads.
 
 - Security hardening: `eval`, `dev`, `fileshow`, and `loadconfig` are now Owner-only (Role 5); previously Role 2/4 allowed admins or developers to execute arbitrary JavaScript, modify developer access, inspect source files, or reload configuration. The `bot` Simma chat command now reads `SIMMA_API_KEY` from the environment instead of embedding its credential in source.
+
+- Additional command fixes: `ignoreonlyad` now reads the current `adminOnly.ignoreCommand` list after config reload instead of holding a stale module-level reference. `setlang` now invokes its syntax-error handler correctly and `setlang default -g` resets the global language to the configured English default rather than looking for `null.lang`.
