@@ -6,7 +6,6 @@ const cheerio = require("cheerio");
 const { scanDependencies } = require("../../bot/login/dependencyResolver.js");
 const { client } = global;
 
-const { configCommands } = global.GoatBot;
 const { log, loading, removeHomeDir } = global.utils;
 
 function getDomain(url) {
@@ -83,6 +82,7 @@ module.exports = {
 	},
 
 	onStart: async ({ args, message, api, threadModel, userModel, dashBoardModel, globalModel, threadsData, usersData, dashBoardData, globalData, event, commandName, getLang }) => {
+		const configCommands = global.GoatBot.configCommands || {};
 		const { unloadScripts, loadScripts } = global.utils;
 
 		// Handle cmd loadall OR cmd load all
