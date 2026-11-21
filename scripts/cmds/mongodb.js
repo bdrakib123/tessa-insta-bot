@@ -4,11 +4,11 @@ module.exports = {
     aliases: ["mdb"],
     version: "DEBUG-GLOBAL",
     author: "Hoon",
-    role: 0,
+    role: 4,
     category: "system"
   },
 
-  onStart: async function ({ api, event }) {
+  onStart: async function ({ api, event, message }) {
     try {
 
       const globalKeys = Object.keys(global);
@@ -27,13 +27,10 @@ module.exports = {
         message += Object.keys(global.GoatBot).join("\n");
       }
 
-      api.sendMessage(message, event.threadID, event.messageID);
+      return message.reply(message);
 
     } catch (error) {
-      api.sendMessage(
-        "❌ DEBUG ERROR:\n" + error.message,
-        event.threadID
-      );
+      message.reply("❌ DEBUG ERROR:\n" + error.message);
     }
   }
 };
