@@ -7,7 +7,7 @@ module.exports = {
   config: {
     name: "slot",
     aliases: ["slots"],
-    version: "1.1",
+    version: "1.2",
     author: "Hoon",
     role: 0,
     category: "economy"
@@ -20,10 +20,8 @@ module.exports = {
     const name = user.name || "Unknown";
 
     /* ===== DAILY RESET LOGIC (30 LIMIT) ===== */
-    const today = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Dhaka" }); // বাংলাদেশের সময় অনুযায়ী ডেট ট্র্যাকিং
+    const today = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Dhaka" });
     let slotCount = 0;
-
-    // যদি আজকের দিনটি আগে সেভ করা দিনের সাথে মিলে, তবে আগের কাউন্ট নিবে, নাহলে নতুন দিন হিসেবে ০ হয়ে যাবে
     if (data.slotLog && data.slotLog.date === today) {
       slotCount = Number(data.slotLog.count || 0);
     }
@@ -34,29 +32,23 @@ module.exports = {
 
     /* ===== COOLDOWN ===== */
     const now = Date.now();
-    if (now - (data.lastSlotTime || 0) < 10_000)
+    if (now - (data.lastSlotTime || 0) < 10_000) {
       return message.reply("⏳ Please wait before spinning again.");
+    }
 
     /* ===== LOAD BALANCES (SAFE) ===== */
     let wallet = utils.safeBigInt(user.money);
-    let bank   = utils.safeBigInt(data.bank);
+    let bank = utils.safeBigInt(data.bank);
 
     /* ===== BET ===== */
-    const bet = utils.parseAmount(
-      args[0],
-      "wallet",
-      wallet,
-      bank,
-      0n
-    );
-
-    if (!bet || typeof bet !== "bigint" || bet <= 0n)
+    const bet = utils.parseAmount(args[0], "wallet", wallet, bank, 0n);
+    if (!bet || typeof bet !== "bigint" || bet <= 0n) {
       return message.reply("❌ Invalid bet amount.");
-
-    if (wallet < bet)
+    }
+    if (wallet < bet) {
       return message.reply("❌ You don't have enough balance.");
+    }
 
-    // লিমিট ১ বাড়ানো হলো
     slotCount += 1;
 
     /* ===== FINAL SYMBOLS (DECIDED FIRST) ===== */
@@ -72,21 +64,18 @@ module.exports = {
     if (A === B && B === C) {
       multiplier = 5n;
       finalTitle = "💎 JACKPOT! 3 MATCH!";
-    }
-    else if (A === B || B === C || A === C) {
+    } else if (A === B || B === C || A === C) {
       multiplier = 2n;
       finalTitle = "✨ NICE! 2 MATCH!";
     }
 
     /* ===== BALANCE UPDATE ===== */
     let profit = -bet;
-
     if (multiplier > 0n) {
       profit = bet * multiplier;
       wallet += profit;
       resultLine = `💰 Win: +${utils.formatMoney(profit)}`;
-    }
-    else {
+    } else {
       wallet -= bet;
       resultLine = `💸 Loss: -${utils.formatMoney(bet)}`;
     }
@@ -94,9 +83,9 @@ module.exports = {
     /* ===== AUTO BANK LIMIT (150DO SYSTEM) ===== */
     const fixed = utils.applyWalletLimit(wallet, bank);
     wallet = fixed.wallet;
-    bank   = fixed.bank;
+    bank = fixed.bank;
 
-    /* ===== SAFE SAVE USER (রিসেট প্রোটেকশন) ===== */
+    /* ===== SAFE SAVE USER ===== */
     await usersData.set(uid, {
       ...user,
       money: wallet.toString(),
@@ -104,10 +93,7 @@ module.exports = {
         ...data,
         bank: bank.toString(),
         lastSlotTime: now,
-        slotLog: {
-          date: today,
-          count: slotCount
-        },
+        slotLog: { date: today, count: slotCount },
         slotWin: (
           utils.safeBigInt(data.slotWin) +
           (profit > 0n ? profit : 0n)
@@ -115,44 +101,39 @@ module.exports = {
       }
     });
 
+    const formatBoard = (symbols, heading) =>
+      `🎰 ${symbols.join(" | ")}\n` +
+      `${heading}\n\n` +
+      `👤 Player: ${name}\n` +
+      `📊 Today's Play: ${slotCount}/30\n` +
+      `💵 Bet: ${utils.formatMoney(bet)}\n` +
+      `💼 Wallet: ${utils.formatMoney(wallet)}\n` +
+      `🏦 Bank: ${utils.formatMoney(bank)}`;
+
     /* ===== INITIAL MESSAGE ===== */
     const sent = await message.reply(
-      `🎰 ❓ | ❓ | ❓\n` +
-      `✨ The wheel is spinning...\n\n` +
-      `👤 Player: ${name}\n` +
-      `📊 Today's Play: ${slotCount}/30\n` +
-      `💵 Bet: ${utils.formatMoney(bet)}\n` +
-      `💼 Wallet: ${utils.formatMoney(wallet)}\n` +
-      `🏦 Bank: ${utils.formatMoney(bank)}`
+      formatBoard(["❓", "❓", "❓"], "✨ The wheel is spinning...")
     );
+    if (!sent || !sent.messageID) return;
 
-    /* ===== EMOJI SPIN ANIMATION (≤ 4 edits) ===== */
-    for (let i = 0; i < 3; i++) {
-      await sleep(400);
-      api.editMessage(
-        `🎰 ${spin()} | ${spin()} | ${spin()}\n` +
-        `✨ The wheel is spinning...\n\n` +
-        `👤 Player: ${name}\n` +
-        `📊 Today's Play: ${slotCount}/30\n` +
-        `💵 Bet: ${utils.formatMoney(bet)}\n` +
-        `💼 Wallet: ${utils.formatMoney(wallet)}\n` +
-        `🏦 Bank: ${utils.formatMoney(bank)}`,
-        sent.messageID
-      );
-    }
+    // Keep edits sequential: parallel, un-awaited edits can finish out of order
+    // and let an old animation frame overwrite the final result.
+    const safeEdit = async (content) => {
+      try {
+        await api.editMessage(content, sent.messageID);
+        return true;
+      } catch (error) {
+        console.warn("[SLOT] Message edit failed:", error?.message || error);
+        return false;
+      }
+    };
 
-    /* ===== FINAL RESULT ===== */
-    await sleep(500);
-    api.editMessage(
-      `🎰 ${A} | ${B} | ${C}\n` +
-      `${resultLine}\n\n` +
-      `${finalTitle}\n\n` +
-      `👤 Player: ${name}\n` +
-      `📊 Today's Play: ${slotCount}/30\n` +
-      `💵 Bet: ${utils.formatMoney(bet)}\n` +
-      `💼 Wallet: ${utils.formatMoney(wallet)}\n` +
-      `🏦 Bank: ${utils.formatMoney(bank)}`,
-      sent.messageID
+    // One intermediate frame instead of three reduces Instagram edit requests.
+    await safeEdit(formatBoard([spin(), spin(), spin()], "✨ The wheel is spinning..."));
+    await sleep(200);
+
+    await safeEdit(
+      formatBoard([A, B, C], `${resultLine}\n\n${finalTitle}`)
     );
   }
 };
