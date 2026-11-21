@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 54 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 65 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -30,6 +30,9 @@ The following 54 command files were removed because their behavior depends on Fa
 ### Eighth removal batch (1)
 `callad` (it passes configured `adminBot` user IDs to `sendMessage` as if they were conversation thread IDs. The Instagram client documents sending to a thread ID, but this command has no verified user-to-thread resolver; retaining it would give unreliable admin delivery).
 
+### Ninth removal batch (4)
+`tag`, `mymsg`, `topmsg` (depend on Messenger group-member lists, mention metadata, or per-member group message counters that the Instagram DM adapter does not provide); `adcall` (its two-way relay assumes Messenger group conversations and FCA reply/reaction argument ordering, and no Instagram DM-thread routing test has validated it).
+
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
 ## Adapted commands
@@ -49,10 +52,9 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 ## Reviewed but retained
 
 - `admin`, `roleset`, `setrole`, `role`, `whitelists`, and `user` manage bot-side permissions or fresh JSON database records rather than performing Facebook group mutations. They remain. Bot-global owner/admin permissions are local; thread-admin role checks cannot be assumed because the Instagram adapter's event handler currently sets `isGroup = false` and the thread store defaults `adminIDs` to an empty array.
-- `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
 - `fakechat` now uses the Instagram client's `getUserInfoV2` / `getProfilePictureV2` profile methods rather than the Facebook-specific avatar helper. Image rendering and attachment delivery still need runtime testing.
 - `inbox` now replies to the current Instagram conversation's `threadID`; it no longer incorrectly passes the sender's user ID as a conversation ID.
-- `adcall` remains only as a manually configured relay to explicit `ownBox` conversation IDs; it still needs live testing and should only be configured with actual Instagram DM thread IDs.
+- `fakechat` now uses the Instagram client's `getUserInfoV2` / `getProfilePictureV2` profile methods rather than the Facebook-specific avatar helper. Image rendering and attachment delivery still need runtime testing.
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 - `shownick` calls the documented `getThreadInfo` method but relies on the optional `nicknames` field; the package documentation does not guarantee that field for Instagram threads, so the command may report no nickname even when Messenger-style nicknames are unavailable.
@@ -60,12 +62,12 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 61 command files.
-- Remaining command JavaScript files: 283.
+- Removed from this branch: 65 command files.
+- Remaining command JavaScript files: 279.
 - Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`, `fakechat`, `inbox`).
 
 ## Testing status and limitations
 
-No live Instagram login, real DM test, package installation, or runtime test has been performed from this branch yet. Source-level method names and signatures were checked against the published `@eryxenx/insta-chat` 2.2.7 package documentation, but runtime behavior depends on current Instagram session access and rate limits.
+The source audit has not been followed by a live Instagram login, real DM test, package installation, or runtime test from this branch. Source-level method names and signatures were checked against the published `@eryxenx/insta-chat` 2.2.7 package documentation, but runtime behavior depends on current Instagram session access and rate limits.
 
 Do not restore a deleted Facebook-only command unchanged. A replacement must be implemented against documented Instagram DM methods and tested with a real account before enabling it.
