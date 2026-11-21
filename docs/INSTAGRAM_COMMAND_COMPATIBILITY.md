@@ -59,7 +59,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `fakechat` now uses the Instagram client's `getUserInfoV2` / `getProfilePictureV2` profile methods rather than the Facebook-specific avatar helper. Image rendering and attachment delivery still need runtime testing.
 - `inbox` now replies to the current Instagram conversation's `threadID`; it no longer incorrectly passes the sender's user ID as a conversation ID.
 - The inbound handler now uses the package-documented `markThreadSeen(threadID, itemID)` method for the existing autoseen toggle; the previous FCA-only `markAsRead` / `markAsDelivered` calls were not part of the documented Instagram client surface.
-- The message facade now ignores a non-function second argument to `message.unsend` rather than accidentally passing a thread ID in the callback slot.
+- The message facade now calls the Instagram client's documented `unsendMessage(messageID)` signature only; it no longer forwards FCA callback/thread arguments. The reaction watcher uses the native API's separate `unsendMessage(threadID, itemID)` signature.
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 
