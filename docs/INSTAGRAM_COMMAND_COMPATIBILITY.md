@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 104 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 95 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -254,3 +254,10 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
 
 - Removed the stale AccuWeather credential value from `configCommands.json`; the `weather` command reads only `ACCUWEATHER_API_KEY` from the runtime environment. The old key still needs rotation because it was committed previously.
+
+### Restored social image commands
+The following nine commands were restored from the original source and adapted to the Instagram DM runtime: `family`, `kiss`, `crush`, `bro`, `sis`, `marry`, `pairme`, `reject`, and `ps`. Each now requires an explicit reply, mention ID, numeric ID, or Instagram @username and uses `getProfilePictureV2`; the Messenger group-member/random-partner logic was removed.
+
+`customrankcard` remains unsupported because `global.client.makeRankCard` is only a `null` placeholder in the Instagram adapter. Group-random commands (`pair`, `prs`, `findlove`, `trypair`) remain removed because no group participant list is available.
+
+- Latest inventory: 249 JavaScript command files remain; 95 have been removed from the 344-file starting inventory.
