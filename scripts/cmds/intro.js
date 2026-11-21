@@ -38,8 +38,8 @@ module.exports = {
 		}
 
 		// Mention -> show intro
-		if (Object.keys(event.mentions).length > 0) {
-			targetID = Object.keys(event.mentions)[0];
+		if (Object.keys(event.mentions || {}).length > 0) {
+			targetID = Object.keys(event.mentions || {})[0];
 			const user = await usersData.get(targetID);
 			const intro = user?.data?.intro;
 
