@@ -87,3 +87,9 @@ notes/
 # SIMMA temporary backups
 scripts/cmds/bot.js.bak.simma-listen
 scripts/cmds/simma-listen.js.bak.*
+
+# Instagram session and fresh runtime data
+instagram-account.txt
+appstate.json
+device.json
+.env
