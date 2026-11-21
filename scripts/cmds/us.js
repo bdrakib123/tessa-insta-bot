@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const jimp = require("jimp");
 const fs = require("fs");
 const path = require("path");
@@ -18,14 +19,11 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, message, event }) {
+  onStart: async function ({ api, message, event, args }) {
     const senderID = event.senderID;
 
-    // ✅ target (mention OR reply)
-    let targetID = Object.keys(event.mentions || {})[0];
-    if (!targetID && event.messageReply?.senderID) {
-      targetID = event.messageReply.senderID;
-    }
+    // Resolve reply, mention metadata, numeric ID or Instagram @username.
+    const targetID = await resolveExplicitTarget({ api, event, args });
 
     // ❌ no target
     if (!targetID) {
