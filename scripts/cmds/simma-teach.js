@@ -18,27 +18,19 @@ module.exports.config = {
   }
 };
 
-module.exports.onStart = async ({ api, event, args }) => {
+module.exports.onStart = async ({ api, event, args, message }) => {
   try {
     const msg = args.join(" ").trim();
 
     if (!msg || !msg.includes("-")) {
-      return api.sendMessage(
-        "❌ format:\nteach question - answer",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ format:\nteach question - answer");
     }
 
     const [question, ...replyArr] = msg.split("-");
     const answer = replyArr.join("-").trim();
 
     if (!question.trim() || !answer) {
-      return api.sendMessage(
-        "❌ format:\nteach question - answer",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ format:\nteach question - answer");
     }
 
     const res = await axios.get(TEACH_API, {
@@ -54,14 +46,10 @@ module.exports.onStart = async ({ api, event, args }) => {
       res.data?.reply ||
       "Teach successful ✅";
 
-    api.sendMessage(result, event.threadID, event.messageID);
+    message.reply(result);
 
   } catch (err) {
     console.error("simma-teach error:", err.message);
-    api.sendMessage(
-      "❌ teach failed",
-      event.threadID,
-      event.messageID
-    );
+    message.reply("❌ teach failed");
   }
 };
