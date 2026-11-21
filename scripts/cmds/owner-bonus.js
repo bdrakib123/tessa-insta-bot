@@ -1,5 +1,4 @@
 const utils = require("../../utils.js");
-const { loadOwner } = require("../../hoon/customId/ownerUid");
 
 module.exports = {
   config: {
@@ -7,7 +6,7 @@ module.exports = {
     aliases: ["ob"],
     version: "5.0",
     author: "Hoon",
-    role: 0,
+    role: 5,
     category: "owner",
     description: {
       en: "Owner daily bonus (unlimited suffix, auto-bank, zero-safe)",
@@ -22,10 +21,9 @@ module.exports = {
   onStart: async function ({ message, event, args, usersData }) {
 
     // 🔒 Owner Check (dynamic + safe)
-    const ownerUID = await loadOwner();
-    const isOwner = Array.isArray(ownerUID)
-      ? ownerUID.includes(String(event.senderID))
-      : String(event.senderID) === String(ownerUID);
+    const ownerUIDs = global.GoatBot?.config?.ownerBot;
+    const isOwner = Array.isArray(ownerUIDs) &&
+      ownerUIDs.map(String).includes(String(event.senderID));
 
     if (!isOwner)
       return message.reply("❌ This command is owner-only.");
