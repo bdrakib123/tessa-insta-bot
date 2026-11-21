@@ -32,7 +32,7 @@ The session device/app-state files and `instagram-account.txt` are ignored by Gi
 
 - No Instagram login has been performed from this branch.
 - GitHub Actions is not available for automated tests in this account, so runtime syntax/startup tests still need to be run in Termux or Render before deployment.
-- The command audit is staged: 96 unsupported or unsafe commands have been removed and 12 commands adapted, but the 248 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
+- The command audit is staged: 98 unsupported or unsafe commands have been removed and 12 commands adapted, but the 246 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
 - The Hoon dashboard remains disabled until its assumptions about Facebook groups and database models are removed.
 
 ## Safety
@@ -42,7 +42,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 
 ### Latest staged audit update (2026-11-21)
 - Removed 98 command files that are incompatible, unsupported, or unsafe in the DM-only Instagram runtime.
-- 248 command JavaScript files remain; they are not all certified by runtime tests.
+- 246 command JavaScript files remain; they are not all certified by runtime tests.
 - Recent compatibility fixes include Instagram profile-picture lookup and message-facade reply handling in `adc`, `battlestats`, `condom`, `cmdstore`, `cockroach`, `load`, `order`, and `reteach`; `anicdp`'s undefined-variable guard and `clear`'s unsend signature were also corrected.
 
 
