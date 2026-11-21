@@ -116,7 +116,7 @@ async function loginBot() {
   try {
     result = await connect(cookieData, sessionParams);
   } catch (error) {
-    if (error.code !== "IG_SESSION_INVALID" || !sessionParams) throw error;
+    if (error.code !== "IG_SESSION_INVALID" || !sessionParams || Object.keys(sessionParams).length === 0) throw error;
     logger.warn("SESSION", getText("login", "staleSessionParams"));
     // Supplied params are static (env/config), so retrying just repeats the same
     // failed login. Retry once without them: the web API accepts the cookie alone.
