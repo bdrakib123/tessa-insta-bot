@@ -11,7 +11,7 @@ module.exports = {
     shortDescription: { en: "Advanced bot statistics" }
   },
 
-  onStart: async function ({ event, api, usersData, threadsData }) {
+  onStart: async function ({ event, api, message, usersData, threadsData }) {
     try {
       // Users & Threads
       const allUsers = await usersData.getAll();
@@ -59,15 +59,11 @@ module.exports = {
 
 ✅ Status: Bot Running Smoothly`;
 
-      api.sendMessage(msg, event.threadID, event.messageID);
+      return message.reply(msg);
 
     } catch (err) {
       console.error("BOTSTATS ERROR:", err);
-      api.sendMessage(
-        "❌ Botstats লোড করতে সমস্যা হয়েছে!\nঅনুগ্রহ করে পরে আবার চেষ্টা করুন।",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ Botstats লোড করতে সমস্যা হয়েছে!\nঅনুগ্রহ করে পরে আবার চেষ্টা করুন।");
     }
   }
 };
