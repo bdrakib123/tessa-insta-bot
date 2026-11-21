@@ -3,8 +3,8 @@ module.exports = {
     name: "spam",
     version: "1.2",
     author: "Hoon",
-    countDown: 5,
-    role: 4,
+    countDown: 30,
+    role: 5,
     shortDescription: {
       en: "Spam text message"
     },
@@ -26,8 +26,8 @@ module.exports = {
       );
     }
 
-    if (count > 100) {
-      return message.reply("⚠️ | একবারে সর্বোচ্চ 100 বার spam করা যাবে।");
+    if (count > 10) {
+      return message.reply("⚠️ | একবারে সর্বোচ্চ 10 বার পাঠানো যাবে।");
     }
 
     const text = args.slice(1).join(" ");
@@ -38,6 +38,7 @@ module.exports = {
 
     for (let i = 0; i < count; i++) {
       await api.sendMessage(text, event.threadID);
+      if (i < count - 1) await new Promise(resolve => setTimeout(resolve, 1000));
     }
   }
 };
