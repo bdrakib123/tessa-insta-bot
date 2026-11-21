@@ -2,7 +2,6 @@ const Canvas = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
 const Jimp = require("jimp");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -20,7 +19,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event }) {
+  onStart: async function ({ api, event, message }) {
 
     const {
       threadID,
@@ -40,23 +39,19 @@ module.exports = {
       targetID = Object.keys(mentions)[0];
     }
     else {
-      return api.sendMessage(
-        "❌ | কাউকে reply বা mention কর",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ | কাউকে reply বা mention কর");
     }
 
     try {
 
-      api.sendMessage(
-        "🗑️ ডাস্টবিন প্রস্তুত করা হচ্ছে...",
-        threadID,
-        messageID
-      );
+      await message.reply("🗑️ ডাস্টবিন প্রস্তুত করা হচ্ছে...");
 
       // avatar URL
-      const avatarURL = await getAvatarUrl(targetID);
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(targetID), { size: 640 })
+        : null;
+      const avatarURL = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      if (!avatarURL) throw new Error("Instagram profile picture unavailable");
 
       // =========================
       // 🔥 BLUR WITH JIMP (REAL)
@@ -121,26 +116,17 @@ module.exports = {
       const name = userInfo[targetID]?.name || "Unknown";
 
       // send result
-      return api.sendMessage({
+      return message.reply({
         body: `🗑️ ${name} কে সফলভাবে ডাস্টবিনে ফেলে দেওয়া হয়েছে।`,
         attachment: fs.createReadStream(pathSave)
-      },
-      threadID,
-      () => {
-        if (fs.existsSync(pathSave)) {
-          fs.unlinkSync(pathSave);
-        }
-      },
-      messageID);
+      }, () => {
+        if (fs.existsSync(pathSave)) fs.unlinkSync(pathSave);
+      });
 
     }
     catch (error) {
       console.error(error);
-      return api.sendMessage(
-        "❌ command error",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ command error");
     }
   }
 };
