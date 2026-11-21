@@ -52,13 +52,9 @@ module.exports = {
 
     const fallback = path.join(__dirname, "default_avatar.png");
 
-    const pfp1 = avatarPath1 && fs.existsSync(avatarPath1)
-      ? avatarPath1
-      : fallback;
+    const pfp1 = avatarPath1 || fallback;
 
-    const pfp2 = avatarPath2 && fs.existsSync(avatarPath2)
-      ? avatarPath2
-      : fallback;
+    const pfp2 = avatarPath2 || fallback;
 
     const circle1 = await this.circleCrop(pfp1, 110); // hitter
     const circle2 = await this.circleCrop(pfp2, 90);  // victim
