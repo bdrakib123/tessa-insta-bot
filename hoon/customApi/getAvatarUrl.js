@@ -2,9 +2,10 @@ const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const API_KEY = String(process.env.SIMMA_API_KEY || process.env.RAKIB_API_KEY || "").trim();
 
 async function getAvatarUrl(uid) {
-  if (!uid) return null;
+  if (!uid || !API_KEY) return null;
 
   let temporaryPath = null;
   try {
@@ -30,7 +31,7 @@ async function getAvatarUrl(uid) {
     const res = await axios.get(url, {
       params: {
         uid,
-        apikey: "rakib69",
+        apikey: API_KEY,
         cb: cacheBust
       },
 
