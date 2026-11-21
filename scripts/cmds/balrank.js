@@ -1,4 +1,5 @@
 const utils = require("../../utils.js");
+const spamTracker = require("../utils/spamTracker");
 
 module.exports = {
   config: {
@@ -36,7 +37,6 @@ module.exports = {
     event,
     message,
     usersData,
-    threadsData,
     args,
     getLang
   }) {
@@ -283,39 +283,10 @@ module.exports = {
 
 
     /* =========================
-       GROUP COUNT
+       DM MESSAGE COUNT
     ========================= */
 
-    let groupCount = 0;
-
-    try {
-
-      const allThreads =
-        await threadsData.getAll();
-
-      for (const thread of allThreads) {
-
-        const members =
-          thread.members ||
-          thread.participants ||
-          thread.userInfo ||
-          [];
-
-        if (
-          JSON.stringify(members)
-            .includes(target.uid)
-        ) {
-          groupCount++;
-        }
-      }
-
-    } catch (e) {
-      console.log(
-        "DM thread count error:",
-        e.message
-      );
-    }
-
+    const dmMessageCount = await spamTracker.getCount("user", target.uid);
 
     /* =========================
        TOP 3
@@ -358,8 +329,8 @@ module.exports = {
 🏆 𝗥𝗮𝗻𝗸
 ╰➤ #${rankPosition} / ${totalUsers}
 
-💬 𝗗𝗠 𝗧𝗵𝗿𝗲𝗮𝗱𝘀
-╰➤ ${groupCount}
+💬 𝗗𝗠 𝗠𝗲𝘀𝘀𝗮𝗴𝗲𝘀
+╰➤ ${dmMessageCount}
 
 💼 𝗪𝗮𝗹𝗹𝗲𝘁
 ╰➤ ${utils.formatMoney(target.wallet)}
