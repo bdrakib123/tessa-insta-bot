@@ -116,6 +116,7 @@
     "thdactive",
     "thdinactive",
     "thdclean",
-    "token"
+    "token",
+    "adm"
   ]
 }
