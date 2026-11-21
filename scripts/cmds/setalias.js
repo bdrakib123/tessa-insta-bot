@@ -9,7 +9,7 @@ module.exports = {
 		role: 0,
 		description: {
 			vi: "Thêm tên gọi khác cho 1 lệnh bất kỳ trong nhóm của bạn",
-			en: "Add an alias for any command in your group"
+			en: "Add an alias for any command in this DM thread"
 		},
 		category: "config",
 		guide: {
@@ -22,14 +22,14 @@ module.exports = {
 				+ "\nVí dụ:\n    {pn} rm ctrk customrankcard"
 				+ "\n\n   {pn} list: dùng để xem danh sách tên gọi khác của các lệnh trong nhóm bạn"
 				+ "\n   {pn} list -g: dùng để xem danh sách tên gọi khác của các lệnh trong nhóm bạn",
-			en: "  This command is used to add/remove alias for any command in your group"
-				+ "\n   {pn} add <alias> <command>: add an alias for the command in your group"
+			en: "  This command is used to add/remove alias for any command in this DM thread"
+				+ "\n   {pn} add <alias> <command>: add an alias for the command in this DM thread"
 				+ "\n   {pn} add <alias> <command> -g: add an alias for the command in the whole system (only bot admin)"
 				+ "\nExample:\n    {pn} add ctrk customrankcard"
-				+ "\n\n   {pn} [remove | rm] <alias> <command>: remove an alias for the command in your group"
+				+ "\n\n   {pn} [remove | rm] <alias> <command>: remove an alias for the command in this DM thread"
 				+ "\n   {pn} [remove | rm] <alias> <command> -g: remove an alias for the command in the whole system (only bot admin)"
 				+ "\nExample:\n    {pn} rm ctrk customrankcard"
-				+ "\n\n   {pn} list: list all alias for commands in your group"
+				+ "\n\n   {pn} list: list all alias for commands in this DM thread"
 				+ "\n   {pn} list -g: list all alias for commands in the whole system"
 		}
 	},
@@ -60,16 +60,16 @@ module.exports = {
 			noPermissionAdd: "❌ You do not have permission to add alias \"%1\" for command \"%2\" in the system",
 			aliasIsCommand: "❌ Alias \"%1\" is the same as another command in the system",
 			aliasExistInGroup: "❌ Alias \"%1\" already exists for command \"%2\" in this group",
-			addAliasToGroupSuccess: "✅ Added alias \"%1\" for command \"%2\" in your group chat",
+			addAliasToGroupSuccess: "✅ Added alias \"%1\" for command \"%2\" in this DM thread chat",
 			aliasNotExist: "❌ Alias \"%1\" does not exist for command \"%2\"",
 			removeAliasSuccess: "✅ Removed alias \"%1\" for command \"%2\" in the system",
 			noPermissionDelete: "❌ You do not have permission to remove alias \"%1\" for command \"%2\" in the system",
-			noAliasInGroup: "❌ Command \"%1\" does not have any other alias in your group",
-			removeAliasInGroupSuccess: "✅ Removed alias \"%1\" for command \"%2\" in your group chat",
+			noAliasInGroup: "❌ Command \"%1\" does not have any other alias in this DM thread",
+			removeAliasInGroupSuccess: "✅ Removed alias \"%1\" for command \"%2\" in this DM thread chat",
 			aliasList: "📜 List of other aliases for commands in the system:\n%1",
 			noAliasInSystem: "⚠️ There are no aliases in the system",
 			notExistAliasInGroup: "⚠️ Your group has not set any other aliases for commands",
-			aliasListInGroup: "📜 List of other aliases for commands in your group chat:\n%1"
+			aliasListInGroup: "📜 List of other aliases for commands in this DM thread chat:\n%1"
 		}
 	},
 
