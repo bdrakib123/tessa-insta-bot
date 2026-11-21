@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
@@ -36,14 +37,10 @@ module.exports = {
     countDown: 5
   },
 
-  onStart: async function ({ event, message, usersData, api }) {
+  onStart: async function ({ event, message, usersData, api, args }) {
 
     /* ===== TARGET USER ===== */
-    let uid;
-    if (event.type === "message_reply") uid = event.messageReply.senderID;
-    else if (Object.keys(event.mentions || {}).length > 0)
-      uid = Object.keys(event.mentions)[0];
-    else uid = event.senderID;
+    const uid = await resolveExplicitTarget({ api, event, args }) || String(event.senderID);
 
     const user = await usersData.get(uid);
     if (!user) return message.reply("User not found");
