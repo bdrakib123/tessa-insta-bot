@@ -87,5 +87,6 @@
   },
   "autoRestart": {
     "time": 432000000
-  }
+  },
+  "selfListen": false
 }
