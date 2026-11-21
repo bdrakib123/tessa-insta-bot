@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
@@ -17,19 +18,9 @@ module.exports = {
     guide: "{pn} @mention OR reply"
   },
 
-  onStart: async function ({ api, message, event, usersData }) {
+  onStart: async function ({ api, message, event, usersData, args }) {
 
-    let mentionedID;
-
-    // ✅ Priority 1: Reply করলে
-    if (event.type === "message_reply") {
-      mentionedID = event.messageReply.senderID;
-    }
-
-    // ✅ Priority 2: Mention করলে
-    else if (Object.keys(event.mentions || {}).length > 0) {
-      mentionedID = Object.keys(event.mentions)[0];
-    }
+    const mentionedID = await resolveExplicitTarget({ api, event, args });
 
     if (!mentionedID)
       return message.reply("❗ কাউকে mention করো অথবা কারো মেসেজে reply দাও।");
