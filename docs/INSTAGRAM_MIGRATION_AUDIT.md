@@ -228,3 +228,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Compared the current `migration/instagram-adapter-port` tree with `main`: the starting command directory contains 344 JavaScript files; the migration branch contains 249. Exactly 95 original command files are absent and no new command filenames have been added. This supersedes older interim counts in the phase notes.
 - The 249-file inventory is a source-tree count, not a claim that every command has passed Instagram runtime testing. Syntax checks and API compatibility review are being performed in batches.
 - Tightened `adc` (remote command installer) and `event` (event-code installer) from Role 4 to Role 5 because both can install or execute arbitrary code and their descriptions identify them as owner-level tools.
+
+
+### Credential hygiene follow-up (2026-11-21)
+- Removed the tracked root `account.txt` cookie jar from `migration/instagram-adapter-port`. Inspection of cookie names/domains (without exposing values) confirmed it contained 14 non-empty Facebook-domain cookies, including session/authentication cookie names. It was identical to the legacy file on `main`; `main` was not modified.
+- This deletion removes the file from the current Instagram branch tree but does not erase prior Git history or revoke any cookie. Treat those historical Facebook cookies as exposed: log out/revoke the Facebook sessions and rotate/revoke any still-valid credentials. Do not re-add the legacy file; use only the dedicated Instagram session secret mechanism outside Git.
