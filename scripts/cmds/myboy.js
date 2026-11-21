@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const fs = require("fs-extra");
 const Canvas = require("canvas");
 const path = require("path");
@@ -16,16 +17,9 @@ module.exports = {
     guide: "{pn} @mention | reply"
   },
 
-  onStart: async function ({ api, message, event, usersData }) {
+  onStart: async function ({ api, message, event, usersData, args }) {
 
-    let targetID = null;
-
-    if (event.type === "message_reply" && event.messageReply?.senderID) {
-      targetID = event.messageReply.senderID;
-    }
-    else if (event.mentions && Object.keys(event.mentions).length > 0) {
-      targetID = Object.keys(event.mentions)[0];
-    }
+    let targetID = await resolveExplicitTarget({ api, event, args });
 
     if (!targetID)
       return message.reply("😏 কাউকে reply বা mention করো, এইটা তোমার boy!");
