@@ -289,3 +289,7 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/math.js`: removed the direct FCA-only `api.getUserInfo` profile lookup; uses the existing `usersData.getName(senderID)` store method with a safe fallback, matching the command's other user-data dependencies.
 - `scripts/cmds/off.js`: routed the confirmation message through `message.reply` (preserving the callback and reply-to message ID) instead of bypassing the Instagram facade with raw `api.sendMessage`.
 - `scripts/cmds/pinterest.js`: routed the final multi-image attachment send through `message.send` so thread routing and callback handling use the Instagram message facade. The command still contains `api.editMessage` calls; those remain flagged for client-method verification rather than being guessed or silently rewritten.
+
+### Client-method verification queue
+- `scripts/cmds/quiz.js` (3 calls), `scripts/cmds/quizen.js` (3 calls), and `scripts/cmds/race.js` (4 calls) use `api.editMessage`. The current `bot/utils/message.js` facade does not expose an edit method. Do not claim these commands fully work until `@eryxenx/insta-chat` 2.2.7's edit capability/signature is verified or a safe edit adapter is implemented. No speculative rewrite was made.
+- `scripts/cmds/restart.js` has an `onLoad` startup notification using raw `api.sendMessage` after a previous restart. This lifecycle callback does not receive the normal per-event `message` facade, so it needs a dedicated Instagram client signature check; left unchanged pending verification.
