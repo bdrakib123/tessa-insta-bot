@@ -167,6 +167,7 @@ module.exports = {
             api.sendMessage(
               "❌ No other active groups found!",
               threadID,
+              undefined,
               messageID
             )
           );
@@ -242,6 +243,7 @@ module.exports = {
             api.sendMessage(
               msg,
               threadID,
+              undefined,
               messageID
             )
           );
@@ -298,6 +300,7 @@ module.exports = {
           "Example:\n" +
           ".rchat 3 Hello",
           threadID,
+          undefined,
           messageID
         )
       );
@@ -493,6 +496,7 @@ module.exports = {
           `✅ Message sent successfully!\n` +
           `🔗 Connected Group: ${targetTID}`,
           threadID,
+          undefined,
           messageID
         )
       );
@@ -507,6 +511,7 @@ module.exports = {
         api.sendMessage(
           "❌ Error: Failed to send the message.",
           threadID,
+          undefined,
           messageID
         )
       );
@@ -635,6 +640,7 @@ module.exports = {
             api.sendMessage(
               `⚠️ Group #${serial} selected, but no message was provided.`,
               threadID,
+              undefined,
               messageID
             )
           );
@@ -729,9 +735,8 @@ module.exports = {
                   api.setMessageReaction(
                     "❌",
                     messageID,
-                    threadID,
                     () => {},
-                    true
+                    threadID
                   );
                 } catch (e) {}
 
@@ -776,12 +781,11 @@ module.exports = {
               // ------------------------------------------------
               try {
                 api.setMessageReaction(
-                  "✅",
-                  messageID,
-                  threadID,
-                  () => {},
-                  true
-                );
+                    "✅",
+                    messageID,
+                    () => {},
+                    threadID
+                  );
               } catch (e) {}
 
               resolve();
@@ -798,12 +802,11 @@ module.exports = {
 
       try {
         api.setMessageReaction(
-          "❌",
-          messageID,
-          threadID,
-          () => {},
-          true
-        );
+                    "❌",
+                    messageID,
+                    () => {},
+                    threadID
+                  );
       } catch (e) {}
     }
   }
