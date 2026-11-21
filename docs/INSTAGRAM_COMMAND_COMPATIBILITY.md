@@ -214,3 +214,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - JSON statistics are now populated by the Instagram handler: inbound DM events update per-user/per-thread counts and period history, while accepted commands update the command leaderboard. `user-stats` uses the per-user DM count instead of Messenger `threadData.members[].count`; `spamcount` is labeled as DM message counts.
 
 - `balrank` now displays tracked DM message counts rather than iterating Messenger-style thread member lists; both `balrank` and `user-stats` read the JSON statistics populated by the Instagram handler.
+
+- `control` now manages roles against the authenticated Instagram owner ID instead of the legacy Facebook owner UID source. The bulk economy mutation command `eco` is Owner-only (Role 5).
