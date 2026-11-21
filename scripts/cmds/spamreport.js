@@ -20,13 +20,13 @@ module.exports = {
 
     // resolve user name
     const getUserName = (uid) => {
-      const u = global.db.allUserData.find(x => x.userID == uid);
+      const u = (global.db?.allUserData || []).find(x => x.userID == uid);
       return u?.name || "Unknown User";
     };
 
     // resolve group name
     const getThreadName = (tid) => {
-      const t = global.db.allThreadData.find(x => x.threadID == tid);
+      const t = (global.db?.allThreadData || []).find(x => x.threadID == tid);
       return t?.threadName || "Instagram DM";
     };
 
