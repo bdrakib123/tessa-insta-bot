@@ -57,7 +57,7 @@ const MAX_RESTARTS = 10;
 const RESTART_DELAY = 3000;
 
 // ============================================================
-// FACEBOOK HTML LOG BLOCKER
+// LARGE HTML LOG BLOCKER
 // ============================================================
 
 const originalConsole = {
@@ -87,7 +87,7 @@ function containsHugeFacebookHTML(args) {
 console.log = (...args) => {
     if (containsHugeFacebookHTML(args)) {
         originalConsole.warn(
-            "[TESSA] Large Facebook HTML log suppressed"
+            "[TESSA] Large HTML log suppressed"
         );
         return;
     }
@@ -98,7 +98,7 @@ console.log = (...args) => {
 console.error = (...args) => {
     if (containsHugeFacebookHTML(args)) {
         originalConsole.warn(
-            "[TESSA] Large Facebook HTML error suppressed"
+            "[TESSA] Large HTML error suppressed"
         );
         return;
     }
@@ -109,7 +109,7 @@ console.error = (...args) => {
 console.warn = (...args) => {
     if (containsHugeFacebookHTML(args)) {
         originalConsole.warn(
-            "[TESSA] Large Facebook HTML warning suppressed"
+            "[TESSA] Large HTML warning suppressed"
         );
         return;
     }
