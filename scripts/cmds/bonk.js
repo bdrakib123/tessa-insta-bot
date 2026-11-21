@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
@@ -71,15 +72,9 @@ module.exports = {
   // ---------------- COMMAND ----------------
   onStart: async function ({ api, event, args, message }) {
     try {
-      const { threadID, messageID, senderID, mentions, messageReply } = event;
-
-      let targetID;
-      if (messageReply?.senderID) targetID = messageReply.senderID;
-      else if (Object.keys(mentions || {}).length) targetID = Object.keys(mentions)[0];
-      else if (args[0] && /^\d+$/.test(args[0])) targetID = args[0];
-      else {
-        return message.reply("⚠ Reply / Mention / UID use koro.");
-      }
+      const { senderID, mentions } = event;
+      const targetID = await resolveExplicitTarget({ api, event, args });
+      if (!targetID) return message.reply("⚠ Reply / @username / UID use koro.");
 
       const one = senderID;
       const two = targetID;
