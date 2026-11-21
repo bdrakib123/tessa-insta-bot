@@ -13,7 +13,7 @@
 
 ## Command audit progress
 
-- Removed 100 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
+- Removed 102 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
 - Adapted or rewritten 12 commands for Instagram profile/DM behavior or corrected API argument signatures.
 - 242 command JavaScript files remain; they are not all certified by runtime tests.
 - The detailed staged compatibility list and known caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
@@ -32,7 +32,7 @@ The session device/app-state files and `instagram-account.txt` are ignored by Gi
 
 - No Instagram login has been performed from this branch.
 - GitHub Actions is not available for automated tests in this account, so runtime syntax/startup tests still need to be run in Termux or Render before deployment.
-- The command audit is staged: 98 unsupported or unsafe commands have been removed and 12 commands adapted, but the 246 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
+- The command audit is staged: 102 unsupported or unsafe commands have been removed and multiple commands adapted, but the 242 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
 - The Hoon dashboard remains disabled until its assumptions about Facebook groups and database models are removed.
 
 ## Safety
@@ -52,7 +52,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 
 - `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
 
-- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 242 command files remain after 100 removals.
+- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 242 command files remain after 102 removals.
 - `coinflip` now keeps solo play but explicitly disables cross-user PvP in DM-only runtime. `clearcache` is Owner-only. `deploy` reads `RENDER_DEPLOY_HOOK` from environment rather than embedding a secret.
 - Adapted `aniedit`, `anisr`, and `animeinfo` message delivery to the Instagram facade; added mention guards in `balance` and `balrank`, hardened `avatar` errors, and removed Facebook-specific wording from `catbox`.
 
@@ -68,3 +68,5 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - `ACCUWEATHER_API_KEY` for `weather`.
 
 The Render, Remove.bg, and AccuWeather credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
+
+- Latest follow-up: admin controls use the current config object, `user` handles absent mention metadata, weather output uses the queried location timezone, and the weather API key is now supplied through `ACCUWEATHER_API_KEY`. The phone detail helper now consistently uses the Instagram message facade.
