@@ -68,7 +68,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - `ACCUWEATHER_API_KEY` for `weather`.
 - `GOOGLE_API_KEY` and `GOOGLE_CX` for Google image search.
 
-The Render, Remove.bg, and AccuWeather credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
+The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
 
 - Latest follow-up: admin controls use the current config object, `user` handles absent mention metadata, weather output uses the queried location timezone, and the weather API key is now supplied through `ACCUWEATHER_API_KEY`. The phone detail helper now consistently uses the Instagram message facade.
 
@@ -78,3 +78,5 @@ The Render, Remove.bg, and AccuWeather credentials were previously present in tr
 - Current inventory: 241 command files remain; 103 removed from the 344-file starting inventory.
 
 - Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
+
+- `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
