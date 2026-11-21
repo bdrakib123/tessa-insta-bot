@@ -15,8 +15,8 @@ Canvas.registerFont(
 function convertFtoC(F) {
 	return Math.floor((F - 32) / 1.8);
 }
-function formatHours(hours) {
-	return moment(hours).tz("Asia/Ho_Chi_Minh").format("HH[h]mm[p]");
+function formatHours(hours, timeZone) {
+	return moment(hours).tz(timeZone || "Asia/Dhaka").format("HH[h]mm[p]");
 }
 
 module.exports = {
@@ -35,9 +35,6 @@ module.exports = {
 			vi: "{pn} <địa điểm>",
 			en: "{pn} <location>"
 		},
-		envGlobal: {
-			weatherApiKey: "d7e795ae6a0d44aaa8abb1a0a7ac19e4"
-		}
 	},
 
 	langs: {
@@ -55,13 +52,14 @@ module.exports = {
 		}
 	},
 
-	onStart: async function ({ args, message, envGlobal, getLang }) {
-		const apikey = envGlobal.weatherApiKey;
+	onStart: async function ({ args, message, getLang }) {
+		const apikey = String(process.env.ACCUWEATHER_API_KEY || "").trim();
+		if (!apikey) return message.reply("❌ ACCUWEATHER_API_KEY environment variable is not configured.");
 
 		const area = args.join(" ");
 		if (!area)
 			return message.reply(getLang("syntaxError"));
-		let areaKey, dataWeather, areaName;
+		let areaKey, dataWeather, areaName, areaTimeZone;
 
 		try {
 			const response = (await axios.get(`https://api.accuweather.com/locations/v1/cities/search.json?q=${encodeURIComponent(area)}&apikey=${apikey}&language=vi-vn`)).data;
@@ -70,6 +68,7 @@ module.exports = {
 			const data = response[0];
 			areaKey = data.Key;
 			areaName = data.LocalizedName;
+			areaTimeZone = data.TimeZone?.Code || "Asia/Dhaka";
 		}
 		catch (err) {
 			return message.reply(getLang("error", err.response.data.Message));
@@ -84,7 +83,7 @@ module.exports = {
 
 		const dataWeatherDaily = dataWeather.DailyForecasts;
 		const dataWeatherToday = dataWeatherDaily[0];
-		const msg = getLang("today", areaName, dataWeather.Headline.Text, convertFtoC(dataWeatherToday.Temperature.Minimum.Value), convertFtoC(dataWeatherToday.Temperature.Maximum.Value), convertFtoC(dataWeatherToday.RealFeelTemperature.Minimum.Value), convertFtoC(dataWeatherToday.RealFeelTemperature.Maximum.Value), formatHours(dataWeatherToday.Sun.Rise), formatHours(dataWeatherToday.Sun.Set), formatHours(dataWeatherToday.Moon.Rise), formatHours(dataWeatherToday.Moon.Set), dataWeatherToday.Day.LongPhrase, dataWeatherToday.Night.LongPhrase);
+		const msg = getLang("today", areaName, dataWeather.Headline.Text, convertFtoC(dataWeatherToday.Temperature.Minimum.Value), convertFtoC(dataWeatherToday.Temperature.Maximum.Value), convertFtoC(dataWeatherToday.RealFeelTemperature.Minimum.Value), convertFtoC(dataWeatherToday.RealFeelTemperature.Maximum.Value), formatHours(dataWeatherToday.Sun.Rise, areaTimeZone), formatHours(dataWeatherToday.Sun.Set, areaTimeZone), formatHours(dataWeatherToday.Moon.Rise, areaTimeZone), formatHours(dataWeatherToday.Moon.Set, areaTimeZone), dataWeatherToday.Day.LongPhrase, dataWeatherToday.Night.LongPhrase);
 
 		const bg = await Canvas.loadImage(__dirname + "/assets/image/bgWeather.jpg");
 		const { width, height } = bg;
