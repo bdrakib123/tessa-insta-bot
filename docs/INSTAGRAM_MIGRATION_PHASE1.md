@@ -79,7 +79,7 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `Main.js` and its two `assist_json` files were removed because the approval tracker had no command-loader integration and could not actually unlock commands. `backupdata` is Owner-only; fixed age validation, magic stream helper, mine resource export, and jail temp directory creation.
 - Historical snapshot: 240 command files remain; 104 removed from the 344-file starting inventory.
 
-- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
+- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. At that earlier checkpoint, 241 JavaScript commands remained and 103 had been removed.
 
 - `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
 
