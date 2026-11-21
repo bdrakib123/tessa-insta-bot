@@ -21,7 +21,7 @@ module.exports = {
 
   onStart: async function ({ usersData, threadsData, event, api, getLang }) {
     try {
-      const botID = api.getCurrentUserID();
+      const botID = api.userID;
       const { logMessageType, logMessageData, threadID, author } = event;
 
       // only care about subscribe/unsubscribe
