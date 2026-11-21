@@ -3,7 +3,7 @@ const path = require("path");
 const { log, createOraDots, getText } = global.utils;
 
 module.exports = async function (api, createLine) {
-  console.log(chalk.hex("#f5ab00")(createLine("DATABASE")));
+  console.log(chalk.hex("#f5ab00")("DATABASE"));
   // Fresh JSON storage only. Facebook inbox/thread auto-sync is intentionally
   // removed; Instagram DM events create/update records as they arrive.
   const controller = require(path.join(__dirname, "..", "..", "database/controller/index.js"))(api);
