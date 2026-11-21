@@ -265,3 +265,11 @@ The following nine commands were restored from the original source and adapted t
 - `spam` remains available only to the authenticated Owner (Role 5), has a 10-message maximum, and waits one second between sends to reduce accidental Instagram rate-limit pressure.
 
 - Whitelist gate safety: `checkWhitelist` now exempts the authenticated Instagram Owner, configured developers, and bot admins from both user and thread whitelist restrictions. This prevents the account owner from locking themselves out when either whitelist mode is enabled.
+
+
+## Latest security and inventory pass (2026-11-21)
+
+- The current branch contains 249 JavaScript command files. Comparing its `scripts/cmds` tree with `main` (344 files) confirms 95 removals and no newly added command filenames. This supersedes intermediate counts recorded earlier in this document.
+- `adc` and `event` can install executable command/event code, so both are now restricted to Role 5 (Owner-only). `cmd`, `load`, `docs`, and `edc` remain Owner-only as well.
+- A further syntax/API scan covered the remaining command batches. Commands using documented `sendMessage(form, threadID, callback, replyToMessage)` or `setMessageReaction(emoji, messageID, callback, threadID)` forms were retained where their semantics matched the Instagram client. Syntax checks are source parsing only, not runtime tests.
+- No Instagram login, npm dependency installation, or live DM/media operation has been performed yet.
