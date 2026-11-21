@@ -295,3 +295,6 @@ The following nine commands were restored from the original source and adapted t
 - `scripts/cmds/restart.js` has an `onLoad` startup notification using raw `api.sendMessage` after a previous restart. This lifecycle callback does not receive the normal per-event `message` facade, so it needs a dedicated Instagram client signature check; left unchanged pending verification.
 - `scripts/cmds/rules.js`: corrected the old rules-page cleanup call to use the Instagram facade's single-argument `message.unsend(messageID)`.
 - Additional edit-method queue: `scripts/cmds/roulette.js` (1 call) and `scripts/cmds/rps.js` (2 calls) also depend on `api.editMessage`; left unchanged pending verification of the Instagram client method and argument contract.
+- `scripts/cmds/sing.js`: corrected both loading-message cleanup calls to use the Instagram facade's single-argument unsend method.
+- `scripts/cmds/song.js`: corrected all three reply/loading-message cleanup calls to remove the unsupported thread-ID argument.
+- Additional edit-method queue: `scripts/cmds/slot.js` has 2 `api.editMessage` calls; left unchanged pending client-method verification.
