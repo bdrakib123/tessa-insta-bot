@@ -19,16 +19,12 @@ module.exports.config = {
   }
 };
 
-module.exports.onStart = async ({ api, event, args }) => {
+module.exports.onStart = async ({ api, event, args, message }) => {
   try {
     const target = args.join(" ").trim();
 
     if (!target) {
-      return api.sendMessage(
-        "❌ Format:\nsimma-remove <question or exact answer>",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ Format:\nsimma-remove <question or exact answer>");
     }
 
     const res = await axios.get(REMOVE_API, {
@@ -47,11 +43,7 @@ module.exports.onStart = async ({ api, event, args }) => {
           ? "answer"
           : "question";
 
-      return api.sendMessage(
-        `✅ SIMMA entry deleted successfully.\nMatched as: ${matchedAs}\nQuestion: ${data.question || target}`,
-        event.threadID,
-        event.messageID
-      );
+      return message.reply(`✅ SIMMA entry deleted successfully.\nMatched as: ${matchedAs}\nQuestion: ${data.question || target}`);
     }
 
     if (
@@ -59,18 +51,10 @@ module.exports.onStart = async ({ api, event, args }) => {
       data.status === "not found" ||
       data.found === false
     ) {
-      return api.sendMessage(
-        "❌ No exact SIMMA question/answer found.",
-        event.threadID,
-        event.messageID
-      );
+      return message.reply("❌ No exact SIMMA question/answer found.");
     }
 
-    return api.sendMessage(
-      data.message || "❌ SIMMA remove failed.",
-      event.threadID,
-      event.messageID
-    );
+    return message.reply(data.message || "❌ SIMMA remove failed.");
 
   } catch (err) {
     console.error(
@@ -78,10 +62,6 @@ module.exports.onStart = async ({ api, event, args }) => {
       err.response?.data || err.message
     );
 
-    api.sendMessage(
-      "❌ SIMMA remove failed.",
-      event.threadID,
-      event.messageID
-    );
+    message.reply("❌ SIMMA remove failed.");
   }
 };
