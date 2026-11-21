@@ -10,7 +10,7 @@ category: "love",
 guide: "{pn} @mention | reply | uid"
 },
 
-onStart: async function ({ api, event, args }) {
+onStart: async function ({ event, args, message }) {
 
 let targetID;
 let name = "Friend";
@@ -34,96 +34,96 @@ else if (args[0]) {
 }
 
 else {
-  return api.sendMessage("❌ | Mention / Reply / UID required to send birthday wish.", event.threadID, event.messageID);
+  return message.reply("❌ | Mention / Reply / UID required to send birthday wish.");
 }
 
 const wishes = [
 
-"🎉 𝐇𝐚𝐩𝐩𝐲 𝐁𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🎂   ✨ May your day be filled with happiness and love! 💖",
+`🎉 𝐇𝐚𝐩𝐩𝐲 𝐁𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🎂   ✨ May your day be filled with happiness and love! 💖`,
 
-"🎂 𝐖𝐢𝐬𝐡𝐢𝐧𝐠 𝐲𝐨𝐮 𝐚 𝐯𝐞𝐫𝐲 𝐡𝐚𝐩𝐩𝐲 𝐛𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🎉   🎁 Hope your life is full of success and joy!",
+`🎂 𝐖𝐢𝐬𝐡𝐢𝐧𝐠 𝐲𝐨𝐮 𝐚 𝐯𝐞𝐫𝐲 𝐡𝐚𝐩𝐩𝐲 𝐛𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🎉   🎁 Hope your life is full of success and joy!`,
 
-"🎊 𝐇𝐚𝐩𝐩𝐲 𝐁𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🥳   💫 May all your dreams come true!",
+`🎊 𝐇𝐚𝐩𝐩𝐲 𝐁𝐢𝐫𝐭𝐡𝐝𝐚𝐲 ${name}! 🥳   💫 May all your dreams come true!`,
 
-"🎂 𝐌𝐚𝐧𝐲 𝐦𝐚𝐧𝐲 𝐡𝐚𝐩𝐩𝐲 𝐫𝐞𝐭𝐮𝐫𝐧𝐬 ${name}! 🎉   💝 Stay blessed always!",
+`🎂 𝐌𝐚𝐧𝐲 𝐦𝐚𝐧𝐲 𝐡𝐚𝐩𝐩𝐲 𝐫𝐞𝐭𝐮𝐫𝐧𝐬 ${name}! 🎉   💝 Stay blessed always!`,
 
-"🎉 Cheers to another year ${name}! 🥂   🎂 Have an amazing birthday!",
+`🎉 Cheers to another year ${name}! 🥂   🎂 Have an amazing birthday!`,
 
-"🎂 Happy Birthday ${name}! 🎁   🌟 May your day shine like the stars!",
+`🎂 Happy Birthday ${name}! 🎁   🌟 May your day shine like the stars!`,
 
-"🥳 Happy Birthday ${name}! 🎂   💖 Wishing you lots of happiness!",
+`🥳 Happy Birthday ${name}! 🎂   💖 Wishing you lots of happiness!`,
 
-"🎉 Another year older, wiser and cooler 😎   Happy Birthday ${name}! 🎂",
+`🎉 Another year older, wiser and cooler 😎   Happy Birthday ${name}! 🎂`,
 
-"🎂 Wishing you endless joy ${name}! 🎊",
+`🎂 Wishing you endless joy ${name}! 🎊`,
 
-"🎁 Hope your birthday is full of surprises ${name}! 🎉",
+`🎁 Hope your birthday is full of surprises ${name}! 🎉`,
 
-"🎉 Happy Cake Day ${name}! 🍰",
+`🎉 Happy Cake Day ${name}! 🍰`,
 
-"🎂 May happiness follow you forever ${name}! 💫",
+`🎂 May happiness follow you forever ${name}! 💫`,
 
-"🥳 It's your special day ${name}! 🎉 Enjoy!",
+`🥳 It's your special day ${name}! 🎉 Enjoy!`,
 
-"🎊 Sending birthday hugs to you ${name}! 🤗",
+`🎊 Sending birthday hugs to you ${name}! 🤗`,
 
-"🎂 May your year be magical ${name}! ✨",
+`🎂 May your year be magical ${name}! ✨`,
 
-"🎉 Happy Birthday Legend ${name}! 👑",
+`🎉 Happy Birthday Legend ${name}! 👑`,
 
-"🎂 Another adventure begins today ${name}! 🚀",
+`🎂 Another adventure begins today ${name}! 🚀`,
 
-"🎁 Wishing you health, love and success ${name}!",
+`🎁 Wishing you health, love and success ${name}!`,
 
-"🎉 Stay awesome always ${name}! 😎",
+`🎉 Stay awesome always ${name}! 😎`,
 
-"🎂 Today is all about YOU ${name}! 🥳",
+`🎂 Today is all about YOU ${name}! 🥳`,
 
-"🎊 May all your wishes come true ${name}! ✨",
+`🎊 May all your wishes come true ${name}! ✨`,
 
-"🎂 Keep shining always ${name}! 🌟",
+`🎂 Keep shining always ${name}! 🌟`,
 
-"🎉 Have the best birthday ever ${name}!",
+`🎉 Have the best birthday ever ${name}!`,
 
-"🎁 Happiness and love to you ${name}! 💖",
+`🎁 Happiness and love to you ${name}! 💖`,
 
-"🎂 Wishing you a joyful birthday ${name}! 🎉",
+`🎂 Wishing you a joyful birthday ${name}! 🎉`,
 
-"🥳 Party hard today ${name}! 🎊",
+`🥳 Party hard today ${name}! 🎊`,
 
-"🎉 Birthday vibes only ${name}! 🎂",
+`🎉 Birthday vibes only ${name}! 🎂`,
 
-"🎂 May luck follow you always ${name}! 🍀",
+`🎂 May luck follow you always ${name}! 🍀`,
 
-"🎁 Enjoy every moment ${name}! 🎉",
+`🎁 Enjoy every moment ${name}! 🎉`,
 
-"🎊 Smile big today ${name}! 😄",
+`🎊 Smile big today ${name}! 😄`,
 
-"🎂 Hope your cake is huge ${name}! 🍰",
+`🎂 Hope your cake is huge ${name}! 🍰`,
 
-"🎉 Have fun and celebrate ${name}! 🥳",
+`🎉 Have fun and celebrate ${name}! 🥳`,
 
-"🎁 Best wishes for your future ${name}! 🌟",
+`🎁 Best wishes for your future ${name}! 🌟`,
 
-"🎂 Shine brighter every year ${name}! ✨",
+`🎂 Shine brighter every year ${name}! ✨`,
 
-"🎉 Another year of greatness ${name}!",
+`🎉 Another year of greatness ${name}!`,
 
-"🎊 Stay happy forever ${name}! 💖",
+`🎊 Stay happy forever ${name}! 💖`,
 
-"🎂 Celebrate your life ${name}! 🎉",
+`🎂 Celebrate your life ${name}! 🎉`,
 
-"🎁 Make amazing memories ${name}!",
+`🎁 Make amazing memories ${name}!`,
 
-"🎉 Keep smiling always ${name}! 😄",
+`🎉 Keep smiling always ${name}! 😄`,
 
-"🎂 Happy Birthday Superstar ${name}! 🌟"
+`🎂 Happy Birthday Superstar ${name}! 🌟`
 
 ];
 
 const randomWish = wishes[Math.floor(Math.random() * wishes.length)];
 
-api.sendMessage(randomWish, event.threadID, event.messageID);
+return message.reply(randomWish.replace(/\$\{name\}/g, name));
 
 }
 };
