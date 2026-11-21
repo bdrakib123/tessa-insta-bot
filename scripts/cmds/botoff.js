@@ -48,10 +48,12 @@ module.exports = {
 			return message.reply("❌ দয়া করে সঠিক সময় উল্লেখ করুন। উদাহরণ: /botoff 10 (১০ মিনিটের জন্য অফ করতে)");
 		}
 
-		// কত সময়ের জন্য অফ থাকবে তা মিলিসেকেন্ডে হিসাব করা
+		// Send confirmation before activating the send-message hook;
+		// otherwise this confirmation itself would be swallowed.
+		await message.reply(`🤫 বট সফলভাবে ${minutes} মিনিটের জন্য অফ করা হয়েছে! এই সময়ের মধ্যে বট কোনো কমান্ডের উত্তর দেবে না।`);
+
 		const muteDuration = minutes * 60 * 1000;
 		global.__BOT_MUTED_UNTIL__ = Date.now() + muteDuration;
-
-		return message.reply(`🤫 বট সফলভাবে ${minutes} মিনিটের জন্য অফ করা হয়েছে! এই সময়ের মধ্যে বট কোনো কমান্ডের উত্তর দেবে না।`);
+		return;
 	}
 };
