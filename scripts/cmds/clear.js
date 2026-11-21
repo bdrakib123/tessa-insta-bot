@@ -119,10 +119,7 @@ module.exports = {
 
           try {
 
-            await api.unsendMessage(
-              message.messageID,
-              threadID
-            );
+            await api.unsendMessage(message.messageID);
 
             removed++;
 
