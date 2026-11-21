@@ -21,6 +21,6 @@ module.exports = {
             return message.reply("আপনি কী লিখে রিপ্লাই দিতে চান, সেটি কমান্ডের সাথে লিখুন।\nউদাহরণ: /reply দারুণ বলেছ!");
         }
 
-        return api.sendMessage(text, event.threadID, event.messageReply.messageID);
+        return message.reply(text, undefined, event.messageReply.messageID);
     }
 };
