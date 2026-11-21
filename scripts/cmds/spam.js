@@ -37,7 +37,7 @@ module.exports = {
     }
 
     for (let i = 0; i < count; i++) {
-      await api.sendMessage(text, event.threadID);
+      await message.send(text);
       if (i < count - 1) await new Promise(resolve => setTimeout(resolve, 1000));
     }
   }
