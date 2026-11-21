@@ -29,9 +29,11 @@ function removeHomeDir(text) {
 function getRole(senderID) {
   const config = global.InstaBot.config;
   if (!senderID) return 0;
-  if ((config.devUsers || []).includes(String(senderID))) return 4;
-  if ((config.premiumUsers || []).includes(String(senderID))) return 3;
-  return (config.adminBot || []).includes(String(senderID)) ? 2 : 0;
+  const uid = String(senderID);
+  if ((config.ownerBot || []).map(String).includes(uid)) return 5;
+  if ((config.devUsers || []).map(String).includes(uid)) return 4;
+  if ((config.premiumUsers || []).map(String).includes(uid)) return 3;
+  return (config.adminBot || []).map(String).includes(uid) ? 2 : 0;
 }
 
 function getRoleConfig(command) {
@@ -64,7 +66,7 @@ function isBannedOrOnlyAdmin(userData, threadData, senderID, threadID, isGroup, 
     return true;
   }
 
-  if (config.adminOnly?.enable === true && !adminBot.includes(String(senderID)) && !(config.adminOnly.ignoreCommand || []).includes(commandName)) {
+  if (config.adminOnly?.enable === true && !adminBot.includes(String(senderID)) && !(config.ownerBot || []).map(String).includes(String(senderID)) && !(config.adminOnly.ignoreCommand || []).includes(commandName)) {
     if (hideNotiMessage.adminOnly === false) {
       message.reply(getText({ lang: langCode, head: "handlerEvents" }, "onlyAdminBot"));
     }
