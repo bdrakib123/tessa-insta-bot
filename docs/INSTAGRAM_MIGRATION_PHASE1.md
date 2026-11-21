@@ -15,7 +15,7 @@
 
 - Removed 102 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
 - Adapted or rewritten 12 commands for Instagram profile/DM behavior or corrected API argument signatures.
-- 242 command JavaScript files remain; they are not all certified by runtime tests.
+- 241 command JavaScript files remain; they are not all certified by runtime tests.
 - The detailed staged compatibility list and known caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Group-admin-only controls and the old notification-group workflow are not part of the supported Instagram feature set.
 
@@ -42,21 +42,21 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 
 ### Latest staged audit update (2026-11-21)
 - Removed 102 command files that are incompatible, unsupported, or unsafe in the DM-only Instagram runtime.
-- 242 command JavaScript files remain; they are not all certified by runtime tests.
+- 241 command JavaScript files remain; they are not all certified by runtime tests.
 - Recent compatibility fixes include Instagram profile-picture lookup and message-facade reply handling in `adc`, `battlestats`, `condom`, `cmdstore`, `cockroach`, `load`, `order`, and `reteach`; `anicdp`'s undefined-variable guard and `clear`'s unsend signature were also corrected.
 
 
 ### Latest command audit update (2026-11-21)
-- Removed 102 command files in total; 242 JavaScript command files remain.
+- Removed 102 command files in total; 241 JavaScript command files remain.
 - Updated `upbot`, `user-stats`, and `wish` for Instagram profile and message APIs. Removed the incompatible old-upstream `update` command and the group-only multiplayer `war` command.
 
 - `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
 
-- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 242 command files remain after 102 removals.
+- Removed `broken` (group-only GC scanner) and `count` (Messenger group message-count command); 241 command files remain after 102 removals.
 - `coinflip` now keeps solo play but explicitly disables cross-user PvP in DM-only runtime. `clearcache` is Owner-only. `deploy` reads `RENDER_DEPLOY_HOOK` from environment rather than embedding a secret.
 - Adapted `aniedit`, `anisr`, and `animeinfo` message delivery to the Instagram facade; added mention guards in `balance` and `balrank`, hardened `avatar` errors, and removed Facebook-specific wording from `catbox`.
 
-- Removed `ngc` (Messenger group title change) and `setcount` (Messenger group member count editor); 242 command files remain after 102 removals.
+- Removed `ngc` (Messenger group title change) and `setcount` (Messenger group member count editor); 241 command files remain after 102 removals.
 - Migrated `note` from unavailable MongoDB model to JSON user storage, fixed `loadfile` path validation/root, and updated `phone`, `simma-teach`, `simma-remove`, `mens`, `rajakar`, `transfer`, and `toilet` for Instagram DM behavior.
 - Updated permission boundaries for `setrole`, `off`, and `mongodb`; moved `removebg` and Render deploy credentials to environment variables.
 
@@ -72,3 +72,6 @@ The Render, Remove.bg, and AccuWeather credentials were previously present in tr
 - Latest follow-up: admin controls use the current config object, `user` handles absent mention metadata, weather output uses the queried location timezone, and the weather API key is now supplied through `ACCUWEATHER_API_KEY`. The phone detail helper now consistently uses the Instagram message facade.
 
 - Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
+
+- `Main.js` and its two `assist_json` files were removed because the approval tracker had no command-loader integration and could not actually unlock commands. `backupdata` is Owner-only; fixed age validation, magic stream helper, mine resource export, and jail temp directory creation.
+- Current inventory: 241 command files remain; 103 removed from the 344-file starting inventory.
