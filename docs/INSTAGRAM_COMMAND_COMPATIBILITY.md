@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 103 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 104 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -167,7 +167,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
 - Inventory remains 254 command files; 90 removed.
 
-- Final inventory: 241 command files remain; 103 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
+- Final inventory: 240 command files remain; 104 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
 
 
 ### Additional reviewed changes (2026-11-21)
@@ -183,7 +183,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `wish`: moved the birthday-card attachment to `message.reply` and removed the unsupported Messenger mention metadata argument.
 - Removed `update` because it invokes the old GoatBot V2 upstream update mechanism, not an updater for this fork.
 - Removed `war` because its multiplayer challenge requires multiple participants in one Messenger group thread; the current runtime is DM-only.
-- Current inventory: 241 JavaScript command files remain; 103 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
+- Current inventory: 240 JavaScript command files remain; 104 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
 
 - `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
 
@@ -194,12 +194,12 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `avatar`: hardened error handling when the upstream image service returns a network error without a response body. `catbox`: replaced Facebook-specific media labels with chat/Instagram wording.
 - `clearcache`: raised required role to Owner. `deploy`: removed the hard-coded Render deploy hook and now requires `RENDER_DEPLOY_HOOK` environment variable; rotate the previously exposed hook in Render.
 - Removed `broken` (group-only GC scanner) and `count` (Messenger group-member message counter). `coinflip` now advertises solo-only mode and rejects cross-user PvP challenges in Instagram DMs.
-- Current inventory: 241 JavaScript command files remain; 103 command files have been removed. Live Instagram login and runtime tests remain outstanding.
+- Current inventory: 240 JavaScript command files remain; 104 command files have been removed. Live Instagram login and runtime tests remain outstanding.
 
 - JSON DB migration: `note` no longer depends on the absent MongoDB `noteModel`; notes are stored under `usersData.data.notes`, and other users' notes cannot be modified. `loadfile` now validates relative `.js` paths and writes from the actual repository root.
 - Instagram facade updates: `phone`, `simma-teach`, `simma-remove`, and `mongodb`; username-based plain-text tagging in `mens`; Instagram profile data in `rajakar`; optional mention guards in `intro` and `transfer`; URL-avatar loading in `toilet`.
 - Permission/platform updates: `setrole` uses bot-admin permission, `off` uses bot-admin role, `clearcache` is Owner-only, `mongodb` is Owner-only, and `spamreport` reports DM threads. Removed `ngc` and `setcount` (group-only features). `removebg` and `deploy` now require environment variables for their API/deploy keys.
-- Current inventory: 241 JavaScript command files remain; 103 have been removed. Live Instagram testing is still pending.
+- Current inventory: 240 JavaScript command files remain; 104 have been removed. Live Instagram testing is still pending.
 
 - Latest follow-up fixes: `admin`/`adminonly` use the current config object; `user` handles absent mentions; `weather` uses the queried location timezone and requires `ACCUWEATHER_API_KEY`; `phone` uses its passed message facade in the details helper. `removebg`, `deploy`, and `weather` credentials are no longer embedded in current source.
 
@@ -231,3 +231,10 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Additional command fixes: `ignoreonlyad` now reads the current `adminOnly.ignoreCommand` list after config reload instead of holding a stale module-level reference. `setlang` now invokes its syntax-error handler correctly and `setlang default -g` resets the global language to the configured English default rather than looking for `null.lang`.
 
 - Instagram identity fallback fixes: `refresh` now resolves a supplied @username through `getUserProfile` before updating the JSON user record; `intro` supports @handle lookup when the event has no mention-ID metadata. `busy` now supports visible @handles and correctly notifies for DND mode with no custom reason (previously the empty string was treated as inactive).
+
+### Twelfth removal batch (1 command)
+`poll` was removed: it depends on several people voting in the same conversation, but this Instagram build handles one-to-one DM threads and has no multi-member group chat runtime.
+
+- `guessnumber` is single-player only; the unsupported `multi` mode is explicitly rejected. Its `info` lookup accepts Instagram usernames through the shared target resolver.
+- Social image commands now share an Instagram target resolver that supports reply, normalized mention IDs, numeric IDs, and @username/profile lookup. Updated: `propose`, `married`, `divorce`, `engaged`, `pregnant`, `myboy`, `mygirl`, `myking`, `myqueen`, `hug`, `slap`, `bonk`, `kill`, `angry`, `love`, `hero`, `heroine`, and `fight`.
+- Current inventory: 240 JavaScript command files remain; 104 removed from the 344-file starting inventory.
