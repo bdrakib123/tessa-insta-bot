@@ -1,6 +1,5 @@
 const { writeFileSync } = require("fs-extra");
-const { config } = global.GoatBot;
-const { client } = global;
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 
 module.exports = {
 	config: {
@@ -40,8 +39,19 @@ module.exports = {
 	},
 
 	onStart: async function ({ message, args, usersData, event, getLang, api }) {
-		const permission = global.GoatBot.config.adminBot;
-		if (!permission.includes(event.senderID)) {
+		const config = global.GoatBot.config;
+		const client = global.client;
+		if (!config.whiteListMode || typeof config.whiteListMode !== "object")
+			config.whiteListMode = { enable: false, whiteListIds: [] };
+		if (!Array.isArray(config.whiteListMode.whiteListIds))
+			config.whiteListMode.whiteListIds = [];
+		if (!config.hideNotiMessage || typeof config.hideNotiMessage !== "object")
+			config.hideNotiMessage = {};
+		const permission = [
+			...(Array.isArray(config.adminBot) ? config.adminBot : []),
+			...(Array.isArray(config.ownerBot) ? config.ownerBot : [])
+		].map(String);
+		if (!permission.includes(String(event.senderID))) {
 			message.reply(args.join(" "));
 			return;
 		}
@@ -51,12 +61,18 @@ module.exports = {
 			case "+": {
 				if (args[1]) {
 					let uids = [];
-					if (Object.keys(event.mentions).length > 0)
+					if (Object.keys(event.mentions || {}).length > 0)
 						uids = Object.keys(event.mentions);
 					else if (event.messageReply)
 						uids.push(event.messageReply.senderID);
-					else
-						uids = args.filter(arg => !isNaN(arg));
+					else {
+						uids = args.slice(1).filter(arg => /^\d+$/.test(String(arg))).map(String);
+						if (uids.length === 0 && args[1]) {
+							const resolved = await resolveExplicitTarget({ api, event, args: [args[1]] });
+							if (resolved) uids = [String(resolved)];
+						}
+					}
+					uids = [...new Set(uids.map(String))];
 					const notAdminIds = [];
 					const authorIds = [];
 					for (const uid of uids) {
@@ -83,10 +99,17 @@ module.exports = {
 			case "-": {
 				if (args[1]) {
 					let uids = [];
-					if (Object.keys(event.mentions).length > 0)
-						uids = Object.keys(event.mentions)[0];
-					else
-						uids = args.filter(arg => !isNaN(arg)) || event.messageReply.senderID;
+					if (Object.keys(event.mentions || {}).length > 0)
+						uids = Object.keys(event.mentions || {});
+					else if (event.messageReply?.senderID)
+						uids = [String(event.messageReply.senderID)];
+					else {
+						uids = args.slice(1).filter(arg => /^\d+$/.test(String(arg))).map(String);
+						if (uids.length === 0 && args[1]) {
+							const resolved = await resolveExplicitTarget({ api, event, args: [args[1]] });
+							if (resolved) uids = [String(resolved)];
+						}
+					}
 					const notAdminIds = [];
 					const authorIds = [];
 					for (const uid of uids) {
