@@ -43,13 +43,13 @@
     "enable": true
   },
   "hideNotiMessage": {
-    "commandNotFound": true,
-    "adminOnly": true,
+    "commandNotFound": false,
+    "adminOnly": false,
     "threadBanned": true,
     "userBanned": true,
-    "needRoleToUseCmd": true,
-    "needRoleToUseCmdOnReply": true,
-    "needRoleToUseCmdOnReaction": true
+    "needRoleToUseCmd": false,
+    "needRoleToUseCmdOnReply": false,
+    "needRoleToUseCmdOnReaction": false
   },
   "reactUnsend": {
     "enable": false,
