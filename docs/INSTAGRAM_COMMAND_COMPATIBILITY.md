@@ -56,7 +56,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
 - Removed from this branch: 60 command files.
-- Remaining command JavaScript files: 283.
+- Remaining command JavaScript files: 284.
 - Adapted or rewritten in this pass: 11 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`, `fakechat`).
 
 ## Testing status and limitations
