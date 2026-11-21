@@ -1,4 +1,4 @@
 module.exports = {
-  API_KEY: "AIzaSyApKVVy6L44Qz21LR2BJWRhf7yP4qmczvg",
-  CX: "b4c33dfdc37784f23"
+  API_KEY: String(process.env.GOOGLE_API_KEY || "").trim(),
+  CX: String(process.env.GOOGLE_CX || "").trim()
 };
