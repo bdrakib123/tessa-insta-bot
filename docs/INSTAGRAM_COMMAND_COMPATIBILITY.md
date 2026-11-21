@@ -142,3 +142,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Migrated `bestu` and `wish` avatar retrieval to Instagram; fixed `pic` reactions, `botstats` replies, and `phone` command reply/attachment argument order.
 - `own` now labels identifiers as Instagram user IDs.
 - Inventory: 266 command files remain; 78 removed in total.
+
+- Updated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` to use Instagram profile-picture lookup.
+- Removed `crush` and `pairme` (group member roster/gender dependent), `findlove`, `findgay`, `findlesbu` (Messenger group participant-list dependent), and `trypair` (random group target plus references to removed commands).
+- Inventory: 260 command files remain; 84 removed in total.
