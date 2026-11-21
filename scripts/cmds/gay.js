@@ -14,13 +14,13 @@ module.exports = {
     guide: "{p}gay @mention | reply | UID"
   },
 
-  onStart: async function ({ api, message, event }) {
+  onStart: async function ({ api, message, event, args }) {
     try {
       // 🎯 Target detect
       let targetID =
         event.messageReply?.senderID ||
         Object.keys(event.mentions || {})[0] ||
-        event.args?.[0];
+        args?.[0];
 
       if (!targetID) {
         return message.reply("❌ Please mention, reply or give UID.");
@@ -28,10 +28,10 @@ module.exports = {
 
       // 📛 Name detect
       const name =
-        event.mentions?.[targetID] ||
-        event.messageReply?.senderID === targetID
+        event.mentions?.[targetID]?.replace("@", "") ||
+        (event.messageReply?.senderID === targetID
           ? event.messageReply?.body?.split(" ")[0]
-          : "User";
+          : "User");
 
       // 🖼️ Avatar
       const picture = typeof api.getProfilePictureV2 === "function"
