@@ -11,6 +11,14 @@
 - Optional Google credentials use disabled placeholders so missing OAuth secrets do not stop Instagram startup.
 - Dashboard is disabled for the first Instagram boot until its data contract is checked.
 
+## Command audit progress
+
+- Removed 57 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
+- Adapted or rewritten 10 commands for Instagram profile/DM behavior or corrected API argument signatures.
+- 287 command JavaScript files remain; they are not all certified by runtime tests.
+- The detailed staged compatibility list and known caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
+- Group-admin-only controls and the old notification-group workflow are not part of the supported Instagram feature set.
+
 ## First setup
 
 1. Install dependencies with `npm install` (the old lockfile was removed so npm can create a clean lockfile for the Instagram dependency tree).
@@ -24,7 +32,7 @@ The session device/app-state files and `instagram-account.txt` are ignored by Gi
 
 - No Instagram login has been performed from this branch.
 - GitHub Actions is not available for automated tests in this account, so runtime syntax/startup tests still need to be run in Termux or Render before deployment.
-- Hoon's command files are retained and loaded through the compatibility layer, but commands that call Facebook-only methods (group administration, Facebook thread metadata, Facebook-specific user/profile methods, etc.) cannot work on Instagram without a separate implementation. Those commands must be audited and disabled or adapted before enabling the bot for normal use.
+- The command audit is staged: 57 unsupported commands have been removed and 10 commands adapted, but the 287 remaining files have not all been individually verified or runtime-tested. See the compatibility report before enabling commands for normal use.
 - The Hoon dashboard remains disabled until its assumptions about Facebook groups and database models are removed.
 
 ## Safety
