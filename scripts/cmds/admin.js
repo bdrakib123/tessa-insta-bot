@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { writeFileSync } = require("fs-extra");
 
 module.exports = {
@@ -6,7 +7,7 @@ module.exports = {
 		version: "1.1",
 		author: "Hoon",
 		countDown: 5,
-		role: 2,
+		role: 5,
 
 		description: {
 			vi: "Thêm, xóa, sửa quyền admin",
@@ -55,6 +56,7 @@ module.exports = {
 	},
 
 	onStart: async function ({
+		api,
 		message,
 		args,
 		usersData,
@@ -62,6 +64,8 @@ module.exports = {
 		getLang
 	}) {
 		const config = global.GoatBot.config;
+		if (!Array.isArray(config.adminBot)) config.adminBot = [];
+		config.adminBot = config.adminBot.map(String);
 
 		// =====================================================
 		// ADD ADMIN
@@ -103,7 +107,12 @@ module.exports = {
 
 					uids = args
 						.slice(1)
-						.filter(uid => /^\d+$/.test(uid));
+						.filter(uid => /^\d+$/.test(String(uid)))
+						.map(String);
+					if (uids.length === 0 && args[1]) {
+						const resolved = await resolveExplicitTarget({ api, event, args: [args[1]] });
+						if (resolved) uids = [String(resolved)];
+					}
 
 				}
 
@@ -115,7 +124,7 @@ module.exports = {
 				}
 
 				// Remove duplicate UID
-				uids = [...new Set(uids)];
+				uids = [...new Set(uids.map(String))];
 
 				const notAdminIds = [];
 				const adminIds = [];
@@ -215,7 +224,12 @@ module.exports = {
 
 					uids = args
 						.slice(1)
-						.filter(uid => /^\d+$/.test(uid));
+						.filter(uid => /^\d+$/.test(String(uid)))
+						.map(String);
+					if (uids.length === 0 && args[1]) {
+						const resolved = await resolveExplicitTarget({ api, event, args: [args[1]] });
+						if (resolved) uids = [String(resolved)];
+					}
 
 				}
 
