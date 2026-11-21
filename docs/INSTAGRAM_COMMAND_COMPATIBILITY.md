@@ -223,3 +223,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `loadconfig` now re-adds the authenticated Instagram account to `ownerBot` after reloading `config.json`, so a config reload cannot accidentally remove the active account's Owner role.
 
 - Syntax validation: source parsing passed for 80+ changed JavaScript files (including the Instagram handler, login bootstrap, database/statistics adapter, and migrated commands). This is a syntax-only check; no live Instagram login, package installation, or end-to-end DM test has been run.
+
+- `4k` now sends the required multipart `apikey` field from `ESRGAN_API_KEY`; the command loader `cmd` is Owner-only and reads the current `configCommands` object after config reloads.
