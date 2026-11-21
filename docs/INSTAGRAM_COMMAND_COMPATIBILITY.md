@@ -167,7 +167,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
 - Inventory remains 254 command files; 90 removed.
 
-- Final inventory: 240 command files remain; 104 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
+- Historical snapshot before later restorations: 240 command files remained; 104 had been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
 
 
 ### Additional reviewed changes (2026-11-21)
@@ -183,7 +183,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `wish`: moved the birthday-card attachment to `message.reply` and removed the unsupported Messenger mention metadata argument.
 - Removed `update` because it invokes the old GoatBot V2 upstream update mechanism, not an updater for this fork.
 - Removed `war` because its multiplayer challenge requires multiple participants in one Messenger group thread; the current runtime is DM-only.
-- Current inventory: 240 JavaScript command files remain; 104 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
+- Historical snapshot: 240 JavaScript command files remained; 104 had been removed. Live login, DM delivery, and runtime tests are still outstanding.
 
 - `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
 
@@ -208,7 +208,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `Main.js` plus `assist_json/approved_main.json` and `pending_main.json`: source inspection found no loader/runtime integration, so its approval message falsely claimed to unlock commands. The existing `wlt` command is the actual thread whitelist mechanism.
 - `backupdata` is Owner-only; `age`, `magic`, `mine`/`sell`, and `jail` received source-level fixes. Historical snapshot before the poll removal and social-command restorations: 241 JavaScript command files remain; 103 removed from a 344-file starting inventory.
 
-- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. Current source inventory remains 241 JavaScript commands, with 103 removed.
+- Safety permissions: `backupdata` (full user/thread database export) and `restart` are now Owner-only; `restart` also creates its marker directory before writing. At that earlier checkpoint, 241 JavaScript commands remained and 103 had been removed.
 
 - `image` now reads Google Custom Search credentials from `GOOGLE_API_KEY` and `GOOGLE_CX`; the previous Google API key was removed from the current tracked source. Rotate the old key because Git history still contains it.
 
