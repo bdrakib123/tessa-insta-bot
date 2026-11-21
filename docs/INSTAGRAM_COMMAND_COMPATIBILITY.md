@@ -136,12 +136,12 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 - Removed `botsts` because its bot-added/removed logger requires Messenger `log:subscribe` and `log:unsubscribe` events.
 - Updated `bestu` and `wish` to use Instagram profile-picture lookup; updated `pic` reaction calls and `botstats` reply calls to the Instagram facade.
-- Inventory: 296 command files remain; 78 removed in total.
+- Inventory: 266 command files remain; 78 removed in total.
 
 - Removed `botsts` because it only listens for Messenger group join/leave events.
 - Migrated `bestu` and `wish` avatar retrieval to Instagram; fixed `pic` reactions, `botstats` replies, and `phone` command reply/attachment argument order.
 - `own` now labels identifiers as Instagram user IDs.
-- Inventory: 296 command files remain; 78 removed in total.
+- Inventory: 266 command files remain; 78 removed in total.
 
 - Updated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` to use Instagram profile-picture lookup.
 - Removed `crush` and `pairme` (group member roster/gender dependent), `findlove`, `findgay`, `findlesbu` (Messenger group participant-list dependent), and `trypair` (random group target plus references to removed commands).
@@ -173,3 +173,11 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Fixed `botoff` confirmation ordering; adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` reply paths to the Instagram message facade; corrected `clear` unsend signature.
 - `load` remains a privileged remote command installer; treat it as security-sensitive and restrict its access.
 - Inventory: 248 JavaScript command files remain; 96 command files have been removed. Remaining commands still require individual source review and live DM testing.
+
+
+### Latest reviewed files (2026-11-21)
+- `upbot` and `user-stats`: replaced Facebook avatar/profile lookups with Instagram profile methods; `upbot` now uses the message facade for its loading and image replies.
+- `wish`: moved the birthday-card attachment to `message.reply` and removed the unsupported Messenger mention metadata argument.
+- Removed `update` because it invokes the old GoatBot V2 upstream update mechanism, not an updater for this fork.
+- Removed `war` because its multiplayer challenge requires multiple participants in one Messenger group thread; the current runtime is DM-only.
+- Current inventory: 246 JavaScript command files remain; 98 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
