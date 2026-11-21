@@ -42,7 +42,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Phase 1: Map startup, login, listener, event normalization, message API, and database contracts.
 - Phase 2: Port the Instagram adapter/runtime into this repository behind the isolated branch.
 - Phase 3: Adapt the bootstrap, dependency manifest, config, and fresh database initialization.
-- Phase 4: Audit all 343 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 103 removed, multiple adapted, 242 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
+- Phase 4: Audit all 344 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 103 removed, multiple adapted, 241 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Phase 5: Run static/load tests and document unsupported Instagram capabilities before deployment.
 
 ## Follow-up audit notes (2026-11-21)
