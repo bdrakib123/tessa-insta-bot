@@ -67,6 +67,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - `REMOVE_BG_API_KEY` for `removebg`.
 - `ACCUWEATHER_API_KEY` for `weather`.
 - `GOOGLE_API_KEY` and `GOOGLE_CX` for Google image search.
+- `SIMMA_API_KEY` for the Simma chat listener/teach/remove endpoints.
 - `ESRGAN_API_KEY` for the `4k` Real-ESRGAN command.
 
 The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
@@ -116,3 +117,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - User-management and social target updates: `user` ban/unban now safely handles missing Instagram mention metadata and resolves @usernames; `us` now accepts Instagram @username targets as well as reply/numeric/mention IDs.
 
 - Statistics labels now match their data: `spamrank`, `spamuser`, and `spamreport` display Instagram DM activity/message counts rather than claiming to identify spam. Their existing command names remain for backward compatibility.
+
+- `bot`, `simma-listen`, `simma-teach`, and `simma-remove` now read the shared Simma API credential from `SIMMA_API_KEY`; no Simma key remains in the current source files. Rotate the previously committed key because it remains in Git history.
