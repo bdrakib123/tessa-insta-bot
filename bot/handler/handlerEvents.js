@@ -456,7 +456,8 @@ module.exports = function (api) {
       if (!event.messageReply) return;
       const Reply = GoatBot.onReply.get(event.messageReply.messageID);
       if (!Reply) return;
-      Reply.delete = () => GoatBot.onReply.delete(messageID);
+      const repliedMessageID = event.messageReply.messageID;
+      Reply.delete = () => GoatBot.onReply.delete(repliedMessageID);
       const commandName = Reply.commandName;
       if (!commandName) {
         message.reply(getText({ lang: langCode, head: "handlerEvents" }, "cannotFindCommandName"));
