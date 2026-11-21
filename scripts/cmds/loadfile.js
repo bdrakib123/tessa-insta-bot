@@ -15,7 +15,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
 
     const axios = require("axios");
     const fs = require("fs");
@@ -30,40 +30,36 @@ module.exports = {
       : String(event.senderID) === String(ownerUID);
 
     if (!isOwner) {
-      return api.sendMessage("❌ You are not allowed.", threadID, messageID);
+      return message.reply("❌ You are not allowed.");
     }
 
     // ❌ Input check
     if (!messageReply || !args[0]) {
-      return api.sendMessage(
-        "❌ Usage:\nloadfile uid.js\nor\nloadfile hoon/customId/ownBox.js",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Usage:\nloadfile uid.js\nor\nloadfile hoon/customId/ownBox.js");
     }
 
     const inputPath = args[0];
 
     // 🔐 Security check
-    if (inputPath.includes("..")) {
-      return api.sendMessage("❌ Invalid path!", threadID, messageID);
+    if (inputPath.includes("..") || path.isAbsolute(inputPath) || !/^[a-zA-Z0-9_./-]+\.js$/.test(inputPath)) {
+      return message.reply("❌ Invalid path!");
     }
 
     // 📌 Validate file extension
     if (!inputPath.endsWith(".js")) {
-      return api.sendMessage("❌ Only .js files allowed!", threadID, messageID);
+      return message.reply("❌ Only .js files allowed!");
     }
 
     const text = messageReply.body;
 
     if (!text.includes("docs.google.com/document")) {
-      return api.sendMessage("❌ Invalid Google Docs link.", threadID, messageID);
+      return message.reply("❌ Invalid Google Docs link.");
     }
 
     // 📌 Extract doc ID
     const match = text.match(/\/d\/([a-zA-Z0-9-_]+)/);
     if (!match) {
-      return api.sendMessage("❌ Cannot extract document ID.", threadID, messageID);
+      return message.reply("❌ Cannot extract document ID.");
     }
 
     const docId = match[1];
@@ -78,18 +74,22 @@ module.exports = {
       const code = res.data;
 
       if (!code || code.length < 20) {
-        return api.sendMessage("❌ Empty document.", threadID, messageID);
+        return message.reply("❌ Empty document.");
       }
 
       // 📁 Root directory (repo root)
-      const rootDir = path.join(__dirname, "../../..");
+      const rootDir = path.resolve(__dirname, "../..");
 
       // 📌 Final path
-      const savePath = path.join(rootDir, inputPath);
+      const savePath = path.resolve(rootDir, inputPath);
+
+      if (!savePath.startsWith(rootDir + path.sep)) {
+        return message.reply("❌ Invalid file path.");
+      }
 
       // ❌ Prevent nested file confusion
       if (inputPath.split("/").some(p => p.includes(".")) && !inputPath.endsWith(".js")) {
-        return api.sendMessage("❌ Invalid file path.", threadID, messageID);
+        return message.reply("❌ Invalid file path.");
       }
 
       // 📂 Ensure folder exists
@@ -100,29 +100,17 @@ module.exports = {
 
       // ❌ Prevent overwrite
       if (fs.existsSync(savePath)) {
-        return api.sendMessage(
-          `⚠️ File already exists:\n${inputPath}\n❌ Skipped (no overwrite).`,
-          threadID,
-          messageID
-        );
+        return message.reply(`⚠️ File already exists:\n${inputPath}\n❌ Skipped (no overwrite).`);
       }
 
       // 💾 Save file
       fs.writeFileSync(savePath, code, "utf-8");
 
-      return api.sendMessage(
-        `✅ File loaded successfully!\n📂 ${inputPath}`,
-        threadID,
-        messageID
-      );
+      return message.reply(`✅ File loaded successfully!\n📂 ${inputPath}`);
 
     } catch (err) {
       console.error("LOADFILE ERROR:", err);
-      return api.sendMessage(
-        "❌ Failed to fetch Docs. Make sure it's PUBLIC.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Failed to fetch Docs. Make sure it's PUBLIC.");
     }
   }
 };
