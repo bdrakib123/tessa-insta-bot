@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const moment = require("moment");
 const utils = require("../../utils.js");
+const spamTracker = require("../utils/spamTracker");
 
 /* ================= HELPERS ================= */
 function formatNumber(num) {
@@ -32,7 +33,7 @@ module.exports = {
     category: "info"
   },
 
-  onStart: async function ({ event, message, usersData, api, threadsData }) {
+  onStart: async function ({ event, message, usersData, api }) {
 
     /* ========= TARGET USERS ========= */
     let targetIDs = [];
@@ -107,9 +108,7 @@ module.exports = {
 
       const totalBalance = wallet + bank;
 
-      const threadData = await threadsData.get(event.threadID);
-      const member = threadData?.members?.find(m => String(m.userID) === uid);
-      const messages = member?.count || 0;
+      const messages = await spamTracker.getCount("user", uid);
 
       /* ================= CANVAS ================= */
       const canvas = createCanvas(1600, 1400);
