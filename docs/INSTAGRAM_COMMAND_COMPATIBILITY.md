@@ -181,3 +181,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `update` because it invokes the old GoatBot V2 upstream update mechanism, not an updater for this fork.
 - Removed `war` because its multiplayer challenge requires multiple participants in one Messenger group thread; the current runtime is DM-only.
 - Current inventory: 246 JavaScript command files remain; 98 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
+
+- `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
