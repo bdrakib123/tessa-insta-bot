@@ -15,12 +15,12 @@ category: "image",
 guide: "{pn} [color] - <text> (reply image)"
 },
 
-onStart: async function ({ api, event, args }) {
+onStart: async function ({ api, event, args, message }) {
 
 const { threadID, messageID } = event;
 
 if (!event.messageReply || !event.messageReply.attachments || event.messageReply.attachments[0].type !== "photo") {
-  return api.sendMessage("❌ Please reply to an image.", threadID, messageID);
+  return message.reply("❌ Please reply to an image.");
 }
 
 const imageUrl = event.messageReply.attachments[0].url;
@@ -47,7 +47,7 @@ if (input.includes(" - ")) {
   text = parts[1];
 }
 
-if (!text) return api.sendMessage("❌ Please provide text.", threadID, messageID);
+if (!text) return message.reply("❌ Please provide text.");
 
 const cacheDir = path.join(__dirname, "cache");
 await fs.ensureDir(cacheDir);
@@ -82,16 +82,16 @@ try {
 
   await image.writeAsync(outputPath);
 
-  api.sendMessage({
+  await message.reply({
     attachment: fs.createReadStream(outputPath)
-  }, threadID, () => {
-    fs.unlinkSync(imgPath);
-    fs.unlinkSync(outputPath);
-  }, messageID);
+  }, () => {
+    fs.unlink(imgPath).catch(() => {});
+    fs.unlink(outputPath).catch(() => {});
+  });
 
 } catch (err) {
   console.error(err);
-  api.sendMessage("❌ Error writing text on image.", threadID, messageID);
+  message.reply("❌ Error writing text on image.");
 }
 
 }
