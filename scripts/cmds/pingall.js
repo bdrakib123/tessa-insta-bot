@@ -49,11 +49,11 @@ module.exports = {
 
       // 🧹 delete loading msg (optional)
       try {
-        await message.unsend(loading.messageID, event.threadID);
+        await message.unsend(loading.messageID);
       } catch {}
 
       // 📩 send result
-      message.reply(msg);
+      return message.reply(msg);
 
     } catch (err) {
       message.reply("❌ Error: " + err.message);
