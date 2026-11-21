@@ -18,7 +18,7 @@ module.exports = {
     let receiverID;
 
     /* ===== RECEIVER DETECT ===== */
-    if (Object.keys(event.mentions).length > 0) {
+    if (Object.keys(event.mentions || {}).length > 0) {
       receiverID = Object.keys(event.mentions)[0];
     }
     else if (event.messageReply) {
@@ -74,7 +74,7 @@ module.exports = {
 
     /* ===== RECEIVER NAME ===== */
     let receiverName = "ব্যবহারকারী";
-    if (event.mentions[receiverID]) {
+    if (event.mentions?.[receiverID]) {
       receiverName = event.mentions[receiverID].replace("@", "");
     }
 
