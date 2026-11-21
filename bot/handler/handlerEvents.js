@@ -133,25 +133,20 @@ module.exports = function (api) {
       hideNotiMessage = threadData.settings.hideNotiMessage;
     }
 
-    // A real client marks incoming messages as seen/delivered before replying;
-    // a bot that never does is an obvious automation signal. Fire-and-forget.
-    if (event.type !== "typ" && event.type !== "presence") {
-      if (threadID && typeof api.markAsRead === "function") {
-        try {
-          const autoseenPath = path.join(__dirname, "..", "..", "scripts/cmds/cache/autoseen.json");
-          // autoseen.js (frozen) reads this file per message but only creates it
-          // on first require; if it goes missing the command throws on every
-          // event. Self-heal the dir+default before that read.
-          if (!fs.existsSync(autoseenPath)) fs.outputJsonSync(autoseenPath, { status: true }, { spaces: 2 });
-          const autoseenOn = (fs.readJsonSync(autoseenPath, { throws: false }) || { status: true }).status !== false;
-          if (autoseenOn) api.markAsRead(threadID).catch(() => {});
-        } catch (_) {}
-      }
-      if (threadID && event.messageID && typeof api.markAsDelivered === "function") {
-        try {
-          Promise.resolve(api.markAsDelivered(threadID, event.messageID)).catch(() => {});
-        } catch (_) {}
-      }
+    // InstaClient exposes markThreadSeen(threadID, itemID), not FCA's
+    // markAsRead / markAsDelivered methods. Respect the existing autoseen toggle.
+    if (event.type !== "typ" && event.type !== "presence" && threadID && event.messageID) {
+      try {
+        const autoseenPath = path.join(__dirname, "..", "..", "scripts/cmds/cache/autoseen.json");
+        // autoseen.js (frozen) reads this file per message but only creates it
+        // on first require; if it goes missing the command throws on every
+        // event. Self-heal the dir+default before that read.
+        if (!fs.existsSync(autoseenPath)) fs.outputJsonSync(autoseenPath, { status: true }, { spaces: 2 });
+        const autoseenOn = (fs.readJsonSync(autoseenPath, { throws: false }) || { status: true }).status !== false;
+        if (autoseenOn && typeof api.markThreadSeen === "function") {
+          Promise.resolve(api.markThreadSeen(threadID, event.messageID)).catch(() => {});
+        }
+      } catch (_) {}
     }
 
     // GoatBot-Pro resolves the prefix per thread: `prefix <x>` stores
