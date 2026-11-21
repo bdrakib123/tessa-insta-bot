@@ -14,26 +14,25 @@ module.exports = {
     },
   },
 
-  onStart: async function({ api, event, args }) {
-    const { messageReply, threadID } = event;
+  onStart: async function({ api, event, args, message }) {
+    const { messageReply } = event;
 
     if (!messageReply) 
-      return api.sendMessage("⚠️ Reply to a message to tag that user!", threadID);
+      return message.reply("⚠️ Reply to a message to tag that user!");
 
     try {
       const targetID = messageReply.senderID;
-      const userInfo = await api.getUserInfo(targetID);
-      const name = userInfo[targetID]?.name || "Unknown User";
+      const userInfo = await api.getUserInfoV2(targetID);
+      const profile = userInfo?.[targetID] || userInfo;
+      const username = profile?.username;
+      if (!username) return message.reply("❌ Instagram username পাওয়া যায়নি।");
       const extraText = args.join(" ") || "";
 
-      await api.sendMessage({
-        body: `@${name} ${extraText}`,
-        mentions: [{ id: targetID, tag: name }],
-      }, threadID);
+      await message.reply(`@${username} ${extraText}`);
 
     } catch (error) {
       console.error(error);
-      api.sendMessage("❌ Failed to tag user!", threadID);
+      message.reply("❌ Failed to tag user!");
     }
   },
 };
