@@ -1,682 +1,109 @@
-const { existsSync, writeJsonSync, readJSONSync } = require("fs-extra");
-const moment = require("moment-timezone");
-const path = require("path");
-const _ = require("lodash");
-const { CustomError, TaskQueue, getType } = global.utils;
+// Port of GoatBot-Pro database/controller/threadsData.js to the JSON backend.
+//
+// Thread records keep the upstream shape ({ threadID, threadName, userInfo,
+// adminIDs, members, banned, settings, data, createdAt, updatedAt }). IG DMs are
+// 1:1, so `create`/`refreshInfo` learn as much as the Chat API exposes and fall
+// back gracefully when it exposes nothing.
 
-const optionsWriteJSON = {
-	spaces: 2,
-	EOL: "\n"
-};
+const { JsonStore } = require("../backend/store");
 
-const taskQueue = new TaskQueue(function (task, callback) {
-	if (getType(task) === "AsyncFunction") {
-		task()
-			.then(result => callback(null, result))
-			.catch(err => callback(err));
-	}
-	else {
-		try {
-			const result = task();
-			callback(null, result);
-		}
-		catch (err) {
-			callback(err);
-		}
-	}
-});
-
-
-const { creatingThreadData } = global.client.database;
-
-function normalizeThreadGender(gender) {
-        if (typeof gender === "number") {
-                if ([1, 3, 8].includes(gender)) return 1;
-                if ([2, 4, 9].includes(gender)) return 2;
-                return 0;
-        }
-
-        if (typeof gender === "string") {
-                const value = gender.trim().toUpperCase();
-
-                if (["FEMALE", "FEMALE_SINGULAR", "FEMALE_SINGULAR_GUESS", "FEMALE_PLURAL"].includes(value))
-                        return 1;
-
-                if (["MALE", "MALE_SINGULAR", "MALE_SINGULAR_GUESS", "MALE_PLURAL"].includes(value))
-                        return 2;
-
-                const number = Number(value);
-
-                if ([1, 3, 8].includes(number)) return 1;
-                if ([2, 4, 9].includes(number)) return 2;
-        }
-
-        return 0;
+function api() {
+  return global.InstaBot && global.InstaBot.api;
 }
 
-
-module.exports = async function (databaseType, threadModel, api, fakeGraphql) {
-	let Threads = [];
-	const pathThreadsData = path.join(__dirname, "..", "data/threadsData.json");
-
-	switch (databaseType) {
-		case "mongodb":
-            case "postgresql": {
-			// delete keys '_id' and '__v' in all threads
-			Threads = (await threadModel.find({}).lean()).map(thread => _.omit(thread, ["_id", "__v"]));
-			break;
-		}
-		case "sqlite": {
-			Threads = (await threadModel.findAll()).map(thread => thread.get({ plain: true }));
-			break;
-		}
-		case "json": {
-			if (!existsSync(pathThreadsData))
-				writeJsonSync(pathThreadsData, [], optionsWriteJSON);
-			Threads = readJSONSync(pathThreadsData);
-			break;
-		}
-	}
-
-	global.db.allThreadData = Threads;
-
-	async function save(threadID, threadData, mode, path) {
-		try {
-			let index = _.findIndex(global.db.allThreadData, { threadID });
-			if (index === -1 && mode === "update") {
-				try {
-					await create_(threadID);
-					index = _.findIndex(global.db.allThreadData, { threadID });
-				}
-				catch (err) {
-					throw new CustomError({
-						name: "THREAD_NOT_EXIST",
-						message: `Can't find thread with threadID: ${threadID} in database`
-					});
-				}
-			}
-
-			switch (mode) {
-				case "create": {
-					switch (databaseType) {
-						case "mongodb":
-            case "postgresql":
-						case "sqlite": {
-							let dataCreated = await threadModel.create(threadData);
-							dataCreated = databaseType == "mongodb" ?
-								_.omit(dataCreated._doc, ["_id", "__v"]) :
-								dataCreated.get({ plain: true });
-							global.db.allThreadData.push(dataCreated);
-							return _.cloneDeep(dataCreated);
-						}
-						case "json": {
-							const timeCreate = moment.tz().format();
-							threadData.createdAt = timeCreate;
-							threadData.updatedAt = timeCreate;
-							global.db.allThreadData.push(threadData);
-							writeJsonSync(pathThreadsData, global.db.allThreadData, optionsWriteJSON);
-							return _.cloneDeep(threadData);
-						}
-						default: {
-							break;
-						}
-					}
-					break;
-				}
-				case "update": {
-					const oldThreadData = global.db.allThreadData[index];
-					const dataWillChange = {};
-
-					if (Array.isArray(path) && Array.isArray(threadData)) {
-						path.forEach((p, index) => {
-							const key = p.split(".")[0];
-							dataWillChange[key] = oldThreadData[key];
-							_.set(dataWillChange, p, threadData[index]);
-						});
-					}
-					else
-						if (path && typeof path === "string" || Array.isArray(path)) {
-							const key = Array.isArray(path) ? path[0] : path.split(".")[0];
-							dataWillChange[key] = oldThreadData[key];
-							_.set(dataWillChange, path, threadData);
-						}
-						else
-							for (const key in threadData)
-								dataWillChange[key] = threadData[key];
-
-					switch (databaseType) {
-						case "mongodb":
-            case "postgresql": {
-                                                        let dataUpdated = await threadModel.findOneAndUpdate(
-                                                                { threadID },
-                                                                { $set: dataWillChange },
-                                                                {
-                                                                        new: true,
-                                                                        returnDocument: "after"
-                                                                }
-                                                        );
-
-                                                        // MongoDB যদি document না পায়, null ফেরত দিতে পারে
-                                                        if (!dataUpdated) {
-                                                                throw new CustomError({
-                                                                        name: "THREAD_UPDATE_FAILED",
-                                                                        message: `MongoDB could not update threadID: ${threadID}`
-                                                                });
-                                                        }
-
-                                                        dataUpdated = dataUpdated.toObject
-                                                                ? dataUpdated.toObject()
-                                                                : (dataUpdated._doc || dataUpdated);
-
-                                                        dataUpdated = _.omit(
-                                                                dataUpdated,
-                                                                ["_id", "__v"]
-                                                        );
-
-                                                        global.db.allThreadData[index] = dataUpdated;
-
-                                                        return _.cloneDeep(dataUpdated);
-                                                }
-						case "sqlite": {
-							const thread = await threadModel.findOne({ where: { threadID } });
-							const dataUpdated = (await thread.update(dataWillChange)).get({ plain: true });
-							global.db.allThreadData[index] = dataUpdated;
-							return _.cloneDeep(dataUpdated);
-						}
-						case "json": {
-							dataWillChange.updatedAt = moment.tz().format();
-							global.db.allThreadData[index] = {
-								...oldThreadData,
-								...dataWillChange
-							};
-							writeJsonSync(pathThreadsData, global.db.allThreadData, optionsWriteJSON);
-							return _.cloneDeep(global.db.allThreadData[index]);
-						}
-						default:
-							break;
-					}
-					break;
-				}
-				case "delete": {
-					if (index != -1) {
-						switch (databaseType) {
-							case "mongodb":
-            case "postgresql":
-								await threadModel.deleteOne({ threadID });
-								break;
-							case "sqlite":
-								await threadModel.destroy({ where: { threadID } });
-								break;
-							case "json":
-								writeJsonSync(
-									pathThreadsData,
-									global.db.allThreadData.filter((_, itemIndex) => itemIndex !== index),
-									optionsWriteJSON
-								);
-								break;
-							default:
-								break;
-						}
-						global.db.allThreadData.splice(index, 1);
-					}
-					break;
-				}
-				default: {
-					break;
-				}
-			}
-			return null;
-		}
-		catch (err) {
-			throw err;
-		}
-	}
-
-	async function create_(threadID, threadInfo) {
-		const findInCreatingData = creatingThreadData.find(t => t.threadID == threadID);
-		if (findInCreatingData)
-			return findInCreatingData.promise;
-
-		const queue = new Promise(async function (resolve_, reject_) {
-			try {
-				if (global.db.allThreadData.some(t => t.threadID == threadID)) {
-					throw new CustomError({
-						name: "DATA_ALREADY_EXISTS",
-						message: `Thread with id "${threadID}" already exists in the data`
-					});
-				}
-				if (isNaN(threadID)) {
-					throw new CustomError({
-						name: "INVALID_THREAD_ID",
-						message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-					});
-				}
-				threadInfo = threadInfo || await api.getThreadInfo(threadID);
-				const { threadName, userInfo, adminIDs } = threadInfo;
-				const newAdminsIDs = adminIDs.reduce(function (_, b) {
-				        const id = typeof b === "object"
-				                ? (b?.id ?? b?.userID ?? b?.userId)
-				                : b;
-
-				        if (id != null && id !== "") {
-				                _.push(String(id));
-				        }
-
-				        return _;
-				}, []);
-
-				const newMembers = (Array.isArray(userInfo) ? userInfo : []).reduce(function (arr, user) {
-					const userID = user.id;
-					arr.push({
-						userID,
-						name: user.name,
-						gender: normalizeThreadGender(user.gender),
-						nickname: (threadInfo.nicknames || {})[userID] || null,
-						inGroup: true,
-						count: 0,
-						permissionConfigDashboard: false
-					});
-					return arr;
-				}, []);
-
-				let threadData = {
-					threadID,
-					threadName,
-					threadThemeID: threadInfo.threadTheme?.id || null,
-					emoji: threadInfo.emoji,
-					adminIDs: newAdminsIDs,
-					imageSrc: threadInfo.imageSrc,
-					approvalMode: threadInfo.approvalMode,
-					members: newMembers,
-					banned: {},
-					settings: {
-						sendWelcomeMessage: true,
-						sendLeaveMessage: true,
-						sendRankupMessage: false,
-						customCommand: true
-					},
-					data: {},
-					isGroup: threadInfo.threadType == 2
-				};
-				threadData = await save(threadID, threadData, "create");
-				resolve_(_.cloneDeep(threadData));
-			}
-			catch (err) {
-				reject_(err);
-			}
-			creatingThreadData.splice(creatingThreadData.findIndex(t => t.threadID == threadID), 1);
-		});
-		creatingThreadData.push({
-			threadID,
-			promise: queue
-		});
-		return queue;
-	}
-
-	async function create(threadID, threadInfo) {
-		return new Promise(function (resolve, reject) {
-			taskQueue.push(async function () {
-				create_(threadID, threadInfo)
-					.then(resolve)
-					.catch(reject);
-			});
-		});
-	}
-
-	async function refreshInfo(threadID, newThreadInfo) {
-	    return new Promise(function (resolve, reject) {
-	        taskQueue.push(async function () {
-	            try {
-	                if (isNaN(threadID)) {
-	                    throw new CustomError({
-	                        name: "INVALID_THREAD_ID",
-	                        message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-	                    });
-	                }
-
-	                threadID = String(threadID);
-
-	                const threadInfo = await get_(threadID);
-
-	                newThreadInfo =
-	                    newThreadInfo ||
-	                    await api.getThreadInfo(threadID);
-
-	                const userInfo = Array.isArray(newThreadInfo?.userInfo)
-	                    ? newThreadInfo.userInfo
-	                    : Array.isArray(newThreadInfo?.participants)
-	                        ? newThreadInfo.participants
-	                        : [];
-
-	                const adminIDs = Array.isArray(newThreadInfo?.adminIDs)
-	                    ? newThreadInfo.adminIDs
-	                    : [];
-
-	                const nicknames =
-	                    newThreadInfo?.nicknames &&
-	                    typeof newThreadInfo.nicknames === "object"
-	                        ? newThreadInfo.nicknames
-	                        : {};
-
-	                const oldMembers = Array.isArray(threadInfo.members)
-	                    ? threadInfo.members
-	                    : [];
-
-	                const newMembers = [];
-	                const currentIDs = new Set();
-
-	                for (const user of userInfo) {
-	                    if (!user?.id) continue;
-
-	                    const userID = String(user.id);
-
-	                    if (currentIDs.has(userID)) continue;
-	                    currentIDs.add(userID);
-
-	                    const oldDataUser =
-	                        oldMembers.find(member =>
-	                            String(
-	                                member?.userID ??
-	                                member?.id ??
-	                                ""
-	                            ) === userID
-	                        ) || {};
-
-	                    newMembers.push({
-	                        ...oldDataUser,
-
-	                        userID,
-
-	                        name:
-	                            user.name ||
-	                            oldDataUser.name ||
-	                            "Unknown User",
-
-	                        gender:
-	                            normalizeThreadGender(user.gender),
-
-	                        nickname:
-	                            Object.prototype.hasOwnProperty.call(
-	                                nicknames,
-	                                userID
-	                            )
-	                                ? nicknames[userID]
-	                                : (oldDataUser.nickname ?? null),
-
-	                        inGroup: true,
-
-	                        count:
-	                            typeof oldDataUser.count === "number"
-	                                ? oldDataUser.count
-	                                : Number(oldDataUser.count) || 0,
-
-	                        permissionConfigDashboard:
-	                            oldDataUser.permissionConfigDashboard || false
-	                    });
-	                }
-
-	                const oldMembersOut = oldMembers
-	                    .filter(member => {
-	                        const uid = String(
-	                            member?.userID ??
-	                            member?.id ??
-	                            ""
-	                        );
-
-	                        return uid && !currentIDs.has(uid);
-	                    })
-	                    .map(member => ({
-	                        ...member,
-	                        inGroup: false
-	                    }));
-
-	                const newAdminsIDs = adminIDs
-	                    .map(admin =>
-	                        String(admin?.id ?? admin)
-	                    )
-	                    .filter(Boolean);
-
-	                const threadData = {
-	                    ...threadInfo,
-
-	                    threadName:
-	                        newThreadInfo.threadName ||
-	                        threadInfo.threadName,
-
-	                    threadThemeID:
-	                        newThreadInfo.threadTheme?.id ||
-	                        threadInfo.threadThemeID ||
-	                        null,
-
-	                    emoji:
-	                        newThreadInfo.emoji ??
-	                        threadInfo.emoji,
-
-	                    adminIDs: newAdminsIDs,
-
-	                    imageSrc:
-	                        newThreadInfo.imageSrc ||
-	                        threadInfo.imageSrc,
-
-	                    members: [
-	                        ...oldMembersOut,
-	                        ...newMembers
-	                    ]
-	                };
-
-	                const savedData = await save(
-	                    threadID,
-	                    threadData,
-	                    "update"
-	                );
-
-	                return resolve(
-	                    _.cloneDeep(savedData)
-	                );
-
-	            } catch (err) {
-	                return reject(err);
-	            }
-	        });
-	    });
-	}
-
-	function getAll(path, defaultValue, query) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					let dataReturn = _.cloneDeep(global.db.allThreadData);
-
-					if (query)
-						if (typeof query !== "string")
-							throw new CustomError({
-								name: "INVALID_QUERY",
-								message: `The third argument (query) must be a string, not a ${typeof query}`
-							});
-						else
-							dataReturn = dataReturn.map(tData => fakeGraphql(query, tData));
-
-					if (path)
-						if (!["string", "object"].includes(typeof path))
-							throw new CustomError({
-								name: "INVALID_PATH",
-								message: `The first argument (path) must be a string or an object, not a ${typeof path}`
-							});
-						else
-							if (typeof path === "string")
-								return resolve(dataReturn.map(tData => _.get(tData, path, defaultValue)));
-							else
-								return resolve(dataReturn.map(tData => _.times(path.length, i => _.get(tData, path[i], defaultValue[i]))));
-
-					return resolve(dataReturn);
-				}
-				catch (err) {
-					reject(err);
-				}
-			});
-		});
-	}
-
-	async function get_(threadID, path, defaultValue, query) {
-		if (isNaN(threadID)) {
-			throw new CustomError({
-				name: "INVALID_THREAD_ID",
-				message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-			});
-		}
-		let threadData;
-
-		const index = global.db.allThreadData.findIndex(t => t.threadID == threadID);
-		if (index === -1)
-			threadData = await create_(threadID);
-		else
-			threadData = global.db.allThreadData[index];
-
-		if (query)
-			if (typeof query != "string")
-				throw new CustomError({
-					name: "INVALID_QUERY",
-					message: `The fourth argument (query) must be a string, not a ${typeof query}`
-				});
-			else
-				threadData = fakeGraphql(query, threadData);
-
-		if (path)
-			if (!["string", "object"].includes(typeof path))
-				throw new CustomError({
-					name: "INVALID_PATH",
-					message: `The second argument (path) must be a string or an object, not a ${typeof path}`
-				});
-			else
-				if (typeof path === "string")
-					return _.cloneDeep(_.get(threadData, path, defaultValue));
-				else
-					return _.cloneDeep(_.times(path.length, i => _.get(threadData, path[i], defaultValue[i])));
-
-		return _.cloneDeep(threadData);
-	}
-
-	async function get(threadID, path, defaultValue, query) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(function () {
-				get_(threadID, path, defaultValue, query)
-					.then(resolve)
-					.catch(reject);
-			});
-		});
-	}
-
-	async function set(threadID, updateData, path, query) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					if (isNaN(threadID)) {
-						throw new CustomError({
-							name: "INVALID_THREAD_ID",
-							message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-						});
-					}
-					if (!path && (typeof updateData != "object" || Array.isArray(updateData)))
-						throw new CustomError({
-							name: "INVALID_UPDATE_DATA",
-							message: `The second argument (updateData) must be an object, not a ${typeof updateData}`
-						});
-					const threadData = await save(threadID, updateData, "update", path);
-					if (query)
-						if (typeof query !== "string")
-							throw new CustomError({
-								name: "INVALID_QUERY",
-								message: `The fourth argument (query) must be a string, not a ${typeof query}`
-							});
-						else
-							return resolve(_.cloneDeep(fakeGraphql(query, threadData)));
-					return resolve(_.cloneDeep(threadData));
-				}
-				catch (err) {
-					reject(err);
-				}
-			});
-		});
-	}
-
-	async function deleteKey(threadID, path, query) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					if (isNaN(threadID)) {
-						throw new CustomError({
-							name: "INVALID_THREAD_ID",
-							message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-						});
-					}
-					if (typeof path !== "string")
-						throw new CustomError({
-							name: "INVALID_PATH",
-							message: `The second argument (path) must be a string, not a ${typeof path}`
-						});
-					const spitPath = path.split(".");
-					if (spitPath.length == 1)
-						throw new CustomError({
-							name: "INVALID_PATH",
-							message: `Can't delete key "${path}" because it's a root key`
-						});
-					const parent = spitPath.slice(0, spitPath.length - 1).join(".");
-					const parentData = await get_(threadID, parent);
-					if (!parentData)
-						throw new CustomError({
-							name: "KEY_NOT_FOUND",
-							message: `Can't find key "${parent}" in thread with threadID: ${threadID}`
-						});
-
-					_.unset(parentData, spitPath[spitPath.length - 1]);
-					const setData = await save(threadID, parentData, "update", parent);
-					if (query)
-						if (typeof query !== "string")
-							throw new CustomError({
-								name: "INVALID_QUERY",
-								message: `The fourth argument (query) must be a string, not a ${typeof query}`
-							});
-						else
-							return resolve(_.cloneDeep(fakeGraphql(query, setData)));
-					return resolve(_.cloneDeep(setData));
-				}
-				catch (err) {
-					reject(err);
-				}
-			});
-		});
-	}
-
-	async function remove(threadID) {
-		return new Promise(async function (resolve, reject) {
-			taskQueue.push(async function () {
-				try {
-					if (isNaN(threadID)) {
-						throw new CustomError({
-							name: "INVALID_THREAD_ID",
-							message: `The first argument (threadID) must be a number, not a ${typeof threadID}`
-						});
-					}
-					await save(threadID, { threadID }, "delete");
-					return resolve(true);
-				}
-				catch (err) {
-					reject(err);
-				}
-			});
-		});
-	}
-
-	return {
-		existsSync: function existsSync(threadID) {
-			return global.db.allThreadData.some(t => t.threadID == threadID);
-		},
-		create,
-		refreshInfo,
-		getAll,
-		get,
-		set,
-		deleteKey,
-		remove
-	};
+// IG threads have no group admins, so every participant is a plain member.
+// userInfo is fca-shaped (an array of { id, name, gender }).
+function membersFrom(threadInfo) {
+  const info = threadInfo.userInfo || [];
+  const rows = Array.isArray(info)
+    ? info.map((u) => [String(u.id), u])
+    : Object.entries(info);
+  return rows.map(([userID, u]) => ({
+    userID: String(userID),
+    name: u.name || null,
+    gender: u.gender === undefined ? 0 : u.gender,
+    nickname: (threadInfo.nicknames && threadInfo.nicknames[userID]) || null,
+    inGroup: true
+  }));
+}
+
+module.exports = function createThreadsData() {
+  const store = new JsonStore("threadsData.json", { idKey: "threadID", nameKey: "threadName" });
+
+  async function fetchThreadInfo(threadID) {
+    try {
+      const info = await api().getThreadInfo(threadID);
+      return (info && (info[threadID] || info)) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  async function create(threadID, threadInfo) {
+    if (store.existsSync(threadID)) return store.get(threadID);
+    const info = threadInfo || (await fetchThreadInfo(threadID));
+    const members = membersFrom(info);
+    return store.create(threadID, {
+      threadID: String(threadID),
+      threadName: info.threadName || info.name || null,
+      userInfo: info.userInfo || {},
+      adminIDs: info.adminIDs || [],
+      members,
+      // Persisted so group-only commands (notification, setname, …) can tell a
+      // group from a 1:1 DM. The thread-info source computes it; the fallback
+      // (more than the bot + one other participant) covers payloads that omit it.
+      isGroup: typeof info.isGroup === "boolean" ? info.isGroup : members.length > 2,
+      banned: {},
+      // GoatBot-Pro's new-thread settings defaults; mirrored so ported event
+      // scripts (welcome.js/setwelcome.js) behave the same out of the box.
+      settings: {
+        sendWelcomeMessage: true,
+        sendLeaveMessage: true,
+        sendRankupMessage: false,
+        customCommand: true
+      },
+      data: {}
+    });
+  }
+
+  async function refreshInfo(threadID, newThreadInfo) {
+    const info = newThreadInfo || (await fetchThreadInfo(threadID));
+    if (!store.existsSync(threadID)) await create(threadID, info);
+    const patch = {};
+    if (info.threadName || info.name) patch.threadName = info.threadName || info.name;
+    if (info.userInfo) patch.userInfo = info.userInfo;
+    if (info.adminIDs) patch.adminIDs = info.adminIDs;
+    if (info.userInfo) patch.members = membersFrom(info);
+    if (typeof info.isGroup === "boolean") patch.isGroup = info.isGroup;
+    return store.set(threadID, patch);
+  }
+
+  // Records written before `isGroup` was persisted have no flag. Backfill it in
+  // memory (and on disk) so group-gated frozen commands see a real boolean; the
+  // stored participant list is enough to tell a group from a 1:1 DM.
+  const isGroupOf = (t) => {
+    if (typeof t.isGroup === "boolean") return t.isGroup;
+    return Array.isArray(t.members) && t.members.length > 2;
+  };
+  let backfilled = false;
+  async function backfill() {
+    if (backfilled) return;
+    backfilled = true;
+    for (const t of await store.getAll()) {
+      if (typeof t.isGroup === "boolean") continue;
+      try { store.set(t.threadID, { isGroup: isGroupOf(t) }); } catch (_) {}
+    }
+  }
+
+  return {
+    existsSync: (threadID) => store.existsSync(threadID),
+    create,
+    refreshInfo,
+    getAll: async (...args) => { await backfill(); return store.getAll(...args); },
+    get: async (...args) => { await backfill(); return store.get(...args); },
+    set: (...args) => store.set(...args),
+    deleteKey: (...args) => store.deleteKey(...args),
+    remove: (threadID) => store.remove(threadID),
+    _store: store
+  };
 };
