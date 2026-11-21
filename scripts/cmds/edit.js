@@ -52,7 +52,7 @@ module.exports = {
  }
  },
 
- onStart: async function ({ args, message, getLang }) {
+ onStart: async function ({ args, message, getLang, event }) {
  const authorName = String.fromCharCode(77, 97, 104, 77, 85, 68);
  if (this.config.author !== authorName) {
  return message.reply("You are not authorized to change the author name.");
@@ -61,7 +61,7 @@ module.exports = {
  const prompt = args.join(" ");
  const repliedImage = event.messageReply?.attachments?.[0];
 
- if (!prompt || !repliedImage || repliedImage.type !== "photo") {
+ if (!prompt || !repliedImage || !["photo", "image"].includes(repliedImage.type)) {
  return message.reply(getLang("noInput"));
  }
 
