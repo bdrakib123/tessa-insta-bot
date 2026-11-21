@@ -2,7 +2,6 @@ const jimp = require("jimp");
 const fs = require("fs-extra");
 const path = require("path");
 
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -24,9 +23,9 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ event, message }) {
+  onStart: async function ({ api, event, message }) {
     try {
-      const mentions = Object.keys(event.mentions);
+      const mentions = Object.keys(event.mentions || {});
 
       if (!mentions.length) {
         return message.reply("⚠️ | Please mention someone.");
@@ -35,7 +34,11 @@ module.exports = {
       const uid = mentions[0];
 
       // avatar url
-      const avatarUrl = await getAvatarUrl(uid);
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(uid), { size: 640 })
+        : null;
+      const avatarUrl = typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+      if (!avatarUrl) throw new Error("Instagram profile picture unavailable");
 
       // images load
       const avatar = await jimp.read(avatarUrl);
