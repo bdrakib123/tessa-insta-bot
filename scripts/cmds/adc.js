@@ -5,7 +5,7 @@ module.exports = {
     version: "2.0",
     author: "Hoon",
     countDown: 5,
-    role: 4,
+    role: 5,
     shortDescription: {
       en: "Apply command from Google Drive (.txt)"
     },
