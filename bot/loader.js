@@ -152,9 +152,16 @@ function loadEvents(rootDir) {
 
   if (files.length) logger.info("LOADED", getText("InstaBot", "loadingFolder", "events", files.length));
 
+  const disabledEvents = new Set((global.InstaBot.config.disabledEvents || []).map((name) => String(name).toLowerCase()));
   const failed = [];
+  const skipped = [];
   let ok = 0;
   for (const file of files) {
+    const eventName = path.basename(file, ".js").toLowerCase();
+    if (disabledEvents.has(eventName)) {
+      skipped.push({ file, message: "disabled: Messenger group event is unavailable in Instagram DM runtime" });
+      continue;
+    }
     try {
       const filePath = path.join(evtPath, file);
       delete require.cache[require.resolve(filePath)];
@@ -176,7 +183,8 @@ function loadEvents(rootDir) {
     for (const { file, message } of failed) console.log(`   ✖ ${file}: ${message}`);
   }
   if (files.length) logger.info("LOADED", getText("InstaBot", "loadedFolder", "events", ok, files.length));
-  return { ok, total: files.length, failed };
+  if (skipped.length) logger.warn("LOADED", `Skipped ${skipped.length} Messenger-only event handler(s): ${skipped.map((item) => item.file).join(", ")}`);
+  return { ok, total: files.length, failed, skipped };
 }
 
 module.exports = { initGlobal, loadCommands, loadEvents };
