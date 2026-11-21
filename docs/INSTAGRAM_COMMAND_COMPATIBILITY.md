@@ -4,7 +4,7 @@ This is a staged source audit for the Instagram personal-account Direct Message 
 
 ## Removed commands
 
-The following 96 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
+The following 100 command files were removed because their behavior depends on Facebook-only APIs, Messenger group administration / group join events, Facebook account/session state, or data stores that are not part of the fresh Instagram DM runtime.
 
 ### First removal batch (28)
 `accept`, `adm`, `antichangeinfobox`, `antiout`, `ban`, `dbclean`, `dbrefresh`, `fbcover`, `fbname`, `fb-token`, `getfbstate`, `groupinfo`, `grouptag`, `kick`, `kickall`, `leave`, `leaveall`, `mention`, `multibot`, `pending`, `setleave`, `setwelcome`, `thdactive`, `thdclean`, `thdinactive`, `thdlist`, `tid`, `Approvedgc`.
@@ -71,7 +71,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 96 command files.
+- Removed from this branch: 100 command files.
 - Remaining command JavaScript files: 278.
 - Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `fakechat`, `inbox`).
 
@@ -164,7 +164,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
 - Inventory remains 254 command files; 90 removed.
 
-- Final inventory: 248 command files remain; 96 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
+- Final inventory: 244 command files remain; 100 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
 
 
 ### Additional reviewed changes (2026-11-21)
@@ -172,7 +172,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Fixed `adc` replies, migrated `battlestats` and `condom` to Instagram profile-picture lookup, and removed an undefined-variable guard in `anicdp` that caused a ReferenceError.
 - Fixed `botoff` confirmation ordering; adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` reply paths to the Instagram message facade; corrected `clear` unsend signature.
 - `load` remains a privileged remote command installer; treat it as security-sensitive and restrict its access.
-- Inventory: 248 JavaScript command files remain; 96 command files have been removed. Remaining commands still require individual source review and live DM testing.
+- Inventory: 244 JavaScript command files remain; 100 command files have been removed. Remaining commands still require individual source review and live DM testing.
 
 
 ### Latest reviewed files (2026-11-21)
@@ -180,8 +180,15 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `wish`: moved the birthday-card attachment to `message.reply` and removed the unsupported Messenger mention metadata argument.
 - Removed `update` because it invokes the old GoatBot V2 upstream update mechanism, not an updater for this fork.
 - Removed `war` because its multiplayer challenge requires multiple participants in one Messenger group thread; the current runtime is DM-only.
-- Current inventory: 246 JavaScript command files remain; 98 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
+- Current inventory: 244 JavaScript command files remain; 100 command files have been removed. Live login, DM delivery, and runtime tests are still outstanding.
 
 - `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
 
 - `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
+
+- `aniedit`, `anisr`, `animeinfo`: migrated old FCA positional sends to `message.reply` and preserved Instagram DM reply context for media.
+- `balance` and `balrank`: guarded optional mention metadata; `balrank` now labels its per-thread count as DM threads rather than groups.
+- `avatar`: hardened error handling when the upstream image service returns a network error without a response body. `catbox`: replaced Facebook-specific media labels with chat/Instagram wording.
+- `clearcache`: raised required role to Owner. `deploy`: removed the hard-coded Render deploy hook and now requires `RENDER_DEPLOY_HOOK` environment variable; rotate the previously exposed hook in Render.
+- Removed `broken` (group-only GC scanner) and `count` (Messenger group-member message counter). `coinflip` now advertises solo-only mode and rejects cross-user PvP challenges in Instagram DMs.
+- Current inventory: 244 JavaScript command files remain; 100 command files have been removed. Live Instagram login and runtime tests remain outstanding.
