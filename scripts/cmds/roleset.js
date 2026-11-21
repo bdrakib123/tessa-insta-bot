@@ -16,21 +16,26 @@ module.exports = {
 		},
 		category: "owner",
 		guide: {
-			en: "{pn} <0|1|2|3|4> <command>"
+			en: "{pn} <0|1|2|3|4|5> <command>"
 		}
 	},
 
 	onStart: async function ({ message, args }) {
 		if (args.length < 2)
-			return message.reply("Usage:\nroleset <0|1|2|3|4> <command>");
+			return message.reply("Usage:\nroleset <0|1|2|3|4|5> <command>");
 
 		const role = Number(args[0]);
 
-		if (isNaN(role) || role < 0 || role > 5)
-			return message.reply("Role must be between 0 and 4.");
+		if (!Number.isInteger(role) || role < 0 || role > 5)
+			return message.reply("Role must be between 0 and 5.");
 
-		const commandName = args[1];
-		const filePath = path.join(__dirname, `${commandName}.js`);
+		const commandName = String(args[1]).toLowerCase();
+		if (!/^[a-z0-9_-]+$/.test(commandName))
+			return message.reply("Invalid command name.");
+
+		const filePath = path.resolve(__dirname, `${commandName}.js`);
+		if (path.dirname(filePath) !== path.resolve(__dirname))
+			return message.reply("Invalid command path.");
 
 		if (!fs.existsSync(filePath))
 			return message.reply(`Command "${commandName}" not found.`);
