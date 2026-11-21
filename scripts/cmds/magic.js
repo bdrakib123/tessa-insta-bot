@@ -22,7 +22,7 @@ module.exports = {
 
       // Directly send the image without extra messages
       await message.reply({
-        attachment: await global.utils.getStreamFromUrl(apiUrl)
+        attachment: await global.utils.getStreamFromURL(apiUrl)
       });
 
     } catch (err) {
