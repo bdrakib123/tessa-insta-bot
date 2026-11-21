@@ -115,3 +115,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `findlove`, `findgay`, and `findlesbu`: they select from Messenger group `getThreadInfo().userInfo` participant lists; a DM thread has no supported group roster.
 - Removed `trypair`: it randomly chooses a group member and dynamically invokes a command list that also referenced already-removed group/avatar commands.
 - Inventory: 260 command files remain; 84 command files removed in total.
+
+- Migrated `angry`, `dance`, `divorce`, `engaged`, `fight`, and `gay` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
+- Migrated `bonk` to Instagram profile-picture URLs and the message facade for its reply/error paths; retained local fallback avatars.
+- Removed `bro` because it chooses a random target from `threadsData.members` and expects group membership records; a DM-only thread cannot provide that group roster.
+- Inventory: 259 command files remain; 85 command files removed in total.
