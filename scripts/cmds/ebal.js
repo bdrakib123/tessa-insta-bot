@@ -2,7 +2,6 @@ const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
 const utils = require("../../utils");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 /* ========= BACKGROUND ========= */
 function giftBG(ctx, w, h) {
@@ -30,6 +29,12 @@ module.exports = {
 
   onStart: async function ({ message, usersData, api }) {
 
+    const getInstagramAvatar = async (uid) => {
+      if (!uid || typeof api.getProfilePictureV2 !== "function") return null;
+      const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+      return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+    };
+
     const all = await usersData.getAll();
 
     const sorted = all.map(u => {
@@ -38,7 +43,7 @@ module.exports = {
       try { b = BigInt(u.data?.bank ?? 0); } catch {}
       return { ...u, total: w + b };
     })
-    .sort((a,b)=> Number(b.total - a.total))
+    .sort((a, b) => a.total > b.total ? -1 : a.total < b.total ? 1 : 0)
     .slice(0,10);
 
     if (!sorted.length)
@@ -74,7 +79,7 @@ module.exports = {
 
       let avatar;
       try {
-        avatar = await loadImage(await getAvatarUrl(u.userID));
+        avatar = await loadImage(await getInstagramAvatar(u.userID));
       } catch {
         avatar = await loadImage("https://i.imgur.com/3ZUrjUP.png");
       }
@@ -152,8 +157,10 @@ module.exports = {
     /* ========= FOOTER ========= */
     let botAvatar;
     try {
-      const botID = api.getCurrentUserID();
-      botAvatar = await loadImage(await getAvatarUrl(botID));
+      const botID = global.InstaBot?.userID;
+      const botAvatarUrl = await getInstagramAvatar(botID);
+      if (!botAvatarUrl) throw new Error("Bot profile picture unavailable");
+      botAvatar = await loadImage(botAvatarUrl);
     } catch {
       botAvatar = await loadImage("https://i.imgur.com/3ZUrjUP.png");
     }
