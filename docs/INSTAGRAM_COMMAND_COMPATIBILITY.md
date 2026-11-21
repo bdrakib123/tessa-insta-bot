@@ -194,7 +194,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `avatar`: hardened error handling when the upstream image service returns a network error without a response body. `catbox`: replaced Facebook-specific media labels with chat/Instagram wording.
 - `clearcache`: raised required role to Owner. `deploy`: removed the hard-coded Render deploy hook and now requires `RENDER_DEPLOY_HOOK` environment variable; rotate the previously exposed hook in Render.
 - Removed `broken` (group-only GC scanner) and `count` (Messenger group-member message counter). `coinflip` now advertises solo-only mode and rejects cross-user PvP challenges in Instagram DMs.
-- Current inventory: 240 JavaScript command files remain; 104 command files have been removed. Live Instagram login and runtime tests remain outstanding.
+- Historical snapshot before the later social-command restorations: 240 JavaScript command files remained; 104 had been removed. Live Instagram login and runtime tests remain outstanding.
 
 - JSON DB migration: `note` no longer depends on the absent MongoDB `noteModel`; notes are stored under `usersData.data.notes`, and other users' notes cannot be modified. `loadfile` now validates relative `.js` paths and writes from the actual repository root.
 - Instagram facade updates: `phone`, `simma-teach`, `simma-remove`, and `mongodb`; username-based plain-text tagging in `mens`; Instagram profile data in `rajakar`; optional mention guards in `intro` and `transfer`; URL-avatar loading in `toilet`.
