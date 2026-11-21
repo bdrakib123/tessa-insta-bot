@@ -1,7 +1,6 @@
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 /* ========= LEVEL SYSTEM ========= */
 function levelToExp(level, deltaNext = 5) {
@@ -42,7 +41,7 @@ module.exports = {
     /* ===== TARGET USER ===== */
     let uid;
     if (event.type === "message_reply") uid = event.messageReply.senderID;
-    else if (Object.keys(event.mentions).length > 0)
+    else if (Object.keys(event.mentions || {}).length > 0)
       uid = Object.keys(event.mentions)[0];
     else uid = event.senderID;
 
@@ -51,10 +50,6 @@ module.exports = {
 
     /* ===== NAME ===== */
     let name = user.name || "Unknown User";
-    try {
-      const info = await api.getUserInfo(uid);
-      if (info && info[uid]) name = info[uid].name || name;
-    } catch {}
 
     /* ===== EXP & LEVEL SYSTEM ===== */
     const exp = Number(user.exp || 0);
@@ -80,8 +75,17 @@ module.exports = {
     /* ===== AVATAR ===== */
     let avatar;
     try {
-      avatar = await loadImage(await getAvatarUrl(uid));
-    } catch {
+      if (typeof api.getProfilePictureV2 !== "function") {
+        throw new Error("Instagram profile-picture method is unavailable");
+      }
+      const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+      const imageUrl = typeof picture === "string"
+        ? picture
+        : picture?.hd || picture?.url || picture?.thumb;
+      if (!imageUrl) throw new Error("Instagram profile picture URL not found");
+      avatar = await loadImage(imageUrl);
+    } catch (error) {
+      console.warn("[RANK] Instagram avatar unavailable; using fallback:", error.message);
       avatar = await loadImage("https://i.imgur.com/7k12EPD.png");
     }
 
