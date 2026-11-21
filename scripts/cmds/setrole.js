@@ -6,7 +6,7 @@ module.exports = {
 		version: "1.4",
 		author: "NTKhang",
 		countDown: 5,
-		role: 1,
+		role: 2,
 		description: {
 			vi: "Chỉnh sửa role của lệnh (những lệnh có role < 2)",
 			en: "Edit role of command (commands with role < 2)"
@@ -79,7 +79,7 @@ module.exports = {
 		let newRole = args[1];
 		if (!commandName || (isNaN(newRole) && newRole !== "default"))
 			return message.SyntaxError();
-		if (!hasCurrentUserPermission(event.senderID, 1, event.threadID))
+		if (!hasCurrentUserPermission(event.senderID, 2, event.threadID))
 			return message.reply(getLang("noPermission"));
 
 		const command = commands.get(commandName) || commands.get(aliases.get(commandName));
