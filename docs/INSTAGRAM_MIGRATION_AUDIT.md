@@ -155,3 +155,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Current source inventory: 246 JavaScript command files remain; 98 have been removed. This is not a claim that all remaining commands pass live Instagram tests.
 
 - `write`: migrated image-reply validation, text validation, attachment delivery, and error handling from FCA positional `api.sendMessage` calls to the Instagram message facade; temporary-file cleanup now uses safe asynchronous removal.
+
+- `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
