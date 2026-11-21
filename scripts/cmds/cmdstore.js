@@ -31,22 +31,14 @@ module.exports.onStart = async function ({ api, event, args, message }) {
       );
 
       if (!allCmds.length) {
-        return api.sendMessage(
-          `❌ | "${query}" নামে কোনো কমান্ড নেই`,
-          event.threadID,
-          event.messageID
-        );
+        return message.reply(`❌ | "${query}" নামে কোনো কমান্ড নেই`);
       }
     }
   }
 
   const totalPages = Math.ceil(allCmds.length / ITEMS_PER_PAGE);
   if (page < 1 || page > totalPages) {
-    return api.sendMessage(
-      `❌ | Page number 1-${totalPages} এর মধ্যে দাও`,
-      event.threadID,
-      event.messageID
-    );
+    return message.reply(`❌ | Page number 1-${totalPages} এর মধ্যে দাও`);
   }
 
   const start = (page - 1) * ITEMS_PER_PAGE;
@@ -129,10 +121,7 @@ module.exports.onReply = async function ({ api, event, Reply, message }) {
   const end = start + ITEMS_PER_PAGE;
 
   if (isNaN(index) || index < start + 1 || index > Reply.cmds.length) {
-    return api.sendMessage(
-      `❌ | ${start + 1}-${Math.min(end, Reply.cmds.length)} এর মধ্যে নাম্বার দাও`,
-      event.threadID
-    );
+    return message.reply(`❌ | ${start + 1}-${Math.min(end, Reply.cmds.length)} এর মধ্যে নাম্বার দাও`);
   }
 
   const cmd = Reply.cmds[index - 1].config;
