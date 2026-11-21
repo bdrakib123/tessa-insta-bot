@@ -26,6 +26,8 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 
 ## Migration constraints
 
+- The Instagram loader now skips five Facebook/Messenger-only event handlers via `config.disabledEvents`; their source files are preserved but are not registered at runtime.
+
 1. Keep main untouched; perform work only on this branch.
 2. Remove Facebook FCA runtime/login and Facebook-only boot paths from the final Instagram runtime.
 3. Use the Instagram session adapter and preserve Hoon's command/config/global interfaces where compatible.
