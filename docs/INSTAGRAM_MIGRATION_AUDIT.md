@@ -102,3 +102,10 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Migrated `bestu` and `wish` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
 - Migrated `pic` reactions to the message facade and corrected `botstats` replies to use `message.reply` instead of the FCA third-argument reply convention.
 - Inventory: 266 command files remain; 78 command files removed in total. These source edits are not live-account tests.
+
+- Removed `botsts`, the Messenger bot join/leave event logger; it depends on `log:subscribe`, `log:unsubscribe`, and Facebook participant fields.
+- Updated `bestu` and `wish` to use Instagram `getProfilePictureV2` instead of the Facebook-avatar helper.
+- Updated `pic` to call reactions through the Instagram message facade; corrected `botstats` reply argument ordering.
+- Audited `phone` send paths: corrected FCA-style third-argument reply calls and attachment sends to use the Instagram message facade; kept the two-argument loading send and documented `unsendMessage(messageID)` calls.
+- Updated `own` user-facing wording from Facebook UID to Instagram user ID.
+- Inventory: 266 JavaScript command files remain; 78 command files have been removed in total.
