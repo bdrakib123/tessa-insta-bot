@@ -33,6 +33,7 @@ function defaultGoatConfig() {
       autoRefreshThreadInfoFirstTime: false
     },
     adminBot: [],
+    ownerBot: [],
     premiumUsers: [],
     devUsers: [],
     adminOnly: { enable: false, ignoreCommand: [] },
