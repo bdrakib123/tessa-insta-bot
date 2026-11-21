@@ -33,7 +33,7 @@ module.exports = {
 		},
 		category: "game",
 		guide: {
-			vi: "  {pn} [4 | 5 | 6] [single]: tạo একটি single-player game, with:"
+			vi: "  {pn} [4 | 5 | 6] [single]: একটি নতুন single-player game তৈরি করো:"
 				+ "\n    4 5 6 là số chữ số của số cần đoán, mặc định là 4."
 				+ "\n    single হলো একমাত্র supported mode (Instagram DM)।"
 				+ "\n   Ví dụ:"
@@ -75,7 +75,7 @@ module.exports = {
 			digits: "%1 chữ số: %2",
 			resetRankSuccess: "✅ | Reset bảng xếp hạng thành công.",
 			invalidCol: "⚠️ | Vui lòng nhập số chữ số của số cần đoán là 4, 5 hoặc 6",
-			invalidMode: "⚠️ | Vui lòng nhập chế độ chơi là single hoặc multi",
+			invalidMode: "⚠️ | Instagram DM-এ শুধু single mode ব্যবহার করা যাবে",
 			created: "✅ | Tạo bàn chơi thành công.",
 			gameName: "GAME ĐOÁN SỐ",
 			gameGuide: "⏳ | Cách chơi:\nBạn có %1 lần đoán.\nSau mỗi lần đoán, bạn sẽ nhận được thêm gợi ý là số lượng chữ số đúng (hiển thị bên trái) và số lượng chữ số đúng vị trí (hiển thị bên phải).",
@@ -95,7 +95,7 @@ module.exports = {
 			digits: "%1 digits: %2",
 			resetRankSuccess: "✅ | Reset the ranking successfully.",
 			invalidCol: "⚠️ | Please enter the number of digits of the number to guess is 4, 5 or 6",
-			invalidMode: "⚠️ | Please enter the game mode is single or multi",
+			invalidMode: "⚠️ | Only single-player mode is supported in Instagram DMs",
 			created: "✅ | Create game successfully.",
 			gameName: "GUESS NUMBER GAME",
 			gameGuide: "⏳ | How to play:\nYou have %1 guesses.\nAfter each guess, you will get additional hints of the number of correct digits (shown on the left) and the number of correct digits (shown on the right).",
