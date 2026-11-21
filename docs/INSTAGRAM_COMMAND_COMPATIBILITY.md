@@ -27,6 +27,9 @@ The following 54 command files were removed because their behavior depends on Fa
 ### Seventh removal batch (1)
 `limitcheck` (orphaned companion command; it only reads the removed `__LIMIT_DATA__` state and therefore could never report a valid limit after `limit` was removed).
 
+### Eighth removal batch (1)
+`callad` (it passes configured `adminBot` user IDs to `sendMessage` as if they were conversation thread IDs. The Instagram client documents sending to a thread ID, but this command has no verified user-to-thread resolver; retaining it would give unreliable admin delivery).
+
 Reasons include unsupported Facebook group member removal/addition, Facebook account blocking, group nicknames and title changes, Messenger approval queues, Facebook group join/admin event types, Facebook cover/profile mutations, and Facebook-specific JoinDates/SQLite data.
 
 ## Adapted commands
@@ -49,6 +52,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
 - `fakechat` now uses the Instagram client's `getUserInfoV2` / `getProfilePictureV2` profile methods rather than the Facebook-specific avatar helper. Image rendering and attachment delivery still need runtime testing.
 - `inbox` now replies to the current Instagram conversation's `threadID`; it no longer incorrectly passes the sender's user ID as a conversation ID.
+- `adcall` remains only as a manually configured relay to explicit `ownBox` conversation IDs; it still needs live testing and should only be configured with actual Instagram DM thread IDs.
 - Runtime permission dispatch now recognizes `config.ownerBot` as role 5 and includes configured owners in admin-only mode. Before this fix, role-5 commands were unreachable because the dispatcher only returned roles 0–4.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
 - `shownick` calls the documented `getThreadInfo` method but relies on the optional `nicknames` field; the package documentation does not guarantee that field for Instagram threads, so the command may report no nickname even when Messenger-style nicknames are unavailable.
@@ -56,8 +60,8 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 ## Current counts
 
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
-- Removed from this branch: 60 command files.
-- Remaining command JavaScript files: 284.
+- Removed from this branch: 61 command files.
+- Remaining command JavaScript files: 283.
 - Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`, `fakechat`, `inbox`).
 
 ## Testing status and limitations
