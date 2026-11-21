@@ -90,3 +90,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `control` now manages roles against the authenticated Instagram owner ID instead of the legacy Facebook owner UID source. The bulk economy mutation command `eco` is Owner-only (Role 5).
 
 - `loadconfig` now re-adds the authenticated Instagram account to `ownerBot` after reloading `config.json`, so a config reload cannot accidentally remove the active account's Owner role.
+
+- Syntax validation: source parsing passed for 80+ changed JavaScript files (including the Instagram handler, login bootstrap, database/statistics adapter, and migrated commands). This is a syntax-only check; no live Instagram login, package installation, or end-to-end DM test has been run.
