@@ -253,7 +253,7 @@ async function sendAudio({
       "[TTS] Audio sent successfully."
     );
   } finally {
-    // Give Messenger time to finish reading
+    // Give Instagram DM time to finish reading
     // the stream before deleting the file.
     setTimeout(async () => {
       try {
