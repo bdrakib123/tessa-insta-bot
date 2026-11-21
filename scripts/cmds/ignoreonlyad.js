@@ -1,5 +1,11 @@
-const ignoreList = global.GoatBot.config.adminOnly.ignoreCommand;
 const fs = require("fs-extra");
+
+function getIgnoreList() {
+  const config = global.GoatBot.config;
+  if (!config.adminOnly || typeof config.adminOnly !== "object") config.adminOnly = {};
+  if (!Array.isArray(config.adminOnly.ignoreCommand)) config.adminOnly.ignoreCommand = [];
+  return config.adminOnly.ignoreCommand;
+}
 
 module.exports = {
 	config: {
@@ -48,6 +54,7 @@ module.exports = {
 	},
 
 	onStart: async function ({ args, message, getLang }) {
+    const ignoreList = getIgnoreList();
 		switch (args[0]) {
 			case "add": {
 				if (!args[1])
