@@ -1,3 +1,4 @@
+const { resolveExplicitTarget } = require("../../bot/utils/igTarget");
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
@@ -33,18 +34,11 @@ module.exports = {
     category: "info"
   },
 
-  onStart: async function ({ event, message, usersData, api }) {
+  onStart: async function ({ event, message, usersData, api, args }) {
 
     /* ========= TARGET USERS ========= */
-    let targetIDs = [];
-
-    if (event.type === "message_reply" && event.messageReply?.senderID) {
-      targetIDs = [String(event.messageReply.senderID)];
-    } else if (Object.keys(event.mentions || {}).length > 0) {
-      targetIDs = Object.keys(event.mentions);
-    } else {
-      targetIDs = [String(event.senderID)];
-    }
+    const targetID = await resolveExplicitTarget({ api, event, args }) || String(event.senderID);
+    const targetIDs = [String(targetID)];
 
     const attachments = [];
 
