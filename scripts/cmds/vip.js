@@ -13,7 +13,7 @@ module.exports = {
 	},
 
 	onStart: async function ({ api, args, message, usersData, event }) {
-		if (!global.GoatBot.config.premiumUsers)
+		if (!Array.isArray(global.GoatBot.config.premiumUsers))
 			global.GoatBot.config.premiumUsers = [];
 
 		const vip = global.GoatBot.config.premiumUsers.map(String);
