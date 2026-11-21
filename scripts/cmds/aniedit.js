@@ -22,15 +22,12 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
 
     const query = args.join(" ").trim();
 
     if (!query) {
-      return api.sendMessage(
-        "❌ Please provide anime edit keywords.\n\nExample:\naniedit naruto baryon mode",
-        event.threadID
-      );
+      return message.reply(        "❌ Please provide anime edit keywords.\n\nExample:\naniedit naruto baryon mode");
     }
 
     const searchQuery = `${query} anime edit 4k`;
@@ -57,24 +54,18 @@ module.exports = {
         .replace(/\/+$/, "");
 
       if (!tikBase) {
-        return api.sendMessage(
-          "❌ TikTok API URL not found!",
-          event.threadID
-        );
+        return message.reply(          "❌ TikTok API URL not found!");
       }
 
       // ==========================================
       // LOADING
       // ==========================================
 
-      loadingMsg = await api.sendMessage(
-`🔍 Searching Anime Edit...
+      loadingMsg = await message.reply(`🔍 Searching Anime Edit...
 
 🎌 ${query}
 🔎 Search: ${searchQuery}
-⏳ Please wait...`,
-        event.threadID
-      );
+⏳ Please wait...`);
 
       // ==========================================
       // NEW TIKTOK SEARCH API
@@ -117,8 +108,7 @@ module.exports = {
             loadingMsg.messageID
           );
         } catch {
-          await api.sendMessage(
-            "❌ No anime edits found!",
+          await message.reply(            "❌ No anime edits found!",
             event.threadID
           );
         }
@@ -312,11 +302,7 @@ modified:hoon`,
             fs.createReadStream(
               filePath
             )
-        },
-
-        event.threadID,
-
-        async () => {
+        }, async () => {
 
           try {
             if (
@@ -359,16 +345,13 @@ modified:hoon`,
         } catch {}
       }
 
-      return api.sendMessage(
-`❌ Anime edit failed!
+      return message.reply(`❌ Anime edit failed!
 
 ${
   error.response?.data?.detail ||
   error.response?.data?.message ||
   error.message
-}`,
-        event.threadID
-      );
+}`);
     }
   }
 };
