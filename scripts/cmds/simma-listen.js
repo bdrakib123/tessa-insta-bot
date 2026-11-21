@@ -1,7 +1,7 @@
 const axios = require("axios");
 
 const LISTEN_API = "https://rakib-api.vercel.app/api/simma-listen";
-const API_KEY = "rakib69";
+const API_KEY = String(process.env.SIMMA_API_KEY || "").trim();
 
 const MAX_TEXT_LENGTH = 500;
 
@@ -48,6 +48,7 @@ module.exports.onStart = async () => {
 };
 
 module.exports.onChat = async ({ api, event, prefix }) => {
+  if (!API_KEY) return;
   try {
     const threadID = String(event.threadID || "");
     const senderID = String(event.senderID || "");
