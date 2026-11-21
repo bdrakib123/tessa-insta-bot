@@ -1,12 +1,10 @@
-const { loadOwner } = require("../../hoon/customId/ownerUid");
-
 module.exports = {
   config: {
     name: "loadfile",
     aliases: ["glc"],
     version: "4.0",
     author: "Hoon",
-    role: 0,
+    role: 5,
     shortDescription: "load file anywhere",
     longDescription: "load JS file from Google Docs to root or custom path (owner only)",
     category: "Bot account",
@@ -24,10 +22,9 @@ module.exports = {
     const { threadID, messageID, messageReply } = event;
 
     // 🔒 Owner check
-    const ownerUID = await loadOwner();
-    const isOwner = Array.isArray(ownerUID)
-      ? ownerUID.includes(String(event.senderID))
-      : String(event.senderID) === String(ownerUID);
+    const ownerUIDs = global.GoatBot?.config?.ownerBot;
+    const isOwner = Array.isArray(ownerUIDs) &&
+      ownerUIDs.map(String).includes(String(event.senderID));
 
     if (!isOwner) {
       return message.reply("❌ You are not allowed.");
