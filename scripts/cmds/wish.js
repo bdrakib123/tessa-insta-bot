@@ -2,7 +2,6 @@ const axios = require("axios");
 const fs = require("fs-extra");
 const path = require("path");
 const { loadImage, createCanvas } = require("canvas");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -181,7 +180,8 @@ module.exports = {
   onStart: async function ({
     api,
     event,
-    usersData
+    usersData,
+    message
   }) {
     const cacheDir =
       path.join(__dirname, "cache");
@@ -277,10 +277,12 @@ module.exports = {
         "🔎 Getting avatar..."
       );
 
-      const avatarSource =
-        await getAvatarUrl(
-          mentionID
-        );
+      const picture = typeof api.getProfilePictureV2 === "function"
+        ? await api.getProfilePictureV2(String(mentionID), { size: 640 })
+        : null;
+      const avatarSource = typeof picture === "string"
+        ? picture
+        : picture?.hd || picture?.url || picture?.thumb || null;
 
       console.log(
         `🖼️ Avatar source: ${avatarSource}`
@@ -583,7 +585,7 @@ module.exports = {
       // Error Message
       // ========================================
 
-      api.sendMessage(
+      message.reply(
         `❌ Wish তৈরি করতে সমস্যা হয়েছে!\n\n` +
         `🔧 ${error?.message || "Unknown error"}`,
         event.threadID
