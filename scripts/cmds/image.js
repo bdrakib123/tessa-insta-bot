@@ -44,13 +44,20 @@ module.exports = {
     message,
     getLang
   }) {
+    const react = async (emoji) => {
+      try {
+        await message.reaction(emoji, event.messageID);
+      } catch (error) {
+        console.warn("[IMAGE] Reaction failed:", error?.message || error);
+      }
+    };
 
     // ================= QUERY =================
 
     const fullText = args.join(" ").trim();
 
     if (!fullText) {
-      api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+      await react("❌");
       return message.reply(getLang("missingQuery"));
     }
 
@@ -64,7 +71,7 @@ module.exports = {
       amount = parseInt(amountMatch[1]);
 
       if (isNaN(amount) || amount < 1 || amount > 10) {
-        api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+        await react("❌");
         return message.reply(getLang("invalidAmount"));
       }
     }
@@ -72,11 +79,11 @@ module.exports = {
     const query = fullText.replace(/-\d+$/, "").trim();
 
     if (!query) {
-      api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+      await react("❌");
       return message.reply(getLang("missingQuery"));
     }
 
-    api.setMessageReaction("⏳", event.messageID, event.threadID, () => {}, true);
+    await react("⏳");
 
     // ================= TEMP =================
 
@@ -111,7 +118,7 @@ module.exports = {
 
     try {
 
-      api.setMessageReaction("🔎", event.messageID, event.threadID, () => {}, true);
+      await react("🔎");
 
       const res = await axios.get(searchURL, {
         timeout: 15000
@@ -120,7 +127,7 @@ module.exports = {
       let items = res.data.items || [];
 
       if (!items.length) {
-        api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+        await react("❌");
         return message.reply(getLang("noResults"));
       }
 
@@ -176,13 +183,13 @@ module.exports = {
       // ================= CHECK =================
 
       if (!attachments.length) {
-        api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+        await react("❌");
         return message.reply(getLang("downloadError"));
       }
 
       // ================= SEND =================
 
-      api.setMessageReaction("📤", event.messageID, event.threadID, () => {}, true);
+      await react("📤");
 
       await message.reply({
         body:
@@ -205,13 +212,13 @@ module.exports = {
         }
       }
 
-      api.setMessageReaction("✅", event.messageID, event.threadID, () => {}, true);
+      await react("✅");
 
     } catch (err) {
 
       console.log("IMGSRCH ERROR:", err.message);
 
-      api.setMessageReaction("❌", event.messageID, event.threadID, () => {}, true);
+      await react("❌");
 
       return message.reply(getLang("apiError"));
     }
