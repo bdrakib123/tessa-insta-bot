@@ -52,8 +52,11 @@ function readCookie() {
   const fromEnv = (process.env.INSTAGRAM_COOKIE || "").trim();
   if (fromEnv) return fromEnv;
 
-  const cookieFilePath = path.join(ROOT, "instagram-account.txt");
-  if (fs.existsSync(cookieFilePath)) {
+  // Support both the legacy filename and the existing account.txt filename.
+  for (const fileName of ["instagram-account.txt", "account.txt"]) {
+    const cookieFilePath = path.join(ROOT, fileName);
+    if (!fs.existsSync(cookieFilePath)) continue;
+
     const fromFile = fs.readFileSync(cookieFilePath, "utf8").trim();
     if (fromFile && !PLACEHOLDER_RE.test(fromFile)) return fromFile;
   }

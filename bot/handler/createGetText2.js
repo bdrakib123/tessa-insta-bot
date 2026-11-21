@@ -7,7 +7,7 @@
 
 const fs = require("fs-extra");
 const path = require("path");
-const { getText } = require("../utils");
+
 
 function createGetText2(langCode, prefix, command) {
   const commandType = command.config.countDown ? "command" : "command event";
@@ -20,7 +20,10 @@ function createGetText2(langCode, prefix, command) {
 
   return function getText2(key, ...args) {
     let text = command.langs?.[langCode]?.[key] || customLang[key] || "";
-    text = getText.replaceShortcutInLang(text, prefix, commandName);
+    text = String(text)
+      .replace(/\{pn\}/g, `${prefix}${commandName}`)
+      .replace(/\{p\}/g, String(prefix))
+      .replace(/\{n\}/g, String(commandName));
     for (let i = args.length - 1; i >= 0; i--) {
       text = text.replace(new RegExp(`%${i + 1}`, "g"), args[i]);
     }

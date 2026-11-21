@@ -4,7 +4,15 @@
 
 const fs = require("fs-extra");
 const path = require("path");
-const { logger, getText } = require("./utils");
+// Load language utilities only after initGlobal() installs GoatBot globals.
+let logger;
+let getText;
+
+function initializeUtils() {
+  if (!logger || !getText) {
+    ({ logger, getText } = require("./utils"));
+  }
+}
 
 function initGlobal(rootDir) {
   const registry = {
@@ -29,6 +37,7 @@ function initGlobal(rootDir) {
   // global.utils/db/client/temp/language/data) so upstream command files run
   // verbatim. See bot/compat.js.
   require("./compat").buildGoatGlobals(registry);
+  initializeUtils();
   // Idempotent: rewrite frozen Facebook Graph picture URLs to Instagram avatars
   // on the shared axios instance (also installed by InstaBot.js before login).
   require("./graphBridge").install();

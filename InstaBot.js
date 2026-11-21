@@ -1,8 +1,15 @@
+// Load the lightweight loader first. It does not load language utilities
+// until initGlobal() has installed global.GoatBot.
+const { initGlobal, loadCommands, loadEvents } = require("./bot/loader");
+
+initGlobal(__dirname);
+
+// Runtime modules may import bot/utils and language files, so load them only
+// after the GoatBot compatibility globals are ready.
 const loginBot = require("./bot/login/login");
 const loadData = require("./bot/login/loadData");
 const startListening = require("./bot/handler/listen");
 const startReactionWatcher = require("./bot/handler/reactionWatcher");
-const { initGlobal, loadCommands, loadEvents } = require("./bot/loader");
 const { logger, getText } = require("./bot/utils");
 const httpRetry = require("./bot/httpRetry");
 const graphBridge = require("./bot/graphBridge");
@@ -18,8 +25,6 @@ graphBridge.install();
 // The bot runs with stdio redirected, where process.stderr.clearLine is absent;
 // cmd.js's install spinner calls it and throws. Provide no-op fallbacks.
 ttyCompat.install();
-
-initGlobal(__dirname);
 
 // A command that fires an async call without awaiting it (or without its own
 // .catch) turns any rejection into a fatal crash: Node's default is to abort the
@@ -84,18 +89,26 @@ async function start() {
 }
 
 start().catch(async (error) => {
+  // Always print the original error before using language translations.
+  console.error("[STARTUP-ERROR] Original error:");
+  console.error(error && error.stack ? error.stack : error);
+
   if (error && error.code === "IG_SESSION_INVALID") {
-    // The API reports every auth failure the same way; probe to name the real
-    // cause (rate-limit / challenge / expired / suspended) before logging it.
     let langKey = "sessionInvalid";
     try {
       const diagnoseSession = require("./bot/login/diagnose");
       const result = await diagnoseSession();
       langKey = result.langKey || langKey;
-    } catch (_) {}
+    } catch (diagnoseError) {
+      console.error("[SESSION-DIAGNOSE-ERROR]", diagnoseError.stack || diagnoseError);
+    }
     logger.error("BOT_STARTED", getText("login", langKey));
     process.exit(1);
   }
-  logger.error("BOT_STARTED", getText("InstaBot", "fatal", error.message));
+
+  logger.error(
+    "BOT_STARTED",
+    `Startup failed: ${error && error.message ? error.message : String(error)}`
+  );
   process.exit(1);
 });

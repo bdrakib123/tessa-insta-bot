@@ -12,16 +12,24 @@ const { CookieUtils } = require("@eryxenx/insta-chat");
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36";
 const APP_ID = "936619743392459";
+const PLACEHOLDER_RE = /paste your json cookie here/i;
 // web_form_data 200s for a healthy session and 302s to the login page otherwise.
 const PROBE_URL = "https://www.instagram.com/api/v1/accounts/edit/web_form_data/";
 
 function readCookieJar() {
-  const cookieFilePath = path.join(__dirname, "..", "..", "instagram-account.txt");
   let raw = (process.env.INSTAGRAM_COOKIE || "").trim();
   if (raw) return CookieUtils.parse(raw);
-  try {
-    if (fs.existsSync(cookieFilePath)) raw = fs.readFileSync(cookieFilePath, "utf8").trim();
-  } catch (_) {}
+
+  // Keep diagnosis consistent with login.js: support both cookie filenames.
+  for (const fileName of ["instagram-account.txt", "account.txt"]) {
+    const cookieFilePath = path.join(__dirname, "..", "..", fileName);
+    try {
+      if (!fs.existsSync(cookieFilePath)) continue;
+      raw = fs.readFileSync(cookieFilePath, "utf8").trim();
+      if (raw && !PLACEHOLDER_RE.test(raw)) break;
+      raw = "";
+    } catch (_) {}
+  }
   if (!raw) raw = global.InstaBot?.config?.instagramAccount?.sessionCookie || "";
   return raw ? CookieUtils.parse(raw) : null;
 }
