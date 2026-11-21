@@ -20,9 +20,6 @@ module.exports = {
   },
 
   onStart: async function ({ message }) {
-    if (module.exports.config.author !== obfuscatedAuthor) {
-      return api.sendMessage("You are not authorized to change the author name.", event.threadID, event.messageID);
-    }
     try {
       const apiBase = await mahmud();
       const baseUrl = `${apiBase}/api/cdpvip2`;
