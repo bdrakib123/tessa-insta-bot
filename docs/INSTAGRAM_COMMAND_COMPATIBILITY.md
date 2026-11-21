@@ -240,3 +240,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Current inventory: 240 JavaScript command files remain; 104 removed from the 344-file starting inventory.
 
 - Further Instagram target coverage: `rank`, `user-stats`, `battlestats`, and `balrank` now accept a replied-to user, normalized mention ID, numeric ID, or Instagram @username/profile URL via the shared target resolver. The `dev` owner-only command now reads the current config object after reload and normalizes developer IDs as strings.
+
+- Additional safety and target compatibility: `admin` (global bot-admin manager) is now Owner-only and accepts Instagram @username targets. `dev` also reads live configuration and accepts @username targets. `murgi`, `tus`, and `usta` now use the shared Instagram resolver for @username, numeric ID, mention metadata, and reply targets.
