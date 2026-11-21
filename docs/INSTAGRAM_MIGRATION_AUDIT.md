@@ -42,7 +42,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Phase 1: Map startup, login, listener, event normalization, message API, and database contracts.
 - Phase 2: Port the Instagram adapter/runtime into this repository behind the isolated branch.
 - Phase 3: Adapt the bootstrap, dependency manifest, config, and fresh database initialization.
-- Phase 4: Audit all 343 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 66 removed, 12 adapted, 278 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
+- Phase 4: Audit all 343 Hoon commands and migrate compatible commands without changing their original behavior unnecessarily. Current staged report: 96 removed, 12 adapted, 248 remaining; see `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Phase 5: Run static/load tests and document unsupported Instagram capabilities before deployment.
 
 ## Follow-up audit notes (2026-11-21)
@@ -101,7 +101,7 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Removed `botsts`: it listens for Messenger `log:subscribe` / `log:unsubscribe` events and reads Facebook participant fields, none of which are emitted by the DM-only Instagram adapter.
 - Migrated `bestu` and `wish` from the Facebook-avatar helper to Instagram `getProfilePictureV2`.
 - Migrated `pic` reactions to the message facade and corrected `botstats` replies to use `message.reply` instead of the FCA third-argument reply convention.
-- Inventory: 266 command files remain; 78 command files removed in total. These source edits are not live-account tests.
+- Inventory: 296 command files remain; 78 command files removed in total. These source edits are not live-account tests.
 
 - Removed `botsts`, the Messenger bot join/leave event logger; it depends on `log:subscribe`, `log:unsubscribe`, and Facebook participant fields.
 - Updated `bestu` and `wish` to use Instagram `getProfilePictureV2` instead of the Facebook-avatar helper.
@@ -135,4 +135,13 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Rewrote `memevid` to remove its undefined `obfuscatedAuthor` guard (which previously threw before the command could run), stream the downloaded video safely, and send success/error replies through the Instagram facade.
 - Current inventory remains 254 command files; 90 removed. No live API or DM delivery test has been run for these external-media commands.
 
-- Final inventory after removing the three previously disabled commands: 251 command files remain; 93 command files have been removed in total. `config.disabledCommands` is now empty. Five Messenger-only event handlers remain source-preserved but are skipped through `config.disabledEvents`.
+- Final inventory after removing the three previously disabled commands: 248 command files remain; 96 command files have been removed in total. `config.disabledCommands` is now empty. Five Messenger-only event handlers remain source-preserved but are skipped through `config.disabledEvents`.
+
+
+### Latest command compatibility pass (2026-11-21)
+- Removed `botname` (Messenger group nickname protection), `cardinfo` (Facebook Graph API profile card), and `jorip` (group-wide survey broadcast without DM target support).
+- Fixed `adc` reply paths to use the Instagram message facade; removed an undefined-variable author guard from `anicdp`; migrated `battlestats` and `condom` profile-picture lookups to Instagram's `getProfilePictureV2` method.
+- Fixed `botoff` so its confirmation is sent before the temporary outbound mute hook is activated.
+- Adapted `cmdstore`, `cockroach`, `load`, `order`, and `reteach` to use the Instagram message facade for reply/error paths. `load` remains a privileged remote command installer and is security-sensitive.
+- Corrected `clear` to call `unsendMessage(messageID)` without FCA-only thread arguments.
+- Current inventory: 248 JavaScript command files remain; 96 have been removed. This count is a source-tree inventory, not a runtime-compatibility certification.
