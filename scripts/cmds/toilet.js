@@ -74,7 +74,7 @@ module.exports = {
       // -------------------------
       async function loadAvatar(localPath, fallbackName) {
         try {
-          if (localPath && /^https?:\\/\\//i.test(localPath)) {
+          if (localPath && (localPath.startsWith("http://") || localPath.startsWith("https://"))) {
             return await Jimp.read(localPath);
           }
           if (localPath && fs.existsSync(localPath)) {
