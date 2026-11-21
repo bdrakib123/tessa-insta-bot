@@ -114,3 +114,5 @@ The Render, Remove.bg, AccuWeather, and Google Custom Search credentials were pr
 - `vip` now uses the shared Instagram target resolver for reply, mention, numeric ID, or @username, and normalizes the temporary VIP list as string IDs. VIP status remains intentionally temporary and resets on process restart.
 
 - User-management and social target updates: `user` ban/unban now safely handles missing Instagram mention metadata and resolves @usernames; `us` now accepts Instagram @username targets as well as reply/numeric/mention IDs.
+
+- Statistics labels now match their data: `spamrank`, `spamuser`, and `spamreport` display Instagram DM activity/message counts rather than claiming to identify spam. Their existing command names remain for backward compatibility.
