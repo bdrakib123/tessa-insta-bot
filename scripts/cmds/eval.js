@@ -6,7 +6,7 @@ module.exports = {
 		version: "1.6",
 		author: "NTKhang",
 		countDown: 5,
-		role: 4,
+		role: 5,
 		description: {
 			vi: "Test code nhanh",
 			en: "Test code quickly"
