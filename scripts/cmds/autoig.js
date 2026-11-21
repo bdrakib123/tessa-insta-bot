@@ -227,7 +227,7 @@ module.exports = {
           );
         }
 
-        // Send to Messenger
+        // Send to Instagram DM
         await message.reply({
           body:
             "🚀 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 𝗔𝘂𝘁𝗼-𝗗𝗼𝘄𝗻𝗹𝗼𝗮𝗱𝗲𝗿\n\n" +
@@ -245,7 +245,7 @@ module.exports = {
           "[Auto IG] ✅ Video sent successfully"
         );
 
-        // Messenger upload শেষ হওয়ার জন্য কিছুটা সময়
+        // Instagram DM upload শেষ হওয়ার জন্য কিছুটা সময়
         setTimeout(() => {
           try {
             if (
