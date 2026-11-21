@@ -351,10 +351,7 @@ event.messageID
        * =================================================
        */
 
-      const loading = await messageFacade.reply(
-        `🔎 Searching phones for "${query}"...`,
-        event.threadID
-      );
+      const loading = await message.reply(`🔎 Searching phones for "${query}"...`);
 
       let response;
 
@@ -514,7 +511,7 @@ async function sendPhoneDetails({
   model
 }) {
   if (!phone) {
-    return message.reply(
+    return messageFacade.reply(
       "❌ | Phone model পাওয়া যায়নি।",
 undefined,
 event.messageID
@@ -557,7 +554,7 @@ event.messageID
           } catch {}
         }
 
-        return message.reply(
+        return messageFacade.reply(
           `❌ | "${model}" এর details পাওয়া যায়নি।`,
 undefined,
 event.messageID
@@ -1228,14 +1225,10 @@ event.messageID
      */
 
     if (attachments.length) {
-      await api.sendMessage(
-        {
-          body: message,
-          attachment: attachments
-        },
-undefined,
-event.messageID
-);
+      await messageFacade.reply({
+        body: message,
+        attachment: attachments
+      });
     } else {
       await messageFacade.reply(
         message,
@@ -1276,7 +1269,7 @@ event.messageID
       } catch {}
     }
 
-    return message.reply(
+    return messageFacade.reply(
       `❌ | Failed to get phone information.\n\n` +
         `📱 Model: ${model || phone?.name || "Unknown"}\n` +
         `⚠️ ${error.message}`,
