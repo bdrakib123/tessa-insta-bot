@@ -109,3 +109,9 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Audited `phone` send paths: corrected FCA-style third-argument reply calls and attachment sends to use the Instagram message facade; kept the two-argument loading send and documented `unsendMessage(messageID)` calls.
 - Updated `own` user-facing wording from Facebook UID to Instagram user ID.
 - Inventory: 266 JavaScript command files remain; 78 command files have been removed in total.
+
+- Migrated `myboy`, `mygirl`, `myking`, `myqueen`, and `married` avatar retrieval to Instagram `getProfilePictureV2`; the married-card loader now accepts the returned remote image URL.
+- Removed `crush` and `pairme`: both depend on a group member roster and per-member gender fields, which the DM-only adapter does not discover or populate.
+- Removed `findlove`, `findgay`, and `findlesbu`: they select from Messenger group `getThreadInfo().userInfo` participant lists; a DM thread has no supported group roster.
+- Removed `trypair`: it randomly chooses a group member and dynamically invokes a command list that also referenced already-removed group/avatar commands.
+- Inventory: 260 command files remain; 84 command files removed in total.
