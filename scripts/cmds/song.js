@@ -297,9 +297,7 @@ module.exports = {
 
       try {
         await message.unsend(
-          event.messageReply.messageID,
-          event.threadID
-        );
+          event.messageReply.messageID);
       } catch {}
 
       loading = await message.reply(
@@ -423,9 +421,7 @@ module.exports = {
       if (loading) {
         try {
           await message.unsend(
-            loading.messageID,
-            event.threadID
-          );
+            loading.messageID);
         } catch {}
       }
 
@@ -464,9 +460,7 @@ module.exports = {
       if (loading) {
         try {
           await message.unsend(
-            loading.messageID,
-            event.threadID
-          );
+            loading.messageID);
         } catch {}
       }
 
