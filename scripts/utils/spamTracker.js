@@ -84,18 +84,16 @@ async function record({ threadID, senderID, commandName } = {}) {
   if (commandName) incrementMap(data.commands, commandName);
   data.total += [senderID, threadID, commandName].filter(Boolean).length;
 
-  if (commandName) {
-    const now = Date.now();
-    data.events.push({
-      type: String(commandName).split(":")[0],
-      key: String(commandName),
-      threadID: threadID ? String(threadID) : null,
-      senderID: senderID ? String(senderID) : null,
-      createdAt: now
-    });
-    const cutoff = now - RETENTION_MS;
-    data.events = data.events.filter(item => Number(item.createdAt) >= cutoff).slice(-MAX_EVENTS);
-  }
+  const now = Date.now();
+  data.events.push({
+    type: commandName ? "command" : "message",
+    key: commandName ? String(commandName) : "message",
+    threadID: threadID ? String(threadID) : null,
+    senderID: senderID ? String(senderID) : null,
+    createdAt: now
+  });
+  const cutoff = now - RETENTION_MS;
+  data.events = data.events.filter(item => Number(item.createdAt) >= cutoff).slice(-MAX_EVENTS);
   await persist();
 }
 
