@@ -17,17 +17,17 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const query = args.join(" ");
     if (!query) {
-      return api.sendMessage("❗ Anime name missing. Try: aniinfo demon slayer", event.threadID);
+      return message.reply("❗ Anime name missing. Try: aniinfo demon slayer");
     }
 
     try {
       const res = await axios.get(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=1`);
       const anime = res.data.data[0];
 
-      if (!anime) return api.sendMessage("❌ No results found.", event.threadID);
+      if (!anime) return message.reply("❌ No results found.");
 
       const {
         title,
@@ -61,19 +61,17 @@ ${synopsis?.substring(0, 400) || "No synopsis found."}...
       const filePath = path.join(__dirname, "aniinfo.jpg");
       fs.writeFileSync(filePath, imgData);
 
-      api.sendMessage(
+      await message.reply(
         {
           body: msg,
           attachment: fs.createReadStream(filePath)
         },
-        event.threadID,
-        () => fs.unlinkSync(filePath),
-        event.messageID
+        () => fs.unlinkSync(filePath)
       );
 
     } catch (err) {
       console.error(err);
-      api.sendMessage("🚫 Error fetching anime data. Please try again.", event.threadID);
+      message.reply("🚫 Error fetching anime data. Please try again.");
     }
   }
 };
