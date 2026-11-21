@@ -94,6 +94,11 @@ module.exports = {
     }
 
     
+    if (!API_KEY || !CX) {
+      await react("❌");
+      return message.reply("❌ GOOGLE_API_KEY / GOOGLE_CX environment variable is not configured.");
+    }
+
     const searchURL =
       `https://www.googleapis.com/customsearch/v1` +
       `?q=${encodeURIComponent(query)}` +
