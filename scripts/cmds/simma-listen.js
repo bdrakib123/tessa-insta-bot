@@ -58,7 +58,7 @@ module.exports.onChat = async ({ api, event, prefix }) => {
     // Bot নিজের message ignore
     if (botID && senderID === botID) return;
 
-    // Actual Facebook reply না হলে ignore
+    // Actual Instagram reply না হলে ignore
     const messageReply = event.messageReply;
     if (!messageReply) return;
 
@@ -81,7 +81,7 @@ module.exports.onChat = async ({ api, event, prefix }) => {
     // Commands ignore
     if (isCommand(reply, prefix)) return;
 
-    // API-তে actual Facebook reply pair পাঠানো
+    // API-তে actual Instagram reply pair পাঠানো
     axios.get(LISTEN_API, {
       params: {
         question,
