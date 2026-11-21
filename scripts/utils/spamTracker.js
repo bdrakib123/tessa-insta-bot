@@ -1,245 +1,167 @@
-let spamModel = null;
-let spamEventModel = null;
-let initPromise = null;
+// JSON-backed spam statistics for the fresh Instagram DM database.
+// Stores aggregate counts and a bounded event history; no PostgreSQL is required.
+
+const fs = require("fs-extra");
+const path = require("path");
+
+const DATA_FILE = path.join(__dirname, "../../database/spam-stats.json");
+const MAX_EVENTS = 10000;
+const RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+
+let state = null;
+let writeQueue = Promise.resolve();
+
+function emptyState() {
+  return { total: 0, users: {}, threads: {}, commands: {}, events: [] };
+}
+
+async function readState() {
+  if (state) return state;
+  try {
+    const parsed = await fs.readJson(DATA_FILE);
+    state = {
+      total: Number(parsed.total) || 0,
+      users: parsed.users && typeof parsed.users === "object" ? parsed.users : {},
+      threads: parsed.threads && typeof parsed.threads === "object" ? parsed.threads : {},
+      commands: parsed.commands && typeof parsed.commands === "object" ? parsed.commands : {},
+      events: Array.isArray(parsed.events) ? parsed.events : []
+    };
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("[SPAM TRACKER] Could not read JSON stats:", error.message);
+    }
+    state = emptyState();
+  }
+  return state;
+}
+
+function persist() {
+  writeQueue = writeQueue.then(async () => {
+    await fs.ensureDir(path.dirname(DATA_FILE));
+    const tempFile = DATA_FILE + ".tmp";
+    await fs.writeJson(tempFile, state, { spaces: 2 });
+    await fs.move(tempFile, DATA_FILE, { overwrite: true });
+  }).catch((error) => {
+    console.error("[SPAM TRACKER] Could not save JSON stats:", error.message);
+  });
+  return writeQueue;
+}
+
+function incrementMap(map, key) {
+  if (!key) return;
+  const normalized = String(key);
+  map[normalized] = (Number(map[normalized]) || 0) + 1;
+}
 
 async function init() {
-    if (spamModel)
-        return spamModel;
-
-    if (initPromise)
-        return await initPromise;
-
-    initPromise = (async () => {
-        if (global.db?.spamModel) {
-            spamModel = global.db.spamModel;
-
-            if (typeof spamModel.sync === "function")
-                await spamModel.sync({ force: false });
-
-            return spamModel;
-        }
-
-        // Spam statistics require PostgreSQL.
-        // Do NOT fallback to SQLite.
-        return null;
-    })();
-
-    try {
-        return await initPromise;
-    } finally {
-        initPromise = null;
-    }
+  await readState();
+  return state;
 }
 
-function setModel(model) {
-    if (model)
-        spamModel = model;
-
-    return spamModel;
-}
-
-function setEventModel(model) {
-    if (model)
-        spamEventModel = model;
-
-    return spamEventModel;
-}
-
-function getEventModel() {
-    return spamEventModel;
-}
-
-async function getModel() {
-    if (spamModel)
-        return spamModel;
-
-    if (global.db?.spamModel) {
-        spamModel = global.db.spamModel;
-        return spamModel;
-    }
-
-    return await init();
-}
+// Kept as no-op compatibility exports for older database bootstrap code.
+function setModel() { return null; }
+function setEventModel() { return null; }
+function getEventModel() { return null; }
+async function getModel() { return null; }
 
 async function increment(type, key) {
-    if (!key)
-        return null;
-
-    const model = await getModel();
-
-    // PostgreSQL unavailable → don't write spam data anywhere else.
-    if (!model)
-        return null;
-
-    const job = async () => {
-        const [row, created] = await model.findOrCreate({
-            where: {
-                type,
-                key: String(key)
-            },
-            defaults: {
-                count: 1
-            }
-        });
-
-        if (!created)
-            await row.increment("count");
-
-        return row;
-    };
-
-    return await job();
+  if (!key) return null;
+  const data = await readState();
+  const target = type === "user" ? data.users :
+    type === "thread" ? data.threads :
+    type === "command" ? data.commands : null;
+  if (!target) return null;
+  incrementMap(target, key);
+  data.total++;
+  await persist();
+  return { type, key: String(key), count: target[String(key)] };
 }
 
-async function record({ threadID, senderID, commandName }) {
-    const jobs = [];
+async function record({ threadID, senderID, commandName } = {}) {
+  const data = await readState();
+  if (senderID) incrementMap(data.users, senderID);
+  if (threadID) incrementMap(data.threads, threadID);
+  if (commandName) incrementMap(data.commands, commandName);
+  data.total += [senderID, threadID, commandName].filter(Boolean).length;
 
-    if (senderID)
-        jobs.push(increment("user", senderID));
-
-    if (threadID)
-        jobs.push(increment("thread", threadID));
-
-    if (commandName)
-        jobs.push(increment("command", commandName));
-
-    await Promise.all(jobs);
-
-    // Exact response timestamp for historical time-range statistics.
-    if (spamEventModel && commandName) {
-        await spamEventModel.create({
-            type: String(commandName).split(":")[0],
-            key: String(commandName),
-            threadID: threadID ? String(threadID) : null,
-            senderID: senderID ? String(senderID) : null
-        });
-    }
-}
-
-async function getPeriodCounts() {
-    if (!spamEventModel)
-        return {
-            hour1: 0,
-            hours24: 0,
-            days7: 0,
-            days15: 0,
-            days30: 0,
-            months6: 0,
-            year1: 0
-        };
-
+  if (commandName) {
     const now = Date.now();
-
-    const periods = {
-        hour1: 60 * 60 * 1000,
-        hours24: 24 * 60 * 60 * 1000,
-        days7: 7 * 24 * 60 * 60 * 1000,
-        days15: 15 * 24 * 60 * 60 * 1000,
-        days30: 30 * 24 * 60 * 60 * 1000,
-        months6: 180 * 24 * 60 * 60 * 1000,
-        year1: 365 * 24 * 60 * 60 * 1000
-    };
-
-    const result = {};
-
-    for (const [name, duration] of Object.entries(periods)) {
-        result[name] = await spamEventModel.count({
-            where: {
-                createdAt: {
-                    [require("sequelize").Op.gte]: new Date(now - duration)
-                }
-            }
-        });
-    }
-
-    return result;
+    data.events.push({
+      type: String(commandName).split(":")[0],
+      key: String(commandName),
+      threadID: threadID ? String(threadID) : null,
+      senderID: senderID ? String(senderID) : null,
+      createdAt: now
+    });
+    const cutoff = now - RETENTION_MS;
+    data.events = data.events.filter(item => Number(item.createdAt) >= cutoff).slice(-MAX_EVENTS);
+  }
+  await persist();
 }
 
 async function getTop(type, limit = 10) {
-    const model = await getModel();
-
-    if (!model)
-        return [];
-
-    return model.findAll({
-        where: { type },
-        order: [["count", "DESC"]],
-        limit,
-        raw: true
-    });
+  const data = await readState();
+  const source = type === "user" ? data.users :
+    type === "thread" ? data.threads :
+    type === "command" ? data.commands : {};
+  return Object.entries(source)
+    .map(([key, count]) => ({ type, key, count: Number(count) || 0 }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
 }
 
 async function getCount(type, key) {
-    const model = await getModel();
+  const data = await readState();
+  const source = type === "user" ? data.users :
+    type === "thread" ? data.threads :
+    type === "command" ? data.commands : {};
+  return Number(source[String(key)]) || 0;
+}
 
-    if (!model)
-        return 0;
-
-    const row = await model.findOne({
-        where: {
-            type,
-            key: String(key)
-        },
-        raw: true
-    });
-
-    return row ? Number(row.count) : 0;
+async function getPeriodCounts() {
+  const data = await readState();
+  const now = Date.now();
+  const periods = {
+    hour1: 60 * 60 * 1000,
+    hours24: 24 * 60 * 60 * 1000,
+    days7: 7 * 24 * 60 * 60 * 1000,
+    days15: 15 * 24 * 60 * 60 * 1000,
+    days30: 30 * 24 * 60 * 60 * 1000,
+    months6: 180 * 24 * 60 * 60 * 1000,
+    year1: 365 * 24 * 60 * 60 * 1000
+  };
+  const result = {};
+  for (const [name, duration] of Object.entries(periods)) {
+    result[name] = data.events.filter(item => now - Number(item.createdAt) <= duration).length;
+  }
+  return result;
 }
 
 async function getStats() {
-    const model = await getModel();
-
-    if (!model) {
-        return {
-            total: 0,
-            users: {},
-            threads: {},
-            commands: {}
-        };
-    }
-
-    const rows = await model.findAll({
-        raw: true
-    });
-
-    const result = {
-        total: 0,
-        users: {},
-        threads: {},
-        commands: {}
-    };
-
-    for (const row of rows) {
-        const count = Number(row.count) || 0;
-
-        if (row.type === "user")
-            result.users[row.key] = count;
-        else if (row.type === "thread")
-            result.threads[row.key] = count;
-        else if (row.type === "command")
-            result.commands[row.key] = count;
-
-        result.total += count;
-    }
-
-    return result;
+  const data = await readState();
+  return {
+    total: data.total,
+    users: { ...data.users },
+    threads: { ...data.threads },
+    commands: { ...data.commands }
+  };
 }
 
 async function getData() {
-    return getStats();
+  return getStats();
 }
 
 module.exports = {
-    init,
-    setModel,
-    setEventModel,
-    getEventModel,
-    getModel,
-    increment,
-    record,
-    getTop,
-    getCount,
-    getPeriodCounts,
-    getStats,
-    getData
+  init,
+  setModel,
+  setEventModel,
+  getEventModel,
+  getModel,
+  increment,
+  record,
+  getTop,
+  getCount,
+  getPeriodCounts,
+  getStats,
+  getData
 };
