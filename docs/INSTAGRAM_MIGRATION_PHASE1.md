@@ -70,3 +70,5 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 The Render, Remove.bg, and AccuWeather credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
 
 - Latest follow-up: admin controls use the current config object, `user` handles absent mention metadata, weather output uses the queried location timezone, and the weather API key is now supplied through `ACCUWEATHER_API_KEY`. The phone detail helper now consistently uses the Instagram message facade.
+
+- Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
