@@ -273,3 +273,8 @@ The following nine commands were restored from the original source and adapted t
 - `adc` and `event` can install executable command/event code, so both are now restricted to Role 5 (Owner-only). `cmd`, `load`, `docs`, and `edc` remain Owner-only as well.
 - A further syntax/API scan covered the remaining command batches. Commands using documented `sendMessage(form, threadID, callback, replyToMessage)` or `setMessageReaction(emoji, messageID, callback, threadID)` forms were retained where their semantics matched the Instagram client. Syntax checks are source parsing only, not runtime tests.
 - No Instagram login, npm dependency installation, or live DM/media operation has been performed yet.
+
+
+### Additional strict compatibility fix — wordgame
+- `scripts/cmds/wordgame.js`: corrected both answer-cleanup calls from the FCA-style `message.unsend(messageID, threadID)` to the Instagram facade's documented `message.unsend(messageID)` signature, and awaited the operation. The old extra thread argument was unsupported and could break message cleanup on both correct and incorrect answers.
+- This is a source/API-signature fix only; the external word API and live Instagram DM game flow still require runtime testing.
