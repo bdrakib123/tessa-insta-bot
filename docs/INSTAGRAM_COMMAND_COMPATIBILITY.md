@@ -49,7 +49,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `owner`: now shows the configured bot owner ID and Instagram runtime, without legacy Facebook/contact details.
 - `refresh`: now refreshes user profile data only; Facebook group refresh and legacy FCA SQLite JoinDates code were removed.
 - `autoreact`: corrected the InstaClient reaction callback argument order to match the package's FCA-compatible API.
-- `randomchat`: corrected reply-target argument positions for `sendMessage` and callback/thread argument positions for `setMessageReaction` to match the Instagram client API. Cross-thread group-DM relay behavior still requires live testing.
+- `randomchat`: its send/reaction argument ordering was reviewed, but the command was subsequently deleted because cross-thread group relay is not supported by this DM-only runtime.
 - `scripts/utils/spamTracker.js`: replaced the PostgreSQL-only statistics backend with a bounded JSON-backed store (`database/spam-stats.json`), so `spamuser`, `spamcmd`, `spamcount`, and `spamreport` can use the fresh JSON setup.
 
 ## Reviewed but retained
@@ -73,7 +73,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - Original command directory: approximately 344 JavaScript files (includes templates/examples).
 - Removed from this branch: 66 command files.
 - Remaining command JavaScript files: 278.
-- Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `randomchat`, `fakechat`, `inbox`).
+- Adapted or rewritten in this pass: 12 commands (`uid`, `userinfo`, `pp`, `finduser`, `cookie`, `info`, `owner`, `refresh`, `autoreact`, `fakechat`, `inbox`).
 
 ## Testing status and limitations
 
@@ -87,14 +87,14 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 
 ### Additional runtime audit — command and media handling
 - `scripts/cmds/ytb.js`: fixed both format-selection predicates so a format is selected only when its declared `contentLength` is positive and no greater than the command's configured size cap. Previously `f.contentLength || 0 < MAX_SIZE` was parsed with the wrong operator precedence and could select an oversized format before the later download-size check.
-- `scripts/cmds/randomchat.js`: preserved the source file but disabled the command in `config.json` (`disabledCommands`) because it relays messages between stored group threads, while this Instagram runtime currently models inbound conversations as personal DMs (`isGroup = false`) and its thread store explicitly documents 1:1 DM assumptions. Re-enable only after Instagram group-thread discovery, membership, reply routing, and consent behavior are verified end-to-end.
-- `bot/utils/message.js` facade uses the documented Instagram `sendMessage(form, threadID, callback, replyToMessage)` argument order and `unsendMessage(messageID)` signature. Direct calls in `randomchat` were reviewed; the command is disabled for the group-thread dependency rather than silently treating Messenger group semantics as supported.
-- Media commands inspected in this pass: `4k`, `autotiktok`, `autoyt`, `ytb`, `fakechat`, `randomchat`. Attachment upload and remote API behavior still require live Instagram testing; no runtime test is claimed.
+- `scripts/cmds/randomchat.js`: deleted because cross-thread group relay depends on Messenger group-thread discovery, membership, reply routing, and consent behavior.
+- `bot/utils/message.js` facade uses the documented Instagram `sendMessage(form, threadID, callback, replyToMessage)` argument order and `unsendMessage(messageID)` signature; `randomchat` was removed because its group relay is unsupported.
+- Media commands inspected in this pass: `4k`, `autotiktok`, `autoyt`, `ytb`, `fakechat`. Attachment upload and remote API behavior still require live Instagram testing; no runtime test is claimed.
 
 
 ### Additional compatibility findings — direct sendMessage calls
 - `scripts/cmds/dl.js`: replaced FCA-style `api.sendMessage(text, threadID, messageID)` calls with the Instagram-aware `message.reply(...)` facade. The previous third argument was interpreted by the Instagram client as a callback rather than a reply target; file upload now uses the same facade with `{ body, attachment }`.
-- `scripts/cmds/autofb.js`: preserved the source file but disabled it in `config.json`. It is Facebook-only and calls `eval()` on JavaScript returned by a third-party SnapSave endpoint, which is an unsafe remote-code execution pattern; it also uses FCA sendMessage argument ordering. Do not re-enable unless rewritten to parse non-executable responses and use the Instagram message facade.
+- `scripts/cmds/autofb.js`: deleted because it is Facebook-only, executes third-party response code through `eval()`, and uses FCA sendMessage argument ordering.
 
 
 ### Follow-up command API corrections
@@ -107,7 +107,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `scripts/cmds/birthday.js`: switched replies to the Instagram message facade and corrected the wish templates so `${name}` is interpolated instead of being sent literally.
 - `scripts/cmds/whitelists-wl.js`: fixed the permission-denied response to use `message.reply` rather than FCA-style `api.sendMessage` positional arguments.
 - `scripts/cmds/uptime.js`: moved the initial status and error replies to the message facade while preserving the callback-based API timing measurement; the edit call still uses the documented `editMessage(text, messageID)` shape.
-- `scripts/cmds/testdm.js`: disabled pending an Instagram user-to-DM-thread resolver. It currently passes each configured admin user ID directly as a conversation thread ID, which is not a safe or verified mapping.
+- `scripts/cmds/testdm.js`: deleted because it passes user IDs directly as conversation thread IDs without a verified Instagram resolver.
 
 
 ### Uptime card follow-up
@@ -119,7 +119,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Removed `reject` because its only avatar source is a Facebook-avatar API and it does not resolve Instagram profiles.
 - Removed `jsontomongodb` and `jsontosqlite` because the selected JSON database backend exposes neither MongoDB models nor a Sequelize instance.
 - Fixed `pingall` loading-message cleanup to avoid an undefined `event` reference; fixed `edit` authorization failure output to use the Instagram message facade.
-- Inventory: 274 command files remain; 70 have been removed. `randomchat`, `autofb`, and `testdm` remain disabled in config and must not be treated as available.
+- Inventory: 274 command files remain; 70 have been removed. `randomchat`, `autofb`, and `testdm` were subsequently deleted and are no longer present.
 - No live Instagram account or end-to-end DM test has been run.
 
 - Also removed `all` (Messenger group participant list), `autofile` (owner-group-only file loader plus Facebook user-info API), `family` (Facebook-avatar API), and `pair` (Messenger group member/gender metadata plus Facebook avatars).
@@ -163,3 +163,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Updated `us` avatar lookup to Instagram; updated `rct` reactions to the Instagram facade.
 - Rewrote `memevid`: removed the undefined author-guard variable that caused an immediate ReferenceError, and corrected video streaming and reply handling.
 - Inventory remains 254 command files; 90 removed.
+
+- Final inventory: 251 command files remain; 93 command files have been removed in total. `config.disabledCommands` is empty; the previously disabled `randomchat`, `autofb`, and `testdm` files have been deleted.
