@@ -199,3 +199,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Current inventory: 242 JavaScript command files remain; 102 have been removed. Live Instagram testing is still pending.
 
 - Latest follow-up fixes: `admin`/`adminonly` use the current config object; `user` handles absent mentions; `weather` uses the queried location timezone and requires `ACCUWEATHER_API_KEY`; `phone` uses its passed message facade in the details helper. `removebg`, `deploy`, and `weather` credentials are no longer embedded in current source.
+
+- Permission audit: `setalias` now uses configured bot-admin role (Role 2) for DM-thread and global alias changes instead of Messenger thread-admin Role 1, which Instagram DM thread metadata does not provide.
