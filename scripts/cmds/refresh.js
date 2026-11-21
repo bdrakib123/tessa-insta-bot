@@ -10,7 +10,7 @@ module.exports = {
     guide: { en: "{pn} user [userID / @username / reply]" }
   },
 
-  onStart: async function ({ args, event, message, usersData }) {
+  onStart: async function ({ api, args, event, message, usersData }) {
     const type = String(args[0] || "user").toLowerCase();
     if (type !== "user") {
       return message.reply(
@@ -25,13 +25,31 @@ module.exports = {
     } else if (event.mentions && Object.keys(event.mentions).length) {
       targetID = String(Object.keys(event.mentions)[0]);
     } else if (args[1]) {
-      targetID = String(args[1]).replace(/^@/, "");
+      const rawTarget = String(args[1]).trim();
+      const profileLink = rawTarget.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+      targetID = profileLink ? profileLink[1] : rawTarget.replace(/^@/, "");
     }
 
     if (!targetID) return message.reply("❌ Instagram user ID পাওয়া যায়নি।");
 
     try {
-      await usersData.refreshInfo(targetID);
+      let profileData = null;
+      if (!/^\d+$/.test(targetID)) {
+        if (typeof api.getUserProfile !== "function") {
+          return message.reply("❌ এই Instagram client-এ username lookup সমর্থিত নয়।");
+        }
+        profileData = await api.getUserProfile(targetID);
+        targetID = String(profileData?.id || profileData?.pk || profileData?.user_id || "");
+        if (!targetID) {
+          return message.reply("❌ Username থেকে Instagram user ID পাওয়া যায়নি।");
+        }
+      }
+
+      const newUserInfo = profileData ? {
+        name: profileData.name || profileData.full_name || profileData.username || null,
+        vanity: profileData.username || null
+      } : undefined;
+      await usersData.refreshInfo(targetID, newUserInfo);
       const freshUser = await usersData.get(targetID);
       const name = String(freshUser?.name || "Unknown user");
       return message.reply(
