@@ -23,9 +23,10 @@ These names are listed in `config.json -> disabledCommands`. They remain in `scr
 | `setwelcome` | Depends on Facebook member-join events and group welcome messages |
 | `setleave` | Depends on Facebook member-leave events and group leave messages |
 | `mention` | Reads Facebook group participant lists and sends group-wide mentions |
+| `adm` | Promotes/demotes Facebook group administrators via `getThreadInfo` and `changeAdminStatus` |
 | `tid` | Exposes a Facebook thread/group ID; no matching Instagram DM thread ID contract |
 | `multibot` | Uses Facebook group membership, group nickname and participant metadata to detect other bots |
-| `fb-token` | Facebook token retrieval |
+| `token` (file: `fb-token.js`) | Facebook token retrieval |
 | `getfbstate` | Reads/exports Facebook appstate |
 | `fbcover` | Facebook cover-photo generation/update workflow |
 | `fbname` | Facebook profile lookup |
