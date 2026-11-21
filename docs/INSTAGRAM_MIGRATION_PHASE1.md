@@ -49,3 +49,5 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 ### Latest command audit update (2026-11-21)
 - Removed 98 command files in total; 246 JavaScript command files remain.
 - Updated `upbot`, `user-stats`, and `wish` for Instagram profile and message APIs. Removed the incompatible old-upstream `update` command and the group-only multiplayer `war` command.
+
+- `up`: replaced the remaining raw FCA-style `api.sendMessage` calls with the Instagram message facade, corrected the card label from Facebook API to Instagram API, and renamed the database count label from group threads to DM threads.
