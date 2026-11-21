@@ -108,3 +108,7 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - `scripts/cmds/whitelists-wl.js`: fixed the permission-denied response to use `message.reply` rather than FCA-style `api.sendMessage` positional arguments.
 - `scripts/cmds/uptime.js`: moved the initial status and error replies to the message facade while preserving the callback-based API timing measurement; the edit call still uses the documented `editMessage(text, messageID)` shape.
 - `scripts/cmds/testdm.js`: disabled pending an Instagram user-to-DM-thread resolver. It currently passes each configured admin user ID directly as a conversation thread ID, which is not a safe or verified mapping.
+
+
+### Uptime card follow-up
+- `scripts/cmds/up.js`: fixed its render-error response to use `message.reply(...)`; the successful path's direct `sendMessage(form, threadID, callback, replyToMessage)` and `unsendMessage(messageID)` calls already match the Instagram client method signatures. Confirmed `canvas` remains a declared dependency (`^2.11.2`), so this command was not disabled for a missing package.
