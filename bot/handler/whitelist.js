@@ -7,8 +7,8 @@
 //   whiteListMode.enable       → only whiteListIds may use the bot
 //   whiteListModeThread.enable → only whiteListThreadIds may use the bot
 //
-// Bot admins (config.adminBot) always bypass, otherwise the owner would lock
-// themselves out of their own bot. Both modes on → both must pass.
+// Owner, developers and bot admins always bypass, so whitelist mode cannot
+// lock the authenticated account out of its own bot. Both modes on → both must pass.
 
 function toIdSet(list) {
   return new Set(
@@ -24,7 +24,12 @@ function checkWhitelist(config, senderID, threadID) {
   const sender = senderID == null ? "" : String(senderID);
   const thread = threadID == null ? "" : String(threadID);
 
-  if (sender && toIdSet(config.adminBot).has(sender)) {
+  const privileged = new Set([
+    ...toIdSet(config.ownerBot),
+    ...toIdSet(config.devUsers),
+    ...toIdSet(config.adminBot)
+  ]);
+  if (sender && privileged.has(sender)) {
     return { allowed: true, reason: null };
   }
 
