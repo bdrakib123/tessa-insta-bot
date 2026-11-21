@@ -66,6 +66,7 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 - `RENDER_DEPLOY_HOOK` for the owner-only Render deploy command.
 - `REMOVE_BG_API_KEY` for `removebg`.
 - `ACCUWEATHER_API_KEY` for `weather`.
+- `GOOGLE_API_KEY` and `GOOGLE_CX` for Google image search.
 
 The Render, Remove.bg, and AccuWeather credentials were previously present in tracked source/config. Revoke or rotate those credentials in their provider dashboards; deleting them from the latest file does not erase old Git history.
 
