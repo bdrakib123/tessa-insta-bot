@@ -1,7 +1,6 @@
 const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs");
 const path = require("path");
-const { getAvatarUrl } = require("../../hoon/customApi/getAvatarUrl");
 
 module.exports = {
   config: {
@@ -30,7 +29,7 @@ module.exports = {
   },
 
   // ---------------- IMAGE BUILD ----------------
-  makeImage: async function (one, two) {
+  makeImage: async function (one, two, api) {
     const bgURL = "https://i.postimg.cc/KYJ0VnK0/image0.png";
     const bg = await loadImage(bgURL);
 
@@ -43,8 +42,13 @@ module.exports = {
     ctx.drawImage(bg, 0, 0, width, height);
 
     // -------- avatars (LOCAL CACHE) --------
-    const avatarPath1 = await getAvatarUrl(one).catch(() => null);
-    const avatarPath2 = await getAvatarUrl(two).catch(() => null);
+    const getInstagramAvatar = async (uid) => {
+      if (typeof api.getProfilePictureV2 !== "function") return null;
+      const picture = await api.getProfilePictureV2(String(uid), { size: 640 });
+      return typeof picture === "string" ? picture : picture?.hd || picture?.url || picture?.thumb || null;
+    };
+    const avatarPath1 = await getInstagramAvatar(one).catch(() => null);
+    const avatarPath2 = await getInstagramAvatar(two).catch(() => null);
 
     const fallback = path.join(__dirname, "default_avatar.png");
 
@@ -69,7 +73,7 @@ module.exports = {
   },
 
   // ---------------- COMMAND ----------------
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     try {
       const { threadID, messageID, senderID, mentions, messageReply } = event;
 
@@ -78,11 +82,7 @@ module.exports = {
       else if (Object.keys(mentions || {}).length) targetID = Object.keys(mentions)[0];
       else if (args[0] && /^\d+$/.test(args[0])) targetID = args[0];
       else {
-        return api.sendMessage(
-          "⚠ Reply / Mention / UID use koro.",
-          threadID,
-          messageID
-        );
+        return message.reply("⚠ Reply / Mention / UID use koro.");
       }
 
       const one = senderID;
@@ -101,26 +101,20 @@ module.exports = {
         }
       }
 
-      const file = await this.makeImage(one, two);
+      const file = await this.makeImage(one, two, api);
 
-      api.sendMessage(
+      await message.reply(
         {
-          body: `${targetName} bonk nigga 🪓`,
+          body: `${targetName} bonk! 🪓`,
           attachment: fs.createReadStream(file),
         },
-        threadID,
         () => {
           if (fs.existsSync(file)) fs.unlinkSync(file);
-        },
-        messageID
+        }
       );
 
     } catch (err) {
-      api.sendMessage(
-        "❌ Error: " + err.message,
-        event.threadID,
-        event.messageID
-      );
+      message.reply("❌ Error: " + err.message);
     }
   },
 };
