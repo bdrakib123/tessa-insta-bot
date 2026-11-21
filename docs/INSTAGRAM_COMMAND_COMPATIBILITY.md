@@ -246,3 +246,5 @@ Do not restore a deleted Facebook-only command unchanged. A replacement must be 
 - Owner and whitelist fixes: `owner-bonus` no longer consults the legacy Facebook owner UID file; it now validates against the authenticated Instagram `ownerBot` list and is Role 5. `whitelists` now reads the current config after reload, allows the Instagram owner or configured bot admins, safely handles missing mention metadata and replies, resolves @handles, and normalizes IDs before changing the global user whitelist.
 
 - `vip` now uses the shared Instagram target resolver for reply, mention, numeric ID, or @username, and normalizes the temporary VIP list as string IDs. VIP status remains intentionally temporary and resets on process restart.
+
+- User-management and social target updates: `user` ban/unban now safely handles missing Instagram mention metadata and resolves @usernames; `us` now accepts Instagram @username targets as well as reply/numeric/mention IDs.
