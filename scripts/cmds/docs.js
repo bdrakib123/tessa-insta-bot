@@ -13,7 +13,7 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const axios = require("axios");
     const fs = require("fs");
     const path = require("path");
@@ -21,32 +21,24 @@ module.exports = {
     const { messageReply, threadID, messageID } = event;
     const name = args[0];
 
+    if (!name || !/^[a-zA-Z0-9_-]+$/.test(name)) {
+      return message.reply("❌ Invalid command name.");
+    }
+
     if (!messageReply || !name) {
-      return api.sendMessage(
-        "❌ Reply to a Google Docs link and use: docs <commandName>",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Reply to a Google Docs link and use: docs <commandName>");
     }
 
     const text = messageReply.body;
 
     if (!text.includes("docs.google.com/document")) {
-      return api.sendMessage(
-        "❌ This is not a valid Google Docs link.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ This is not a valid Google Docs link.");
     }
 
     // 📌 Extract document ID
     const match = text.match(/\/d\/([a-zA-Z0-9-_]+)/);
     if (!match) {
-      return api.sendMessage(
-        "❌ Cannot extract document ID.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Cannot extract document ID.");
     }
 
     const docId = match[1];
@@ -62,29 +54,17 @@ module.exports = {
       });
 
       if (!res.data || res.data.length < 10) {
-        return api.sendMessage(
-          "❌ Empty or invalid document content.",
-          threadID,
-          messageID
-        );
+        return message.reply("❌ Empty or invalid document content.");
       }
 
       fs.writeFileSync(savePath, res.data, "utf-8");
 
-      return api.sendMessage(
-        `✅ Command "${name}.js" added successfully!\n👉 Use: load ${name}`,
-        threadID,
-        messageID
-      );
+      return message.reply(`✅ Command "${name}.js" added successfully!\n👉 Use: load ${name}`);
 
     } catch (err) {
       console.error("DOCS ERROR:", err);
 
-      return api.sendMessage(
-        "❌ Failed to fetch Google Docs content.\nMake sure the doc is PUBLIC.",
-        threadID,
-        messageID
-      );
+      return message.reply("❌ Failed to fetch Google Docs content.\nMake sure the doc is PUBLIC.");
     }
   }
 };
