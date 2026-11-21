@@ -6,7 +6,7 @@ module.exports = {
 		version: "1.1",
 		author: "NTKhang",
 		countDown: 5,
-		role: 2,
+		role: 4,
 		description: {
 			vi: "Khởi động lại bot",
 			en: "Restart bot"
@@ -28,6 +28,7 @@ module.exports = {
 	},
 
 	onLoad: function ({ api }) {
+		fs.ensureDirSync(`${__dirname}/tmp`);
 		const pathFile = `${__dirname}/tmp/restart.txt`;
 		if (fs.existsSync(pathFile)) {
 			const [tid, time] = fs.readFileSync(pathFile, "utf-8").split(" ");
@@ -37,6 +38,7 @@ module.exports = {
 	},
 
 	onStart: async function ({ message, event, getLang }) {
+		fs.ensureDirSync(`${__dirname}/tmp`);
 		const pathFile = `${__dirname}/tmp/restart.txt`;
 		fs.writeFileSync(pathFile, `${event.threadID} ${Date.now()}`);
 		await message.reply(getLang("restartting"));
