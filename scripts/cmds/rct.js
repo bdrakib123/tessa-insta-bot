@@ -34,7 +34,7 @@ module.exports = {
 		return message.reply(`✅ Auto reaction সেট করা হয়েছে: ${emoji}`);
 	},
 
-	onChat: async function ({ event, api }) {
+	onChat: async function ({ event, api, message }) {
 		const threadID = event.threadID;
 
 		if (!reactData[threadID]) return;
@@ -42,12 +42,7 @@ module.exports = {
 		if (!event.messageID) return;
 
 		try {
-			await api.setMessageReaction(
-				reactData[threadID],
-				event.messageID,
-				event.threadID, () => {},
-				true
-			);
+			await message.reaction(reactData[threadID], event.messageID);
 		}
 		catch (e) {}
 	}
