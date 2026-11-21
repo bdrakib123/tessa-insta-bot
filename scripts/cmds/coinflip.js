@@ -1,7 +1,5 @@
 // coinflip.js (updated)
-// Supports: solo vs bot and PvP challenge.
-// For PvP: sender: `coinflip @user <amount>`
-// Target can accept by replying: `coinflip head` or `coinflip tail` (no "accept" needed).
+// Instagram DM port: solo play only. Cross-user PvP requires a shared group thread.
 module.exports = {
   config: {
     name: "coinflip",
@@ -11,15 +9,13 @@ module.exports = {
     countDown: 5,
     role: 0,
     description: {
-      en: "Play coinflip solo vs bot or challenge another user (PvP). Target accepts by replying 'coinflip head' or 'coinflip tail'.",
-      bn: "বট বা অন্য ব্যবহারকারীর সঙ্গে coinflip খেলো। টার্গেট সরাসরি 'coinflip head' বা 'coinflip tail' লিখে গ্রহণ করতে পারবে।"
+      en: "Play coinflip solo vs bot.",
+      bn: "বটের বিরুদ্ধে একা coinflip খেলো।"
     },
     guide: {
       en:
         "{pn} <amount> [head|tail] - play solo vs bot\n" +
-        "{pn} @user <amount> - challenge user to PvP (they accept by: {pn} head or {pn} tail)\n" +
-        "{pn} head - accept an incoming challenge by choosing HEAD\n" +
-        "{pn} tail - accept an incoming challenge by choosing TAIL",
+        "Solo mode only in Instagram DMs.",
       bn:
         "{pn} <amount> [head|tail] - বটের বিরুদ্ধে খেলো\n" +
         "{pn} @user <amount> - কাউকে চ্যালেঞ্জ পাঠাও (সে গ্রহণ করবে: {pn} head বা {pn} tail)\n" +
@@ -77,6 +73,10 @@ module.exports = {
   onStart: async function ({ message, event, args, usersData, getLang }) {
     const userID = event.senderID;
     const TIMEOUT = 30 * 1000; // 30 seconds in ms
+
+    if (event.mentions && Object.keys(event.mentions).length > 0) {
+      return message.reply("⚠️ Instagram DM-এ PvP challenge সমর্থিত নয়। একা খেলতে `coinflip <amount> [head|tail]` ব্যবহার করো।");
+    }
 
     const normalizeChoice = txt => {
       if (!txt) return null;
