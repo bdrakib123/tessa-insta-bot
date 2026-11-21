@@ -217,3 +217,5 @@ Status: Initial Phase 0 baseline snapshot. The isolated branch has since receive
 - Restored and adapted nine removed social-image commands that can work with an explicit Instagram DM target: `family`, `kiss`, `crush`, `bro`, `sis`, `marry`, `pairme`, `reject`, and `ps`. They no longer read Messenger group-member lists or use the Facebook avatar helper; target selection uses reply/mention/Instagram @username resolution and profile pictures from the Instagram client.
 - `customrankcard` remains removed because the Instagram runtime exposes `global.client.makeRankCard` only as `null`; the old command requires that renderer to generate its preview. Group-random commands such as `pair`, `prs`, `findlove`, and `trypair` remain removed because the DM runtime has no group participant roster.
 - Latest source inventory: 249 JavaScript command files remain; 95 have been removed from the 344-file starting inventory.
+
+- `spam` remains available only to the authenticated Owner (Role 5), has a 10-message maximum, and waits one second between sends to reduce accidental Instagram rate-limit pressure.
