@@ -94,6 +94,7 @@ module.exports = {
 				heightText += 75;
 			}
 
+			fs.ensureDirSync(__dirname + "/tmp");
 			const pathSave = __dirname + "/tmp/wallMoon.png";
 			fs.writeFileSync(pathSave, canvas.toBuffer());
 			message.reply({
