@@ -28,6 +28,7 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `owner`: now shows the configured bot owner ID and Instagram runtime, without legacy Facebook/contact details.
 - `refresh`: now refreshes user profile data only; Facebook group refresh and legacy FCA SQLite JoinDates code were removed.
 - `autoreact`: corrected the InstaClient reaction callback argument order to match the package's FCA-compatible API.
+- `scripts/utils/spamTracker.js`: replaced the PostgreSQL-only statistics backend with a bounded JSON-backed store (`database/spam-stats.json`), so `spamuser`, `spamcmd`, `spamcount`, and `spamreport` can use the fresh JSON setup.
 
 ## Reviewed but retained
 
@@ -35,6 +36,8 @@ Reasons include unsupported Facebook group member removal/addition, Facebook acc
 - `poll`, `mymsg`, and `topmsg` use generic thread/member data and local command state. Their usefulness depends on which group-thread/member fields Instagram returns; not certified by source review alone.
 - `notification`, `sendnoti`, and other bulk-message commands can send to multiple stored threads. They require cautious manual testing and must not be treated as safe merely because they load.
 - `moment.js` is owner-authored/manual per project notes; its implementation is preserved.
+- `autolock` still uses a MongoDB/Mongoose distributed lock. It is not adapted to the JSON store; do not enable/use it unless MongoDB is intentionally configured.
+- `shownick` depends on `getThreadInfo().nicknames`; the method exists in the Instagram client, but the nickname field is not confirmed for all Instagram group threads.
 
 ## Current counts
 
