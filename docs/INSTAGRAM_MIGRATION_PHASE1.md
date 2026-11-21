@@ -13,9 +13,9 @@
 
 ## Command audit progress
 
-- Removed 96 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
+- Removed 98 commands that depend on unsupported Facebook/Messenger account, group-admin, group-event, or legacy database behavior.
 - Adapted or rewritten 12 commands for Instagram profile/DM behavior or corrected API argument signatures.
-- 248 command JavaScript files remain; they are not all certified by runtime tests.
+- 246 command JavaScript files remain; they are not all certified by runtime tests.
 - The detailed staged compatibility list and known caveats are in `docs/INSTAGRAM_COMMAND_COMPATIBILITY.md`.
 - Group-admin-only controls and the old notification-group workflow are not part of the supported Instagram feature set.
 
@@ -41,6 +41,11 @@ Never copy Facebook appstate, Instagram cookies, database URIs, OAuth secrets, o
 
 
 ### Latest staged audit update (2026-11-21)
-- Removed 96 command files that are incompatible, unsupported, or unsafe in the DM-only Instagram runtime.
+- Removed 98 command files that are incompatible, unsupported, or unsafe in the DM-only Instagram runtime.
 - 248 command JavaScript files remain; they are not all certified by runtime tests.
 - Recent compatibility fixes include Instagram profile-picture lookup and message-facade reply handling in `adc`, `battlestats`, `condom`, `cmdstore`, `cockroach`, `load`, `order`, and `reteach`; `anicdp`'s undefined-variable guard and `clear`'s unsend signature were also corrected.
+
+
+### Latest command audit update (2026-11-21)
+- Removed 98 command files in total; 246 JavaScript command files remain.
+- Updated `upbot`, `user-stats`, and `wish` for Instagram profile and message APIs. Removed the incompatible old-upstream `update` command and the group-only multiplayer `war` command.
