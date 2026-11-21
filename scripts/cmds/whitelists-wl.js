@@ -50,6 +50,7 @@ module.exports = {
 			config.hideNotiMessage = {};
 		const permission = [
 			...(Array.isArray(config.adminBot) ? config.adminBot : []),
+			...(Array.isArray(config.devUsers) ? config.devUsers : []),
 			...(Array.isArray(config.ownerBot) ? config.ownerBot : [])
 		].map(String);
 		if (!permission.includes(String(event.senderID))) {
