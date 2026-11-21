@@ -53,7 +53,6 @@ module.exports = {
 		const currentLevel = expToLevel(exp);
 		if (currentLevel > expToLevel(exp - 1)) {
 			let customMessage = await threadsData.get(event.threadID, "data.rankup.message");
-			let isTag = false;
 			let userData;
 			const formMessage = {};
 
