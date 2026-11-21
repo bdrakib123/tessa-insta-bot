@@ -255,11 +255,11 @@ module.exports = {
       "{pn} iphone 18 pro max"
   },
 
-  onStart: async function ({ api, event, args }) {
+  onStart: async function ({ api, event, args, message }) {
     const query = args.join(" ").trim();
 
     if (!query) {
-      return api.sendMessage(
+      return message.reply(
         "📱 | Please enter a phone name/model.\n\n" +
           "Examples:\n" +
           "• !phone redmi\n" +
@@ -267,9 +267,9 @@ module.exports = {
           "• !phone samsung\n" +
           "• !phone samsung galaxy s26 ultra\n" +
           "• !phone iphone 18 pro max",
-        event.threadID,
-        event.messageID
-      );
+undefined,
+event.messageID
+);
     }
 
     try {
@@ -337,6 +337,7 @@ module.exports = {
         return await sendPhoneDetails({
           api,
           event,
+          messageFacade: message,
           API_BASE,
           phone: directResult,
           model: query
@@ -350,7 +351,7 @@ module.exports = {
        * =================================================
        */
 
-      const loading = await api.sendMessage(
+      const loading = await messageFacade.reply(
         `🔎 Searching phones for "${query}"...`,
         event.threadID
       );
@@ -404,12 +405,12 @@ module.exports = {
       }
 
       if (!results.length) {
-        return api.sendMessage(
+        return message.reply(
           `❌ | "${query}" এর কোনো phone পাওয়া যায়নি.\n\n` +
             `অন্য model/brand দিয়ে try করুন।`,
-          event.threadID,
-          event.messageID
-        );
+undefined,
+event.messageID
+);
       }
 
       /*
@@ -474,11 +475,11 @@ module.exports = {
        * =================================================
        */
 
-      return api.sendMessage(
+      return message.reply(
         message,
-        event.threadID,
-        event.messageID
-      );
+undefined,
+event.messageID
+);
 
     } catch (error) {
       console.error(
@@ -486,13 +487,13 @@ module.exports = {
         error
       );
 
-      return api.sendMessage(
+      return message.reply(
         `❌ | Phone API error.\n\n` +
           `📱 Query: ${query}\n` +
           `⚠️ ${error.message}`,
-        event.threadID,
-        event.messageID
-      );
+undefined,
+event.messageID
+);
     }
   }
 };
@@ -507,16 +508,17 @@ module.exports = {
 async function sendPhoneDetails({
   api,
   event,
+  messageFacade,
   API_BASE,
   phone,
   model
 }) {
   if (!phone) {
-    return api.sendMessage(
+    return message.reply(
       "❌ | Phone model পাওয়া যায়নি।",
-      event.threadID,
-      event.messageID
-    );
+undefined,
+event.messageID
+);
   }
 
   let loading;
@@ -555,11 +557,11 @@ async function sendPhoneDetails({
           } catch {}
         }
 
-        return api.sendMessage(
+        return message.reply(
           `❌ | "${model}" এর details পাওয়া যায়নি।`,
-          event.threadID,
-          event.messageID
-        );
+undefined,
+event.messageID
+);
       }
 
       phone = response.data.data;
@@ -1231,15 +1233,15 @@ async function sendPhoneDetails({
           body: message,
           attachment: attachments
         },
-        event.threadID,
-        event.messageID
-      );
+undefined,
+event.messageID
+);
     } else {
-      await api.sendMessage(
+      await messageFacade.reply(
         message,
-        event.threadID,
-        event.messageID
-      );
+undefined,
+event.messageID
+);
     }
 
     /*
@@ -1274,12 +1276,12 @@ async function sendPhoneDetails({
       } catch {}
     }
 
-    return api.sendMessage(
+    return message.reply(
       `❌ | Failed to get phone information.\n\n` +
         `📱 Model: ${model || phone?.name || "Unknown"}\n` +
         `⚠️ ${error.message}`,
-      event.threadID,
-      event.messageID
-    );
+undefined,
+event.messageID
+);
   }
 }
