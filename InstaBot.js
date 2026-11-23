@@ -93,17 +93,27 @@ start().catch(async (error) => {
   console.error("[STARTUP-ERROR] Original error:");
   console.error(error && error.stack ? error.stack : error);
 
-  if (error && error.code === "IG_SESSION_INVALID") {
-    let langKey = "sessionInvalid";
-    try {
-      const diagnoseSession = require("./bot/login/diagnose");
-      const result = await diagnoseSession();
-      langKey = result.langKey || langKey;
-    } catch (diagnoseError) {
-      console.error("[SESSION-DIAGNOSE-ERROR]", diagnoseError.stack || diagnoseError);
+  if (error && ["IG_SESSION_INVALID", "IG_CHALLENGE", "IG_SUSPENDED"].includes(error.code)) {
+    let langKey = error.code === "IG_CHALLENGE"
+      ? "sessionChallenge"
+      : error.code === "IG_SUSPENDED" ? "sessionSuspended" : "sessionInvalid";
+
+    // Only the ambiguous unauthenticated response needs a diagnostic probe.
+    // Challenge and suspension are already explicit, non-recoverable states.
+    if (error.code === "IG_SESSION_INVALID") {
+      try {
+        const diagnoseSession = require("./bot/login/diagnose");
+        const result = await diagnoseSession();
+        langKey = result.langKey || langKey;
+      } catch (diagnoseError) {
+        console.error("[SESSION-DIAGNOSE-ERROR]", diagnoseError.stack || diagnoseError);
+      }
     }
+
     logger.error("BOT_STARTED", getText("login", langKey));
-    process.exit(1);
+    // Reserved exit code: the parent supervisor must not retry a rejected
+    // session or security checkpoint with the same credentials.
+    process.exit(78);
   }
 
   logger.error(

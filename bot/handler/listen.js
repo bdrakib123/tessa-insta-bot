@@ -308,7 +308,7 @@ function startListening(api) {
       // own, so stop with the fatal code.
       if (err.code === "IG_CHALLENGE" || err.code === "IG_SUSPENDED") {
         logger.error("LISTEN", getText("handlerEvents", FATAL_LANG_KEYS[err.code]));
-        return shutdown(1);
+        return shutdown(78);
       }
       // IG_SESSION_INVALID is ambiguous. The package's classifier also maps a
       // redirect / "maximum number of redirects" and some network hiccups onto
@@ -323,7 +323,7 @@ function startListening(api) {
       const status = result && result.status;
       if (status === "expired" || status === "suspended" || status === "challenge") {
         logger.error("LISTEN", getText("handlerEvents", (result && result.langKey) || "sessionInvalid"));
-        return shutdown(1);
+        return shutdown(78);
       }
       // ok / rate_limited / transient / unknown: the session still looks alive,
       // so keep the process up and re-arm the listener with backoff.

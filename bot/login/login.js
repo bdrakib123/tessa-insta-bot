@@ -73,13 +73,12 @@ async function connect(cookieData, sessionParams) {
       // Keep the package's own poll floor in step with the bot's requested
       // interval, otherwise listen() silently raises a short cycle back up.
       minPollIntervalMs: global.InstaBot.config.pollInterval ?? 15000,
-      // Realtime (MQTT push) is opt-in. It delivers a DM in ~1s instead of one
-      // poll cycle, but on some datacenter hosts the broker connects and
-      // subscribes yet never delivers an inbound item (see a73e037), which
-      // leaves the bot deaf. Polling is the guaranteed path, so it stays the
-      // default; set config.realtime to true to switch, and the package falls
-      // back to polling automatically if the broker cannot be reached.
-      realtime: { enabled: global.InstaBot.config.realtime === true, fallback: true },
+      // Realtime (MQTT push) is opt-in. When enabled, the bot owns one
+      // independent safety poll via startSafetyPoll() in handler/listen.js.
+      // Disable the package's internal fallback poller to avoid running two
+      // fallback pollers after a broker failure; listen.js re-arms MQTT while
+      // the independent safety poll continues delivering inbox events.
+      realtime: { enabled: global.InstaBot.config.realtime === true, fallback: false },
       // FCA selfListen: true = also process commands sent from the bot's own
       // account (useful for testing). Off by default; the bot otherwise drops
       // its own outbound messages so a command cannot reply to itself forever.
