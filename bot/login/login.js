@@ -69,27 +69,27 @@ async function connect(cookieData, sessionParams) {
     let native;
     try {
       native = new InstaAPI(cookieData, {
-      sessionParams,
-      deviceFile: DEVICE_FILE,
-      appStateFile: APPSTATE_FILE,
-      // Keep the package's own poll floor in step with the bot's requested
-      // interval, otherwise listen() silently raises a short cycle back up.
-      minPollIntervalMs: global.InstaBot.config.pollInterval ?? 15000,
-      // Realtime (MQTT push) is opt-in. When enabled, the bot owns one
-      // independent safety poll via startSafetyPoll() in handler/listen.js.
-      // Disable the package's internal fallback poller to avoid running two
-      // fallback pollers after a broker failure; listen.js re-arms MQTT while
-      // the independent safety poll continues delivering inbox events.
-      realtime: { enabled: global.InstaBot.config.realtime === true, fallback: false },
-      // FCA selfListen: true = also process commands sent from the bot's own
-      // account (useful for testing). Off by default; the bot otherwise drops
-      // its own outbound messages so a command cannot reply to itself forever.
-      selfListen: global.InstaBot.config.selfListen === true,
-      // Outbound send pacing. The bot's no-delay profile (config.sendPacing) is
-      // handed to the package as its documented option — the throttle lives in
-      // the package, not patched here. Applied on the native client so it is in
-      // force before the first send.
-      sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config)
+        sessionParams,
+        deviceFile: DEVICE_FILE,
+        appStateFile: APPSTATE_FILE,
+        // Keep the package's own poll floor in step with the bot's requested
+        // interval, otherwise listen() silently raises a short cycle back up.
+        minPollIntervalMs: global.InstaBot.config.pollInterval ?? 15000,
+        // Realtime (MQTT push) is opt-in. When enabled, the bot owns one
+        // independent safety poll via startSafetyPoll() in handler/listen.js.
+        // Disable the package's internal fallback poller to avoid running two
+        // fallback pollers after a broker failure; listen.js re-arms MQTT while
+        // the independent safety poll continues delivering inbox events.
+        realtime: { enabled: global.InstaBot.config.realtime === true, fallback: false },
+        // FCA selfListen: true = also process commands sent from the bot's own
+        // account (useful for testing). Off by default; the bot otherwise drops
+        // its own outbound messages so a command cannot reply to itself forever.
+        selfListen: global.InstaBot.config.selfListen === true,
+        // Outbound send pacing. The bot's no-delay profile (config.sendPacing) is
+        // handed to the package as its documented option — the throttle lives in
+        // the package, not patched here. Applied on the native client so it is in
+        // force before the first send.
+        sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config)
       });
     } catch (error) {
       // A malformed/missing sessionid is a local credential problem, not a
