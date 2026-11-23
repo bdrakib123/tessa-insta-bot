@@ -93,7 +93,14 @@ start().catch(async (error) => {
   console.error("[STARTUP-ERROR] Original error:");
   console.error(error && error.stack ? error.stack : error);
 
-  if (error && ["IG_SESSION_INVALID", "IG_CHALLENGE", "IG_SUSPENDED"].includes(error.code)) {
+  if (error && [
+    "IG_SESSION_INVALID",
+    "IG_CHALLENGE",
+    "IG_SUSPENDED",
+    "IG_CREDENTIALS_MISSING",
+    "IG_CREDENTIALS_INVALID",
+    "IG_SESSION_PARAMS_MISSING"
+  ].includes(error.code)) {
     let langKey = error.code === "IG_CHALLENGE"
       ? "sessionChallenge"
       : error.code === "IG_SUSPENDED" ? "sessionSuspended" : "sessionInvalid";
