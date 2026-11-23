@@ -10,7 +10,8 @@ function state() {
       globalMutedUntil: 0,
       sleepingThreads: Object.create(null),
       limits: Object.create(null),
-      originalSend: null
+      originalSend: null,
+      bypassDepth: 0
     };
   }
   return global.__OUTGOING_CONTROL_STATE__;
@@ -60,6 +61,10 @@ function install(api) {
     const id = threadID == null ? null : String(threadID);
     const now = Date.now();
 
+    // Internal status/confirmation replies bypass only these three controls.
+    // Other wrappers (adult-content guard and latency tracking) still run.
+    if (data.bypassDepth > 0) return originalSend(form, threadID, ...rest);
+
     if (now < data.globalMutedUntil) {
       console.log(`[BOT-OFF] suppressed outgoing message; ${Math.ceil((data.globalMutedUntil - now) / 60000)}m left`);
       return Promise.resolve(undefined);
@@ -94,15 +99,19 @@ function install(api) {
 }
 
 function sendUnrestricted(api, form, threadID, replyToMessageID) {
-  const original = state().originalSend;
-  if (typeof original !== "function") {
-    if (!api || typeof api.sendMessage !== "function") {
-      return Promise.reject(new Error("Instagram sendMessage is unavailable"));
-    }
-    return api.sendMessage(form, threadID, undefined, replyToMessageID);
+  if (!api || typeof api.sendMessage !== "function") {
+    return Promise.reject(new Error("Instagram sendMessage is unavailable"));
   }
-  // InstaClient/FCA surface: sendMessage(form, threadID, callback, replyToMessage).
-  return original(form, threadID, undefined, replyToMessageID);
+  const data = state();
+  // Route through the current API wrapper chain, bypassing only this module's
+  // global mute / thread sleep / limit checks. Adult filtering and latency
+  // tracking remain active. The bypass flag is checked synchronously.
+  data.bypassDepth += 1;
+  try {
+    return api.sendMessage(form, threadID, undefined, replyToMessageID);
+  } finally {
+    data.bypassDepth -= 1;
+  }
 }
 
 function setGlobalMute(minutes) {
