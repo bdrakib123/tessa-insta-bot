@@ -52,9 +52,12 @@ let restartTimer = null;
 let forceExitTimer = null;
 let serverClosed = false;
 let restartCount = 0;
+let childStartedAt = 0;
 
 const MAX_RESTARTS = 10;
 const RESTART_DELAY = 3000;
+const STABLE_RUNTIME_MS = 5 * 60 * 1000;
+const FATAL_SESSION_EXIT_CODE = 78;
 
 // ============================================================
 // LARGE HTML LOG BLOCKER
@@ -245,6 +248,8 @@ function startTessa() {
         }
     );
 
+    childStartedAt = Date.now();
+
     logDiagnostic(
         "DIAG-SUPERVISOR",
         `child spawned childPid=${child.pid} restartCount=${restartCount}`
@@ -301,6 +306,19 @@ function startTessa() {
                 process.exit(0);
             }
             return;
+        }
+
+        if (code === FATAL_SESSION_EXIT_CODE) {
+            log.err("TESSA", "Instagram session is rejected or requires a security checkpoint. Automatic restart stopped; fix the session before starting again.");
+            shutdown("FATAL_INSTAGRAM_SESSION");
+            return;
+        }
+
+        const runtimeMs = childStartedAt ? Date.now() - childStartedAt : 0;
+        childStartedAt = 0;
+        if (runtimeMs >= STABLE_RUNTIME_MS && restartCount > 0) {
+            log.info("TESSA", `Stable runtime reached (${Math.round(runtimeMs / 1000)}s). Resetting restart counter.`);
+            restartCount = 0;
         }
 
         log.warn(
