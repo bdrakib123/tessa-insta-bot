@@ -1,102 +1,61 @@
+const control = require("../utils/outgoingControl");
+
 module.exports = {
-	config: {
-		name: "off",
-		version: "1.0",
-		author: "Hoon",
-		role: 2,
-		countDown: 5,
-		shortDescription: "নির্দিষ্ট সময়ের জন্য বটকে ঘুম পাড়ানোর সিস্টেম",
-		category: "System"
-	},
+  config: {
+    name: "off",
+    version: "2.0",
+    author: "Hoon",
+    role: 2,
+    countDown: 5,
+    shortDescription: "শুধু বর্তমান DM thread-এ বটকে কিছু সময়ের জন্য ঘুম পাড়ান",
+    category: "System"
+  },
 
-	onLoad: async function ({ api }) {
-		// ==============================
-		// GLOBAL DATA INITIALIZE
-		// ==============================
-		if (!global.__OFF_DATA__) {
-			global.__OFF_DATA__ = {};
-		}
+  onLoad({ api }) {
+    control.install(api);
+  },
 
-		// আগে থেকেই Hook থাকলে আবার বসাবে না
-		if (global.__OFF_HOOK_INSTALLED__) {
-			console.log("[OFF] Hook already installed.");
-			return;
-		}
+  async onStart({ api, event, args }) {
+    const threadID = String(event.threadID);
+    const action = String(args[0] || "").toLowerCase();
 
-		// api না পাওয়া গেলে Hook install হবে না
-		if (!api || typeof api.sendMessage !== "function") {
-			console.log("[OFF] ❌ api.sendMessage পাওয়া যায়নি। Hook install হয়নি.");
-			return;
-		}
+    if (["on", "wake", "0"].includes(action)) {
+      control.setThreadSleep(threadID, 0);
+      // setThreadSleep(0) is not used for waking; overwrite the stored deadline.
+      const data = global.__OUTGOING_CONTROL_STATE__;
+      if (data?.sleepingThreads) delete data.sleepingThreads[threadID];
+      return control.sendUnrestricted(
+        api,
+        "🟢 এই DM thread-এ Bot আবার ON করা হয়েছে।",
+        threadID,
+        event.messageID
+      );
+    }
 
-		const originalSendMessage = api.sendMessage.bind(api);
+    if (action === "status") {
+      const status = control.getThreadSleep(threadID);
+      const text = status.remainingMs > 0
+        ? `😴 এই DM thread-এ Bot OFF আছে। আর প্রায় ${Math.ceil(status.remainingMs / 60000)} মিনিট ঘুমাবে।`
+        : "🟢 এই DM thread-এ Bot স্বাভাবিকভাবে ON আছে।";
+      return control.sendUnrestricted(api, text, threadID, event.messageID);
+    }
 
-		// Global Message Interceptor / Hook
-		api.sendMessage = function (...args) {
-			let msgThreadID = null;
+    const minutes = action ? Number(action) : 5;
+    if (!Number.isInteger(minutes) || minutes <= 0) {
+      return control.sendUnrestricted(
+        api,
+        "ব্যবহার:\n/off — ৫ মিনিটের জন্য এই DM বন্ধ\n/off 10 — ১০ মিনিট\n/off status — অবস্থা\n/off on — এখনই চালু",
+        threadID,
+        event.messageID
+      );
+    }
 
-			if (typeof args[1] === "string" || typeof args[1] === "number") {
-				msgThreadID = String(args[1]);
-			} else if (args[1]?.threadID) {
-				msgThreadID = String(args[1].threadID);
-			} else if (args[0]?.threadID) {
-				msgThreadID = String(args[0].threadID);
-			}
-
-			if (!msgThreadID) {
-				return originalSendMessage(...args);
-			}
-
-			const groupData = global.__OFF_DATA__[msgThreadID];
-
-			// ==============================
-			// SLEEP CHECK
-			// ==============================
-			if (groupData && groupData.sleepUntil) {
-				const currentTime = Date.now();
-
-				// সময় পার না হওয়া পর্যন্ত বট কোনো মেসেজ সেন্ড করবে না
-				if (currentTime < groupData.sleepUntil) {
-					return;
-				}
-			}
-
-			return originalSendMessage(...args);
-		};
-
-		global.__OFF_HOOK_INSTALLED__ = true;
-
-		console.log("====================================");
-		console.log("[OFF] ✅ Sleep System Hook Installed");
-		console.log("====================================");
-	},
-
-	onStart: async function ({ api, event, args, message }) {
-		const threadID = String(event.threadID);
-
-		if (!global.__OFF_DATA__) {
-			global.__OFF_DATA__ = {};
-		}
-
-		// ডিফল্ট টাইম: ৫ মিনিট
-		let minutes = 5;
-
-		// ইনপুট মিনিট রিড করা
-		if (args[0]) {
-			const inputMin = parseInt(args[0]);
-			if (!isNaN(inputMin) && inputMin > 0) {
-				minutes = inputMin;
-			}
-		}
-
-		const sleepMs = minutes * 60 * 1000;
-		const replyMsg = `𝐎𝐤 𝐁𝐨𝐬𝐬 𝐚𝐦𝐢 ${minutes} 𝐦𝐢𝐧𝐮𝐭𝐞 𝐠𝐮𝐦𝐚𝐥𝐚𝐦 𝐚𝐩𝐧𝐢𝐨 𝐠𝐮𝐦𝐚𝐧.`;
-
-		// প্রথমে নিশ্চিতকরণ মেসেজ পাঠাবে, তারপর ওই গ্রুপের জন্য বট অফ হবে
-		return message.reply(replyMsg, () => {
-			global.__OFF_DATA__[threadID] = {
-				sleepUntil: Date.now() + sleepMs
-			};
-		}, event.messageID);
-	}
+    control.setThreadSleep(threadID, minutes);
+    return control.sendUnrestricted(
+      api,
+      `😴 এই DM thread-এ Bot ${minutes} মিনিটের জন্য OFF করা হয়েছে। অন্য DM thread-গুলো স্বাভাবিকভাবে চলবে। সময় শেষ হলে নিজে থেকেই ON হবে।`,
+      threadID,
+      event.messageID
+    );
+  }
 };
