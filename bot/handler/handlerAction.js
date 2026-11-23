@@ -6,6 +6,7 @@
 const createFuncMessage = require("../utils/message");
 const handlerEvents = require("./handlerEvents");
 const { logger } = require("../utils");
+const adultOutgoing = require("./adultOutgoing");
 
 // The sub-handlers are async and fire in parallel (upstream order), so their
 // promises are not awaited here. An un-awaited rejection — e.g. a send that hits
@@ -31,7 +32,14 @@ module.exports = function handlerActionFactory(api) {
   return async function handlerAction(event) {
     const message = createFuncMessage(api, event);
 
-    const handlerChat = await handlerEvents(api)(event, message);
+    // Install the outbound adult-content guard once per API client and keep
+    // the originating Instagram event in async context for accurate admin logs.
+    adultOutgoing.install(api, global.db?.usersData);
+    const handlerChat = await adultOutgoing.runWithEvent(
+      event,
+      global.db?.usersData,
+      () => handlerEvents(api)(event, message)
+    );
     if (!handlerChat) return;
 
     const { onAnyEvent, onFirstChat, onStart, onChat, onReply, onEvent, handlerEvent, onReaction, typ, presence, read_receipt } = handlerChat;
