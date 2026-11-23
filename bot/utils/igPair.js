@@ -51,6 +51,163 @@ function drawCircle(ctx, image, x, y, size) {
   ctx.restore();
 }
 
+
+function collectThreadUsers(threadInfo) {
+  if (!threadInfo || typeof threadInfo !== "object") return [];
+
+  const records = new Map();
+  const add = (raw, fallbackID) => {
+    if (raw == null) return;
+    const item = typeof raw === "string" || typeof raw === "number" ? { id: raw } : raw;
+    if (!item || typeof item !== "object") return;
+    const id = item.id ?? item.pk ?? item.userID ?? item.userId ??
+      item.ig_user_id ?? item.interop_messaging_user_fbid ?? fallbackID;
+    if (id == null || String(id).trim() === "") return;
+    const key = String(id);
+    const previous = records.get(key) || { id: key };
+    records.set(key, {
+      ...previous,
+      ...item,
+      id: key,
+      name: item.name || item.fullName || item.full_name ||
+        item.username || previous.name || null
+    });
+  };
+
+  const userInfo = threadInfo.userInfo ?? threadInfo.users ?? threadInfo.participants ?? [];
+  if (Array.isArray(userInfo)) {
+    for (const user of userInfo) add(user);
+  } else if (userInfo && typeof userInfo === "object") {
+    for (const [id, user] of Object.entries(userInfo)) add(user, id);
+  }
+
+  const ids = threadInfo.participantIDs ?? threadInfo.participantIds ??
+    threadInfo.participantsIDs ?? threadInfo.usersIds ?? [];
+  if (Array.isArray(ids)) {
+    for (const participant of ids) add(participant);
+  } else if (ids && typeof ids === "object") {
+    for (const [id, participant] of Object.entries(ids)) add(participant, id);
+  }
+
+  return [...records.values()];
+}
+
+function unwrapUserInfo(result, userID) {
+  if (!result) return null;
+  if (Array.isArray(result)) {
+    return result.find(item => String(item?.id ?? item?.pk ?? item?.userID) === String(userID)) || result[0] || null;
+  }
+  if (typeof result !== "object") return null;
+  return result[String(userID)] || result[userID] ||
+    (result.user || result.profile || result.data || result);
+}
+
+async function getName(usersData, api, userID, fallback = "Instagram User") {
+  const id = String(userID);
+  try {
+    const cached = usersData && typeof usersData.getName === "function"
+      ? await usersData.getName(id)
+      : null;
+    if (cached && String(cached).trim()) return String(cached).trim();
+  } catch (_) {}
+
+  try {
+    const cachedUser = usersData && typeof usersData.get === "function"
+      ? await usersData.get(id)
+      : null;
+    const cachedName = cachedUser?.name || cachedUser?.fullName || cachedUser?.username;
+    if (cachedName && String(cachedName).trim()) return String(cachedName).trim();
+  } catch (_) {}
+
+  let profile = null;
+  try {
+    if (typeof api.getUserProfile === "function") {
+      profile = await api.getUserProfile(id);
+    } else if (typeof api.getUserInfoV2 === "function") {
+      profile = unwrapUserInfo(await api.getUserInfoV2(id), id);
+    } else if (typeof api.getUserInfo === "function") {
+      profile = unwrapUserInfo(await api.getUserInfo(id), id);
+    }
+  } catch (_) {}
+
+  const name = profile?.full_name || profile?.fullName || profile?.name ||
+    profile?.username || profile?.handle;
+  if (name && String(name).trim()) {
+    const cleanName = String(name).trim();
+    try {
+      if (usersData && typeof usersData.set === "function") {
+        await usersData.set(id, cleanName, "name");
+      }
+    } catch (_) {}
+    return cleanName;
+  }
+  return String(fallback || "Instagram User");
+}
+
+function normalizeGender(value) {
+  if (value == null) return null;
+  if (typeof value === "number" || /^\\d+$/.test(String(value))) {
+    const number = Number(value);
+    if (number === 1) return "FEMALE";
+    if (number === 2) return "MALE";
+  }
+  const gender = String(value).toUpperCase();
+  if (gender.includes("FEMALE") || gender === "F") return "FEMALE";
+  if (gender.includes("MALE") || gender === "M") return "MALE";
+  return null;
+}
+
+async function getUserGender(api, user) {
+  const id = String(user?.id || "");
+  const direct = normalizeGender(user?.gender);
+  if (direct) return direct;
+  try {
+    if (id && typeof api.getUserProfile === "function") {
+      const profile = await api.getUserProfile(id);
+      const gender = normalizeGender(profile?.gender);
+      if (gender) return gender;
+    }
+    if (id && typeof api.getUserInfoV2 === "function") {
+      const info = unwrapUserInfo(await api.getUserInfoV2(id), id);
+      const gender = normalizeGender(info?.gender);
+      if (gender) return gender;
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function getAvatar(api, userID, displayName, color) {
+  try {
+    if (typeof api.getProfilePictureV2 === "function") {
+      const picture = await api.getProfilePictureV2(String(userID), { size: 640 });
+      const url = typeof picture === "string"
+        ? picture
+        : picture?.hd || picture?.url || picture?.thumb || picture?.profile_pic_url;
+      if (url) return await Canvas.loadImage(url);
+    }
+    if (typeof api.getProfilePictureUrl === "function") {
+      const url = await api.getProfilePictureUrl(String(userID));
+      if (url) return await Canvas.loadImage(url);
+    }
+  } catch (error) {
+    console.warn("[IG-PAIR] Avatar lookup failed for " + userID + ":", error.message);
+  }
+
+  const canvas = Canvas.createCanvas(320, 320);
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 320, 320);
+  gradient.addColorStop(0, color || "#7b68ee");
+  gradient.addColorStop(1, "#171b3b");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 320, 320);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 132px Arial";
+  ctx.fillText(String(displayName || "?").trim().charAt(0).toUpperCase() || "?", 160, 165);
+  return await Canvas.loadImage(canvas.toBuffer("image/png"));
+}
+
 async function runMatch({ api, message, event, usersData, args = [], mode = "pair" }) {
   let outputPath;
   try {
