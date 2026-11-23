@@ -6,123 +6,40 @@ const Canvas = require("canvas");
 const { resolveExplicitTarget } = require("./igTarget");
 const { getStreamFromURL } = global.utils;
 
-const BACKGROUND_URL = "https://drive.google.com/uc?export=download&id=19QEwghmb2jOmmqeFG-9ouAWYtQyHd0NF";
+const BACKGROUNDS = [
+  { id: 1, url: "https://drive.google.com/uc?export=download&id=14tE4z8bZDv_Xco8V1WUgE4g0uZ-5CVYi", type: "normal", pos: [{ x: 385, y: 40, w: 180, h: 180 }, { x: 585, y: 180, w: 180, h: 180 }] },
+  { id: 2, url: "https://drive.google.com/uc?export=download&id=1fMiWIjFjJk9q89JPyAYU4LHHfoM_3N4w", type: "normal", pos: [{ x: 385, y: 40, w: 180, h: 180 }, { x: 585, y: 180, w: 180, h: 180 }] },
+  { id: 3, url: "https://drive.google.com/uc?export=download&id=1BJQy4sj7lStDL1flpuZROuav2Ez2Wy21", type: "normal", pos: [{ x: 385, y: 40, w: 180, h: 180 }, { x: 585, y: 180, w: 180, h: 180 }] },
+  { id: 4, url: "https://drive.google.com/uc?export=download&id=1v3ix13pgp9Lkbl7MaF968SNPTOlkf_Y_", type: "circle", pos: [{ x: 115, y: 185, size: 200 }, { x: 955, y: 185, size: 200 }] },
+  { id: 5, url: "https://drive.google.com/uc?export=download&id=19QEwghmb2jOmmqeFG-9ouAWYtQyHd0NF", type: "normal", pos: [{ x: 111, y: 175, w: 330, h: 330 }, { x: 1018, y: 173, w: 330, h: 330 }] },
+  { id: 6, url: "https://drive.google.com/uc?export=download&id=1O9iMotJXZxXHy8fdT-w7MG7es8-OE_VI", type: "circle", pos: [{ x: 380, y: 35, size: 180 }, { x: 583, y: 185, size: 180 }] },
+  { id: 7, url: "https://drive.google.com/uc?export=download&id=1rAIJ0Z4pBCfd_1HrjRYEdKi22NvMzgvI", type: "normal", pos: [{ x: 120, y: 170, w: 300, h: 300 }, { x: null, y: 170, w: 300, h: 300 }] },
+  { id: 8, url: "https://drive.google.com/uc?export=download&id=1gOs0rosaWNZWq5OsoDaWoGE41hqn4DRd", type: "circle", pos: [{ x: 65, y: 104, size: 210 }, { x: 460, y: 104, size: 210 }] },
+  { id: 9, type: "dynamic" },
+  { id: 10, type: "dynamic" },
+  { id: 11, type: "dynamic" },
+  { id: 12, url: "https://drive.google.com/uc?export=download&id=1_3FpXsHNhuVgP_i39a_AIqDuSNatS3VA", type: "circle", pos: [{ x: 93, y: 111, size: 190 }, { x: 434, y: 107, size: 190 }] },
+  { id: 13, url: "https://drive.google.com/uc?export=download&id=1aWij6G1FgYDAVtdXALrocCA6xQzC5MMV", type: "circle", pos: [{ x: 93, y: 111, size: 190 }, { x: 434, y: 107, size: 190 }] },
+  { id: 14, url: "https://drive.google.com/uc?export=download&id=1pVnWlpZt0F1w0sTwgU3zJWiRkKHygikk", type: "circle", pos: [{ x: 93, y: 111, size: 190 }, { x: 434, y: 107, size: 190 }] },
+  { id: 15, url: "https://drive.google.com/uc?export=download&id=15B3leUy_R5GBCXnue32rmzcZIhE834J5", type: "circle", pos: [{ x: 93, y: 111, size: 190 }, { x: 435, y: 109, size: 190 }] },
+  { id: 16, url: "https://drive.google.com/uc?export=download&id=1ZChRQCsk2yuIegxM2jLNEeJw-H-GKH_B", type: "auto" },
+  { id: 17, url: "https://drive.google.com/uc?export=download&id=1RPPLrxmvIxYZfq4uq8X9jAwgKBZ99_sJ", type: "auto" },
+  { id: 18, url: "https://drive.google.com/uc?export=download&id=1DszvUg3yAGaMowwgaDcmo4IRwvUg7ooz", type: "auto" },
+  { id: 19, url: "https://drive.google.com/uc?export=download&id=1g4C6PWgOjDrD32SACXvBauY_Put-rzCG", type: "auto" },
+  { id: 20, url: "https://drive.google.com/uc?export=download&id=14lfFgwJQVYhyPoOqXh3Qbe1wjpqEblol", type: "auto" },
+  { id: 21, url: "https://drive.google.com/uc?export=download&id=1hRNq0c76Ux3_YmuJey6pbgf4_mRD2ZVc", type: "auto" },
+  { id: 22, url: "https://drive.google.com/uc?export=download&id=1FYNSWQJxQWuyUy62t7naOYiuaidquOIP", type: "auto" },
+  { id: 23, url: "https://drive.google.com/uc?export=download&id=1IigkLb4L65nv_pYgj9feaNNzQ90oKtiU", type: "auto" },
+  { id: 24, url: "https://drive.google.com/uc?export=download&id=1Nqsufx32pK1Os6uzH2YAXWv0HYoITxGy", type: "auto" },
+  { id: 25, url: "https://drive.google.com/uc?export=download&id=1Mp--OY1I1i183ORNDeDot8UB3JDYzRn-", type: "auto" }
+];
 
-function normalizeGender(value) {
-  if (typeof value === "number") {
-    if ([1, 3, 8].includes(value)) return "FEMALE";
-    if ([2, 4, 9].includes(value)) return "MALE";
-    return null;
-  }
-  if (typeof value !== "string") return null;
-  const v = value.trim().toUpperCase();
-  if (["F", "FEMALE", "WOMAN"].includes(v) || ["1", "3", "8"].includes(v)) return "FEMALE";
-  if (["M", "MALE", "MAN"].includes(v) || ["2", "4", "9"].includes(v)) return "MALE";
-  return null;
-}
-
-function idOf(user, fallback) {
-  const id = user?.id ?? user?.pk ?? user?.userId ?? user?.user_id ??
-    user?.uid ?? user?.interop_messaging_user_fbid ?? fallback;
-  return id == null ? "" : String(id);
-}
-
-function collectThreadUsers(info) {
-  const found = new Map();
-  const add = (user, fallback) => {
-    if (typeof user === "string" || typeof user === "number") {
-      const id = String(user);
-      if (id) found.set(id, { id });
-      return;
-    }
-    if (!user || typeof user !== "object") return;
-    const id = idOf(user, fallback);
-    if (id) found.set(id, { ...(found.get(id) || {}), ...user, id });
-  };
-
-  const addList = value => {
-    if (Array.isArray(value)) value.forEach(user => add(user));
-    else if (value && typeof value === "object") {
-      for (const [key, user] of Object.entries(value)) add(user, key);
-    }
-  };
-
-  if (info && typeof info === "object") {
-    addList(info.users);
-    addList(info.participants);
-    addList(info.members);
-    addList(info.userInfo);
-    addList(info.participantIDs);
-    addList(info.usersInfo);
-    addList(info.thread?.users);
-    addList(info.thread?.participants);
-  }
-  return [...found.values()];
-}
-
-async function getUserGender(api, user) {
-  const existing = normalizeGender(user?.gender ?? user?.sex ?? user?.genderType);
-  if (existing) return existing;
-  if (typeof api.getUserInfo !== "function") return null;
-  try {
-    const info = await api.getUserInfo(String(user.id));
-    const fresh = info?.[String(user.id)] || info?.user || info;
-    return normalizeGender(fresh?.gender ?? fresh?.sex ?? fresh?.genderType);
-  } catch {
-    return null;
-  }
-}
-
-async function getName(usersData, api, uid, fallback) {
-  try {
-    const name = await usersData?.getName?.(String(uid));
-    if (name) return name;
-  } catch {}
-  try {
-    const info = await api.getUserInfo?.(String(uid));
-    const user = info?.[String(uid)] || info?.user || info;
-    const name = user?.full_name || user?.fullName || user?.name ||
-      [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-    if (name) return name;
-  } catch {}
-  return fallback || "Instagram User";
-}
-
-async function getAvatar(api, uid, name, color) {
-  try {
-    if (typeof api.getProfilePictureV2 === "function") {
-      const result = await api.getProfilePictureV2(String(uid), { size: 640 });
-      const url = typeof result === "string" ? result :
-        result?.hd || result?.url || result?.thumb || result?.uri;
-      if (url) return await Canvas.loadImage(url);
-    }
-  } catch (error) {
-    console.warn("[IG-PAIR] Avatar lookup failed:", error.message);
-  }
-
-  const image = Canvas.createCanvas(330, 330);
-  const ctx = image.getContext("2d");
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 330, 330);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 100px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const initials = String(name || "U").trim().split(/\s+/).map(x => x[0]).filter(Boolean).join("").slice(0, 2).toUpperCase();
-  ctx.fillText(initials || "U", 165, 165);
-  return image;
-}
-
-async function getBackground() {
-  try {
-    const stream = await getStreamFromURL(BACKGROUND_URL);
-    const chunks = [];
-    for await (const chunk of stream) chunks.push(chunk);
-    return await Canvas.loadImage(Buffer.concat(chunks));
-  } catch (error) {
-    console.warn("[IG-PAIR] Background unavailable, using generated background:", error.message);
-    return null;
-  }
+async function loadBackground(background) {
+  if (!background?.url) return null;
+  const stream = await getStreamFromURL(background.url);
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return await Canvas.loadImage(Buffer.concat(chunks));
 }
 
 function drawCircle(ctx, image, x, y, size) {
@@ -194,14 +111,29 @@ async function runMatch({ api, message, event, usersData, args = [], mode = "pai
     const name1 = await getName(usersData, api, senderID, senderEntry?.name || senderEntry?.fullName || "You");
     const name2 = await getName(usersData, api, targetID, targetEntry?.name || targetEntry?.fullName || "Partner");
 
+    // Pair restores the original 25-background rotation. PRS keeps background #5.
+    const requestedBg = mode === "pair" && /^\d+$/.test(String(args?.[0] || ""))
+      ? Number(args[0])
+      : null;
+    const selectedBg = mode === "pair"
+      ? (requestedBg ? BACKGROUNDS.find(bg => bg.id === requestedBg) : BACKGROUNDS[Math.floor(Math.random() * BACKGROUNDS.length)])
+      : BACKGROUNDS.find(bg => bg.id === 5);
+
+    if (!selectedBg) {
+      return message.reply("⚠️ Background ID 1-25 এর মধ্যে দাও। Example: .pair 16");
+    }
+
     const [avatar1, avatar2, background] = await Promise.all([
       getAvatar(api, senderID, name1, "#ff6b9a"),
       getAvatar(api, targetID, name2, "#7b68ee"),
-      getBackground()
+      loadBackground(selectedBg).catch(error => {
+        console.warn("[IG-PAIR] Background " + selectedBg.id + " failed:", error.message);
+        return null;
+      })
     ]);
 
-    const width = background?.width || 1400;
-    const height = background?.height || 820;
+    const width = background?.width || (selectedBg.type === "dynamic" ? 900 : 1400);
+    const height = background?.height || (selectedBg.type === "dynamic" ? 500 : 820);
     const canvas = Canvas.createCanvas(width, height);
     const ctx = canvas.getContext("2d");
 
@@ -216,30 +148,107 @@ async function runMatch({ api, message, event, usersData, args = [], mode = "pai
       ctx.fillRect(0, 0, width, height);
     }
 
-    const avatarSize = Math.min(330, Math.floor(height * 0.42));
-    const y = Math.floor((height - avatarSize) / 2);
-    const x1 = Math.floor(width * 0.08);
-    const x2 = width - x1 - avatarSize;
-    drawCircle(ctx, avatar1, x1, y, avatarSize);
-    drawCircle(ctx, avatar2, x2, y, avatarSize);
-
-    ctx.textAlign = "center";
-    ctx.shadowColor = "#ff4d8d";
-    ctx.shadowBlur = 24;
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 86px sans-serif";
-    ctx.fillText(mode === "pair" ? "❤️" : "💗", width / 2, height * 0.39);
     const percent = mode === "pair"
       ? Math.floor(Math.random() * 31) + 70
       : Math.floor(Math.random() * 101);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 64px sans-serif";
-    ctx.fillText(percent + "%", width / 2, height * 0.52);
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(name1.slice(0, 24), x1 + avatarSize / 2, y + avatarSize + 58);
-    ctx.fillText(name2.slice(0, 24), x2 + avatarSize / 2, y + avatarSize + 58);
+    const compatibility = Math.floor(Math.random() * 21) + 80;
+
+    if (selectedBg.type === "dynamic") {
+      // Original dynamic templates 9, 10 and 11.
+      const glow = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, width * 0.7);
+      glow.addColorStop(0, "#4b194d");
+      glow.addColorStop(0.55, "#171b3b");
+      glow.addColorStop(1, "#050713");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+      for (let i = 0; i < 90; i++) {
+        ctx.globalAlpha = Math.random() * 0.8 + 0.2;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(Math.random() * width, Math.random() * height, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+      const radius = 92;
+      for (const [avatar, cx, colors] of [
+        [avatar1, 175, ["#ff0080", "#ff4d6d", "#ff00cc"]],
+        [avatar2, width - 175, ["#00e5ff", "#7b68ee", "#ff00cc"]]
+      ]) {
+        const ring = ctx.createLinearGradient(cx - radius, 0, cx + radius, 0);
+        ring.addColorStop(0, colors[0]); ring.addColorStop(0.5, colors[1]); ring.addColorStop(1, colors[2]);
+        ctx.save();
+        ctx.shadowColor = colors[1]; ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.arc(cx, height / 2, radius + 9, 0, Math.PI * 2);
+        ctx.strokeStyle = ring; ctx.lineWidth = 10; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, height / 2, radius, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(avatar, cx - radius, height / 2 - radius, radius * 2, radius * 2);
+        ctx.restore();
+      }
+      ctx.textAlign = "center";
+      ctx.shadowColor = "#ff4d6d"; ctx.shadowBlur = 20;
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 76px sans-serif";
+      ctx.fillText("❤️", width / 2, height / 2 - 12);
+      ctx.fillStyle = "#00f7ff"; ctx.font = "bold 52px sans-serif";
+      ctx.fillText(percent + "%", width / 2, height / 2 + 65);
+      ctx.shadowBlur = 0; ctx.font = "bold 25px sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(name1.split(/\s+/)[0], 175, height / 2 + 145);
+      ctx.fillText(name2.split(/\s+/)[0], width - 175, height / 2 + 145);
+      ctx.font = "bold 23px sans-serif"; ctx.fillStyle = "#ffd6e7";
+      ctx.fillText("❀ " + compatibility + "% SOUL", width / 2, height - 28);
+    } else {
+      const avatarSize = selectedBg.type === "auto" ? Math.floor(width * 0.28) : null;
+      const positions = selectedBg.type === "auto"
+        ? [
+            { x: width * 0.20 - avatarSize / 2, y: height * 0.55 - avatarSize / 2, size: avatarSize },
+            { x: width * 0.80 - avatarSize / 2, y: height * 0.55 - avatarSize / 2, size: avatarSize }
+          ]
+        : selectedBg.pos.map((p, index) => ({
+            x: p.x == null ? width - p.w - 120 : p.x,
+            y: p.y,
+            size: p.size,
+            w: p.w,
+            h: p.h,
+            circle: selectedBg.type === "circle"
+          }));
+
+      positions.forEach((pos, index) => {
+        const avatar = index === 0 ? avatar1 : avatar2;
+        const size = pos.size || pos.w;
+        const x = pos.x, y = pos.y;
+        if (pos.circle || selectedBg.type === "auto") {
+          drawCircle(ctx, avatar, x, y, size);
+          // Original templates 16-25 used circular avatars with a gold frame.
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x + size / 2, y + size / 2, size / 2 + 2, 0, Math.PI * 2);
+          ctx.strokeStyle = "#f5d36b";
+          ctx.lineWidth = 4;
+          ctx.shadowColor = "#f5d36b";
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.drawImage(avatar, x, y, pos.w, pos.h);
+        }
+      });
+
+      if (selectedBg.type === "auto") {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.font = "bold " + Math.max(22, Math.round(width * 0.035)) + "px Arial";
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "rgba(0,0,0,0.9)";
+        ctx.lineWidth = 5;
+        ctx.shadowColor = "rgba(0,0,0,0.8)";
+        ctx.shadowBlur = 8;
+        const nameY = positions[0].y + positions[0].size + 15;
+        ctx.strokeText(name1.trim().split(/\s+/)[0], positions[0].x + positions[0].size / 2, nameY);
+        ctx.fillText(name1.trim().split(/\s+/)[0], positions[0].x + positions[0].size / 2, nameY);
+        ctx.strokeText(name2.trim().split(/\s+/)[0], positions[1].x + positions[1].size / 2, nameY);
+        ctx.fillText(name2.trim().split(/\s+/)[0], positions[1].x + positions[1].size / 2, nameY);
+        ctx.restore();
+      }
+    }
 
     outputPath = path.join(os.tmpdir(), `ig-${mode}-${process.pid}-${crypto.randomUUID()}.png`);
     await fs.writeFile(outputPath, canvas.toBuffer("image/png"));
