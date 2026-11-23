@@ -108,6 +108,26 @@ async function getTop(type, limit = 10) {
     .slice(0, limit);
 }
 
+async function getThreadActivity(days = 30) {
+  const data = await readState();
+  const windowMs = Math.max(1, Number(days) || 30) * 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - windowMs;
+  const latest = new Map();
+
+  for (const item of data.events) {
+    if (!item?.threadID) continue;
+    const createdAt = Number(item.createdAt) || 0;
+    if (createdAt < cutoff) continue;
+    const id = String(item.threadID);
+    const previous = latest.get(id) || 0;
+    if (createdAt > previous) latest.set(id, createdAt);
+  }
+
+  return [...latest.entries()]
+    .map(([threadID, lastActivity]) => ({ threadID, lastActivity }))
+    .sort((a, b) => b.lastActivity - a.lastActivity);
+}
+
 async function getCount(type, key) {
   const data = await readState();
   const source = type === "user" ? data.users :
