@@ -50,6 +50,7 @@ function collectThreadUsers(info) {
   if (info && typeof info === "object") {
     addList(info.users);
     addList(info.participants);
+    addList(info.members);
     addList(info.userInfo);
     addList(info.participantIDs);
     addList(info.usersInfo);
@@ -143,7 +144,16 @@ async function runMatch({ api, message, event, usersData, args = [], mode = "pai
     if (!targetID && typeof api.getThreadInfo === "function") {
       try {
         const threadInfo = await api.getThreadInfo(String(event.threadID));
+        // HoonICA maps Instagram thread details to threadID, participantIDs,
+        // userInfo, isGroup and messageCount. messageCount is only the loaded
+        // message preview count, not a lifetime total.
         threadUsers = collectThreadUsers(threadInfo);
+        console.log("[IG-PAIR] Thread snapshot:", {
+          threadID: threadInfo?.threadID || String(event.threadID),
+          isGroup: threadInfo?.isGroup ?? null,
+          messageCount: threadInfo?.messageCount ?? null,
+          participantRecords: threadUsers.length
+        });
       } catch (error) {
         console.warn("[IG-PAIR] Thread participant lookup unavailable:", error.message);
       }
