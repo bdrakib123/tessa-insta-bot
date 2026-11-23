@@ -66,7 +66,9 @@ function readCookie() {
 
 async function connect(cookieData, sessionParams) {
   for (let attempt = 0; ; attempt += 1) {
-    const native = new InstaAPI(cookieData, {
+    let native;
+    try {
+      native = new InstaAPI(cookieData, {
       sessionParams,
       deviceFile: DEVICE_FILE,
       appStateFile: APPSTATE_FILE,
@@ -88,7 +90,15 @@ async function connect(cookieData, sessionParams) {
       // the package, not patched here. Applied on the native client so it is in
       // force before the first send.
       sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config)
-    });
+      });
+    } catch (error) {
+      // A malformed/missing sessionid is a local credential problem, not a
+      // transient network failure. Tag it so the supervisor does not retry it.
+      if (/sessionid missing from cookie|cookie must be a string/i.test(String(error.message || error))) {
+        error.code = "IG_CREDENTIALS_INVALID";
+      }
+      throw error;
+    }
     try {
       const info = await native.init();
       return { native, info };
@@ -109,7 +119,9 @@ async function loginBot() {
 
   const cookieData = readCookie();
   if (!cookieData) {
-    throw new Error(getText("login", "noCookie"));
+    const error = new Error(getText("login", "noCookie"));
+    error.code = "IG_CREDENTIALS_MISSING";
+    throw error;
   }
 
   let sessionParams = readSessionParams();
