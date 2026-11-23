@@ -7,7 +7,7 @@ const bypassContext = new AsyncLocalStorage();
 let fallbackContext = null;
 
 const SAFE_RESPONSE = "Sorry, I can't talk about 18+ content.";
-const LOG_THREAD_ID = "1670256151127899";
+const LOG_THREAD_ID = "1829332271542655";
 
 function extractText(form) {
     if (typeof form === "string")
