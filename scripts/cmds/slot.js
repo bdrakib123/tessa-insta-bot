@@ -6,28 +6,35 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Instagram/ICA edit requests can hang for a long time.
 // Race each edit against a short deadline and always consume late rejections.
 async function safeEdit(api, text, messageID) {
-  if (!api || typeof api.editMessage !== "function" || !messageID) return false;
+  if (!api || typeof api.editMessage !== "function" || !messageID) {
+    return false;
+  }
 
-  let timer;
   try {
-    const editPromise = Promise.resolve().then(() =>
-      api.editMessage(text, messageID)
-    );
-    const timeoutPromise = new Promise((_, reject) => {
-      timer = setTimeout(() => {
-        const error = new Error("Message edit timed out");
-        error.code = "SLOT_EDIT_TIMEOUT";
-        reject(error);
-      }, 8000);
-    });
+    // Wait for the real Instagram response. A timeout cannot cancel
+    // the underlying request and may cause an old frame to appear later.
+    const result = await api.editMessage(text, messageID);
 
-    await Promise.race([editPromise, timeoutPromise]);
+    if (result === false || result == null) {
+      const error =
+        api.lastEditError ||
+        api.api?.message?.lastEditError ||
+        api.api?.lastEditError;
+
+      console.warn(
+        "[slot] Message edit failed:",
+        error?.stack || error?.message || error || "Instagram returned false"
+      );
+      return false;
+    }
+
     return true;
   } catch (error) {
-    console.warn("[slot] Message edit skipped:", error?.code || error?.message || error);
+    console.warn(
+      "[slot] Message edit failed:",
+      error?.stack || error?.message || error
+    );
     return false;
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
 

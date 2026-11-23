@@ -93,3 +93,16 @@ instagram-account.txt
 appstate.json
 device.json
 .env
+
+# ===============================
+# Local diagnostic backups
+# ===============================
+*.before-*.bak
+*.backup-*
+appstate.json.bak
+
+# Local runtime statistics
+database/spam-stats.json
+
+# Accidental temporary file
+tatus --short
