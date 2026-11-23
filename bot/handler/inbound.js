@@ -15,7 +15,7 @@
 // The canonical implementation ships in @eryxenx/insta-chat (>=2.2.0); the local
 // fallbacks below keep the bot working against an older published package.
 
-const pkg = require("@eryxenx/insta-chat");
+const pkg = require("@cexi/hoonica");
 
 const packageBridge = pkg.bridge || null;
 const packageReconcile = pkg.reconcile || null;

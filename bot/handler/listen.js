@@ -17,7 +17,7 @@
 // once safe.
 
 const handlerAction = require("./handlerAction");
-const { EventNormalizer } = require("@eryxenx/insta-chat");
+const { EventNormalizer } = require("@cexi/hoonica");
 const { logger, getText } = require("../utils");
 const watchdog = require("../watchdog");
 const { Deduper, messageKeys, toMillis } = require("./inbound");

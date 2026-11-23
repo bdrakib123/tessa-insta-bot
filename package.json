@@ -8,8 +8,8 @@
     "npm": ">=7.0.0"
   },
   "dependencies": {
+    "@cexi/hoonica": "1.0.1",
     "@distube/ytdl-core": "^4.16.12",
-    "@eryxenx/insta-chat": "2.2.7",
     "@google-cloud/text-to-speech": "^5.4.0",
     "@google/genai": "^1.22.0",
     "@google/generative-ai": "^0.21.0",

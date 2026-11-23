@@ -1,6 +1,6 @@
 const fs = require("fs-extra");
 const path = require("path");
-const { InstaAPI, InstaClient } = require("@eryxenx/insta-chat");
+const { InstaAPI, InstaClient } = require("@cexi/hoonica");
 const { logger, getText } = require("../utils");
 
 const ROOT = path.join(__dirname, "..", "..");
