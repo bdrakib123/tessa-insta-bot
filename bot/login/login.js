@@ -34,7 +34,9 @@ function readSessionParams() {
   if (fromConfig && typeof fromConfig === "object" && Object.keys(fromConfig).length) {
     return fromConfig;
   }
-  return {};
+  // Let InstaAPI load its default session-params.json instead of passing a
+  // truthy empty object, which would suppress the package's file loader.
+  return null;
 }
 
 function applyProxy() {
@@ -68,8 +70,7 @@ async function connect(cookieData, sessionParams) {
   for (let attempt = 0; ; attempt += 1) {
     let native;
     try {
-      native = new InstaAPI(cookieData, {
-        sessionParams,
+      const options = {
         deviceFile: DEVICE_FILE,
         appStateFile: APPSTATE_FILE,
         // Keep the package's own poll floor in step with the bot's requested
@@ -89,8 +90,18 @@ async function connect(cookieData, sessionParams) {
         // handed to the package as its documented option — the throttle lives in
         // the package, not patched here. Applied on the native client so it is in
         // force before the first send.
-        sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config)
-      });
+        sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config),
+        // Reuse the Chromium instance started in Termux. Override this with
+        // INSTAGRAM_BROWSER_URL when the CDP endpoint is hosted elsewhere.
+        browserURL:
+          process.env.INSTAGRAM_BROWSER_URL ||
+          global.InstaBot.config.instagramAccount?.browserURL ||
+          "http://127.0.0.1:9222"
+      };
+      if (sessionParams && Object.keys(sessionParams).length) {
+        options.sessionParams = sessionParams;
+      }
+      native = new InstaAPI(cookieData, options);
     } catch (error) {
       // A malformed/missing sessionid is a local credential problem, not a
       // transient network failure. Tag it so the supervisor does not retry it.
@@ -100,6 +111,21 @@ async function connect(cookieData, sessionParams) {
       throw error;
     }
     try {
+      // Load session params from disk first; if absent, harvest them from the
+      // already-running Termux Chromium through its remote-debugging endpoint.
+      if (typeof native.http?.hasSessionParams === "function" && !native.http.hasSessionParams()) {
+        logger.info("SESSION", "Browser session parameters missing; harvesting through Chromium CDP...");
+        const harvested = await native.refreshSession();
+        if (!harvested || !native.http.hasSessionParams()) {
+          const error = new Error(
+            "Instagram browser session parameters could not be harvested. Check that Termux Chromium is running and INSTAGRAM_BROWSER_URL is reachable."
+          );
+          error.code = "IG_SESSION_PARAMS_MISSING";
+          throw error;
+        }
+        logger.success("SESSION", "Instagram browser session parameters harvested successfully.");
+      }
+
       const info = await native.init();
       return { native, info };
     } catch (error) {
