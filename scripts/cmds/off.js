@@ -20,10 +20,7 @@ module.exports = {
     const action = String(args[0] || "").toLowerCase();
 
     if (["on", "wake", "0"].includes(action)) {
-      control.setThreadSleep(threadID, 0);
-      // setThreadSleep(0) is not used for waking; overwrite the stored deadline.
-      const data = global.__OUTGOING_CONTROL_STATE__;
-      if (data?.sleepingThreads) delete data.sleepingThreads[threadID];
+      control.clearThreadSleep(threadID);
       return control.sendUnrestricted(
         api,
         "🟢 এই DM thread-এ Bot আবার ON করা হয়েছে।",
