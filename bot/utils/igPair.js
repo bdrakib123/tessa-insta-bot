@@ -426,4 +426,4 @@ async function runMatch({ api, message, event, usersData, args = [], mode = "pai
   }
 }
 
-module.exports = { runMatch };
+module.exports = { runMatch, collectThreadUsers, getName };
