@@ -117,7 +117,12 @@ start().catch(async (error) => {
       }
     }
 
-    logger.error("BOT_STARTED", getText("login", langKey));
+    const detailMessage = [
+      "IG_CREDENTIALS_MISSING",
+      "IG_CREDENTIALS_INVALID",
+      "IG_SESSION_PARAMS_MISSING"
+    ].includes(error.code) ? error.message : getText("login", langKey);
+    logger.error("BOT_STARTED", detailMessage);
     // Reserved exit code: the parent supervisor must not retry a rejected
     // session or security checkpoint with the same credentials.
     process.exit(78);
