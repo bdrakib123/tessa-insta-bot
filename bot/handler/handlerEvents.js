@@ -13,6 +13,7 @@ const { logger, getText } = require("../utils");
 const getTime = require("../utils/getTime");
 const createGetText2 = require("./createGetText2");
 const { checkWhitelist, checkThreadWhitelist } = require("./whitelist");
+const { logAdminCommand } = require("./adminCommandLogger");
 
 const nullAndUndefined = [undefined, null];
 
@@ -367,6 +368,11 @@ module.exports = function (api) {
         createMessageSyntaxError(commandName);
         const getLang = createGetText2(langCode, prefix, command);
         await command.onStart({ ...parameters, args, commandName, getLang });
+        // Admin/developer command activity is logged to the configured admin thread.
+        await logAdminCommand({
+          api, command, role, senderID, userData, usersData, threadData,
+          threadID, commandName, args, event
+        });
         timestamps[senderID] = dateNow;
         logger.info("CALL COMMAND", `${commandName} | ${senderID} | ${threadID} | ${args.join(" ")}`);
       } catch (err) {
