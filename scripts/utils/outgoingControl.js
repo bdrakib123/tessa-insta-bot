@@ -122,6 +122,10 @@ function setThreadSleep(threadID, minutes) {
   return until;
 }
 
+function clearThreadSleep(threadID) {
+  delete state().sleepingThreads[String(threadID)];
+}
+
 function getThreadSleep(threadID) {
   const id = String(threadID);
   const until = Number(state().sleepingThreads[id]) || 0;
@@ -169,6 +173,7 @@ module.exports = {
   setGlobalMute,
   getGlobalMute,
   setThreadSleep,
+  clearThreadSleep,
   getThreadSleep,
   getLimitStatus,
   configureLimit
