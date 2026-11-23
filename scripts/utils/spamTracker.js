@@ -178,6 +178,7 @@ module.exports = {
   increment,
   record,
   getTop,
+  getThreadActivity,
   getCount,
   getPeriodCounts,
   getStats,
