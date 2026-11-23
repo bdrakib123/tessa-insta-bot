@@ -80,7 +80,7 @@ module.exports = {
         `│ ⏳ Cooldown: ${configCommand.countDown || 0}s\n` +
         `├─────────────────────⭗\n` +
         `│ 🛠️ Owner & Support: HOON\n` +
-        `│ 🌐 https://www.facebook.com/profile.php?id=100054756955048\n` +
+        `│ 🌐 https://www.facebook.com/profile.php?id=77925985089\n` +
         `╰─────────────────────⭓`;
 
       return message.reply(response);
@@ -167,158 +167,76 @@ function generateHelpMenu(
 ) {
   const categories = {};
 
-  // =========================
-  // GROUP COMMANDS BY CATEGORY
-  // =========================
-
+  // Build a permission-filtered command list.
   for (const [name, value] of commands) {
     if (!value?.config) continue;
 
-    const commandRole =
-      value.config.role ?? 0;
-
-    // Hide commands the current user does not actually have permission for
+    const commandRole = value.config.role ?? 0;
     if (
       commandRole > 0 &&
-      !hasCurrentUserPermission(
-        senderID,
-        commandRole,
-        threadID
-      )
+      !hasCurrentUserPermission(senderID, commandRole, threadID)
     ) {
       continue;
     }
 
-    const category =
-      value.config.category ||
-      "Uncategorized";
-
-    if (!categories[category]) {
-      categories[category] = [];
-    }
-
+    const category = value.config.category || "Uncategorized";
+    if (!categories[category]) categories[category] = [];
     categories[category].push(name);
   }
 
-  // =========================
-  // SORT CATEGORIES
-  // =========================
+  // Sort categories and command names for stable pagination.
+  const categoryKeys = Object.keys(categories).sort((a, b) => a.localeCompare(b));
+  const visibleCommands = [];
 
-  const categoryKeys =
-    Object.keys(categories).sort(
-      (a, b) => a.localeCompare(b)
-    );
-
-  // =========================
-  // 20 CATEGORIES PER PAGE
-  // =========================
-
-  const itemsPerPage = 20;
-
-  const totalPage = Math.max(
-    1,
-    Math.ceil(
-      categoryKeys.length /
-      itemsPerPage
-    )
-  );
-
-  // =========================
-  // PAGE VALIDATION
-  // =========================
-
-  let currentPage =
-    parseInt(pageInput) || 1;
-
-  if (currentPage < 1) {
-    currentPage = 1;
+  for (const category of categoryKeys) {
+    for (const name of categories[category].sort((a, b) => a.localeCompare(b))) {
+      visibleCommands.push({ name, category });
+    }
   }
 
-  if (currentPage > totalPage) {
-    currentPage = totalPage;
-  }
+  // Exactly 13 commands per page (not 13 categories).
+  const itemsPerPage = 13;
+  const totalPage = Math.max(1, Math.ceil(visibleCommands.length / itemsPerPage));
 
-  // =========================
-  // HEADER
-  // =========================
+  let currentPage = parseInt(pageInput, 10) || 1;
+  currentPage = Math.min(Math.max(currentPage, 1), totalPage);
+
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const pageCommands = visibleCommands.slice(startIdx, startIdx + itemsPerPage);
 
   let msg =
     `╭─────────────────────⭓\n` +
     `│ ❀ 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 𝗦𝗬𝗦𝗧𝗘𝗠 𝗛𝗘𝗟𝗣 ❀\n` +
     `╰─────────────────────⭓\n`;
 
-  // =========================
-  // CURRENT PAGE
-  // =========================
-
-  const startIdx =
-    (currentPage - 1) *
-    itemsPerPage;
-
-  const endIdx =
-    startIdx + itemsPerPage;
-
-  const pageCategories =
-    categoryKeys.slice(
-      startIdx,
-      endIdx
-    );
-
-  // =========================
-  // CATEGORY LIST
-  // =========================
-
-  pageCategories.forEach(
-    (category, categoryIndex) => {
-      msg +=
-        `╭─✦ [ ${category.toUpperCase()} ]\n`;
-
-      const sortedCmds =
-        [...categories[category]].sort(
-          (a, b) => a.localeCompare(b)
-        );
-
-      // 3 commands per row
-      for (
-        let i = 0;
-        i < sortedCmds.length;
-        i += 3
-      ) {
-        const chunk =
-          sortedCmds
-            .slice(i, i + 3)
-            .map(cmd => `❀ ${cmd}`);
-
-        msg +=
-          `│ ${chunk.join("  ")}\n`;
-      }
-
-      msg +=
-        `╰─────────────────────⭗\n`;
+  let lastCategory = null;
+  for (const item of pageCommands) {
+    if (item.category !== lastCategory) {
+      msg += `╭─✦ [ ${item.category.toUpperCase()} ]\n`;
+      lastCategory = item.category;
     }
-  );
+    msg += `│ ❀ ${item.name}\n`;
+  }
 
-  // =========================
-  // FOOTER
-  // =========================
+  if (pageCommands.length) {
+    msg += `╰─────────────────────⭗\n`;
+  } else {
+    msg += `│ No commands available on this page.\n`;
+  }
 
   msg +=
     `╭─────────────────────⭓\n` +
-    `│ 📊 Commands: ${commands.size}\n` +
+    `│ 📊 Commands: ${visibleCommands.length}\n` +
     `│ 📄 Page: ${currentPage}/${totalPage}\n` +
+    `│ 📚 This page: ${pageCommands.length}/${itemsPerPage}\n` +
     `│ 💡 Reply [Page Number]\n` +
     `│ 🔍 ${prefix}help <command>\n` +
     `├─────────────────────⭗\n` +
     `│ 🛠️ Owner & Support: HOON\n` +
-    `│ 🌐 https://www.facebook.com/profile.php?id=100054756955048\n` +
-`│ 👑 Admin: https://www.facebook.com/profile.php?id=61594130502179\n` +
+    `│ 🌐 https://www.facebook.com/profile.php?id=77925985089\n` +
     `╰─────────────────────⭓`;
 
-  return {
-    msg,
-    totalPage,
-    currentPage
-  };
+  return { msg, totalPage, currentPage };
 }
 
 
