@@ -17,9 +17,9 @@ try {
   fs.ensureDirSync(DATA_DIR);
 } catch (_) {}
 
-// Instagram's web API runs from the cookie alone: the browser-session params
-// (__dyn/__csr/__hs/...) are optional, so no Chromium is needed at runtime.
-// They are still honoured when supplied via env or config.
+// Instagram's web API requires browser-generated session params for its
+// Direct GraphQL session check. Reuse a saved/env/config copy when available;
+// otherwise harvest them through the already-running Chromium CDP endpoint.
 function readSessionParams() {
   const rawEnv = (process.env.INSTAGRAM_SESSION_PARAMS || "").trim();
   if (rawEnv) {
