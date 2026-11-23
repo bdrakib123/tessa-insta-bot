@@ -1,6 +1,5 @@
 const { getPrefix } = global.utils;
 const { commands, aliases } = global.GoatBot;
-const { hasCurrentUserPermission } = require("../utils/rolePermissions");
 
 module.exports = {
   config: {
@@ -125,12 +124,10 @@ module.exports = {
     const { body, threadID } = event;
     const prefix = getPrefix(threadID);
 
-    if (!body || isNaN(body)) return;
+    if (!body || !/^\\d+$/.test(String(body).trim())) return;
 
-    const pageInput = parseInt(body);
-
-    // Remove previous help message
-    message.unsend(Reply.messageID);
+    const pageInput = Number.parseInt(String(body).trim(), 10);
+    if (!Number.isSafeInteger(pageInput) || pageInput < 1) return;
 
     const { msg } = generateHelpMenu(
       prefix,
@@ -139,7 +136,12 @@ module.exports = {
       pageInput
     );
 
+    // Send the next page first. Keep the old page if sending fails.
     const helpMsg = await message.reply(msg);
+    if (!helpMsg?.messageID) {
+      console.error("[HELP] New page sent without a messageID.");
+      return;
+    }
 
     global.GoatBot.onReply.set(helpMsg.messageID, {
       commandName: this.config.name,
@@ -147,9 +149,25 @@ module.exports = {
       role: Reply.role
     });
 
+    // Remove the old reply registration and message only after new page exists.
+    if (typeof Reply.delete === "function") {
+      Reply.delete();
+    } else if (Reply.messageID) {
+      global.GoatBot.onReply.delete(Reply.messageID);
+    }
+
+    if (Reply.messageID) {
+      try {
+        await message.unsend(Reply.messageID);
+      } catch (error) {
+        console.warn("[HELP] Could not remove previous page:", error?.message || error);
+      }
+    }
+
     // Auto remove after 80 seconds
     setTimeout(() => {
       message.unsend(helpMsg.messageID);
+      global.GoatBot.onReply.delete(helpMsg.messageID);
     }, 80000);
   }
 };
@@ -165,70 +183,50 @@ function generateHelpMenu(
   threadID,
   pageInput
 ) {
-  const categories = {};
+  const allCommands = [];
 
-  // Build a permission-filtered command list.
   for (const [name, value] of commands) {
     if (!value?.config) continue;
-
-    const commandRole = value.config.role ?? 0;
-    if (
-      commandRole > 0 &&
-      !hasCurrentUserPermission(senderID, commandRole, threadID)
-    ) {
-      continue;
-    }
-
-    const category = value.config.category || "Uncategorized";
-    if (!categories[category]) categories[category] = [];
-    categories[category].push(name);
+    allCommands.push(name);
   }
 
-  // Sort categories and command names for stable pagination.
-  const categoryKeys = Object.keys(categories).sort((a, b) => a.localeCompare(b));
-  const visibleCommands = [];
+  allCommands.sort((a, b) => a.localeCompare(b));
 
-  for (const category of categoryKeys) {
-    for (const name of categories[category].sort((a, b) => a.localeCompare(b))) {
-      visibleCommands.push({ name, category });
-    }
-  }
-
-  // Exactly 13 commands per page (not 13 categories).
-  const itemsPerPage = 13;
-  const totalPage = Math.max(1, Math.ceil(visibleCommands.length / itemsPerPage));
+  // Exactly 50 commands per page.
+  const commandsPerPage = 50;
+  const totalCommands = allCommands.length;
+  const totalPage = Math.max(
+    1,
+    Math.ceil(totalCommands / commandsPerPage)
+  );
 
   let currentPage = parseInt(pageInput, 10) || 1;
   currentPage = Math.min(Math.max(currentPage, 1), totalPage);
 
-  const startIdx = (currentPage - 1) * itemsPerPage;
-  const pageCommands = visibleCommands.slice(startIdx, startIdx + itemsPerPage);
+  const startIdx = (currentPage - 1) * commandsPerPage;
+  const pageCommands = allCommands.slice(
+    startIdx,
+    startIdx + commandsPerPage
+  );
 
   let msg =
     `╭─────────────────────⭓\n` +
     `│ ❀ 𝗧𝗘𝗦𝗦𝗔 𝗕𝗢𝗧 𝗦𝗬𝗦𝗧𝗘𝗠 𝗛𝗘𝗟𝗣 ❀\n` +
     `╰─────────────────────⭓\n`;
 
-  let lastCategory = null;
-  for (const item of pageCommands) {
-    if (item.category !== lastCategory) {
-      msg += `╭─✦ [ ${item.category.toUpperCase()} ]\n`;
-      lastCategory = item.category;
-    }
-    msg += `│ ❀ ${item.name}\n`;
+  for (const name of pageCommands) {
+    msg += `│ ❀ ${name}\n`;
   }
 
-  if (pageCommands.length) {
-    msg += `╰─────────────────────⭗\n`;
-  } else {
+  if (!pageCommands.length) {
     msg += `│ No commands available on this page.\n`;
   }
 
   msg +=
     `╭─────────────────────⭓\n` +
-    `│ 📊 Commands: ${visibleCommands.length}\n` +
+    `│ 📊 Total Commands: ${totalCommands}\n` +
     `│ 📄 Page: ${currentPage}/${totalPage}\n` +
-    `│ 📚 This page: ${pageCommands.length}/${itemsPerPage}\n` +
+    `│ 📚 Commands on page: ${pageCommands.length}/${commandsPerPage}\n` +
     `│ 💡 Reply [Page Number]\n` +
     `│ 🔍 ${prefix}help <command>\n` +
     `├─────────────────────⭗\n` +
