@@ -8,7 +8,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
 };
 
 function getRolePermissions() {
-  const config = global.InstaBot?.config || global.InstaBot?.config || global.GoatBot?.config || {};
+  const config = global.InstaBot?.config || global.GoatBot?.config || {};
   const configured = config.rolePermissions;
 
   if (!configured || typeof configured !== "object") {
