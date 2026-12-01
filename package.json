@@ -4,11 +4,11 @@
   "description": "Instagram DM bot built from Hoon Tessa Bot commands and InstaBot runtime",
   "main": "index.js",
   "engines": {
-    "node": ">=20.18.1 <21",
-    "npm": ">=7.0.0"
+    "node": ">=22.17.0 <23",
+    "npm": ">=10.0.0"
   },
   "dependencies": {
-    "@cexi/hoonica": "github:bdrakib123/hoon-ica#feature/automatic-session-harvesting",
+    "@cexi/hoonica": "1.0.2",
     "@distube/ytdl-core": "^4.16.12",
     "@google-cloud/text-to-speech": "^5.4.0",
     "@google/genai": "^1.22.0",
