@@ -135,6 +135,21 @@ async function connect(cookieData, sessionParams) {
       const info = await native.init();
       return { native, info };
     } catch (error) {
+      // A cached browser-param set can age out while the cookie remains valid.
+      // Refresh once on ambiguous/GraphQL validation failures, but never retry
+      // explicit login rejection, checkpoints, or account restrictions.
+      if ([
+        "IG_SESSION_CHECK_UNEXPECTED",
+        "IG_GRAPHQL_ERROR",
+        "IG_SESSION_PARAMS_MISSING"
+      ].includes(error.code)) {
+        const refreshed = await native.refreshSession();
+        if (refreshed && native.http.hasSessionParams()) {
+          const info = await native.init();
+          return { native, info };
+        }
+      }
+
       if (error.code !== "IG_TRANSIENT" || attempt >= TRANSIENT_RETRIES) throw error;
       const wait = Math.min(Math.max(error.retryAfterMs || 0, 30000 * 2 ** attempt), RETRY_MAX_WAIT_MS);
       logger.warn(
