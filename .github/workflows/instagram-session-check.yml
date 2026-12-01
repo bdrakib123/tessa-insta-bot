@@ -1,0 +1,92 @@
+name: Instagram cookie-only session check
+
+on:
+  push:
+    branches:
+      - feature/cookie-only-instagram-session
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "bot/login/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/instagram-session-check.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  install-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.20.2"
+          cache: npm
+
+      - name: Regenerate package lock for the unpublished Hoonica branch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit regenerated lockfile when needed
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: refresh lockfile for Hoonica session bootstrap"
+            git push
+          fi
+
+      - name: Install exact lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check bot login syntax and package exports
+        run: |
+          node --check bot/login/login.js
+          node -e "const h = require('@cexi/hoonica'); if (!h.InstaAPI || !h.InstaClient || !h.harvestSessionParams) process.exit(1); console.log('Hoonica exports OK')"
+
+      - name: Checkout Hoonica source tests
+        uses: actions/checkout@v4
+        with:
+          repository: bdrakib123/hoon-ica
+          ref: feature/automatic-session-harvesting
+          path: hoon-ica-source
+          persist-credentials: false
+
+      - name: Install Hoonica test dependencies
+        working-directory: hoon-ica-source
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run Hoonica regression tests
+        working-directory: hoon-ica-source
+        run: npm test
+
+      - name: Launch bundled Chromium
+        run: |
+          node <<'NODE'
+          const puppeteer = require('puppeteer-core');
+          (async () => {
+            const chromiumModule = await import('@sparticuz/chromium');
+            const chromium = chromiumModule.default || chromiumModule;
+            const executablePath = await chromium.executablePath();
+            const browser = await puppeteer.launch({
+              executablePath,
+              headless: chromium.headless,
+              args: chromium.args
+            });
+            console.log('Bundled browser:', await browser.version());
+            await browser.close();
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE

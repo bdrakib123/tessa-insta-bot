@@ -91,12 +91,18 @@ async function connect(cookieData, sessionParams) {
         // the package, not patched here. Applied on the native client so it is in
         // force before the first send.
         sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config),
-        // Reuse the Chromium instance started in Termux. Override this with
-        // INSTAGRAM_BROWSER_URL when the CDP endpoint is hosted elsewhere.
+        // Use an explicitly configured remote browser only when requested.
+        // Otherwise hoonica launches system Chromium or its bundled Render build.
         browserURL:
           process.env.INSTAGRAM_BROWSER_URL ||
           global.InstaBot.config.instagramAccount?.browserURL ||
-          "http://127.0.0.1:9222"
+          undefined,
+        browserExecutablePath:
+          process.env.CHROMIUM_PATH ||
+          process.env.PUPPETEER_EXECUTABLE_PATH ||
+          global.InstaBot.config.instagramAccount?.browserExecutablePath ||
+          undefined,
+        browserHeadless: true
       };
       if (sessionParams && Object.keys(sessionParams).length) {
         options.sessionParams = sessionParams;
@@ -111,14 +117,14 @@ async function connect(cookieData, sessionParams) {
       throw error;
     }
     try {
-      // Load session params from disk first; if absent, harvest them from the
-      // already-running Termux Chromium through its remote-debugging endpoint.
+      // Load cached params first; if absent, hoonica launches local or bundled
+      // Chromium and harvests a fresh browser session automatically.
       if (typeof native.http?.hasSessionParams === "function" && !native.http.hasSessionParams()) {
-        logger.info("SESSION", "Browser session parameters missing; harvesting through Chromium CDP...");
+        logger.info("SESSION", "Browser session parameters missing; generating automatically...");
         const harvested = await native.refreshSession();
         if (!harvested || !native.http.hasSessionParams()) {
           const error = new Error(
-            "Instagram browser session parameters could not be harvested. Check that Termux Chromium is running and INSTAGRAM_BROWSER_URL is reachable."
+            "Instagram browser session parameters could not be generated. Check the bundled Chromium runtime or configure CHROMIUM_PATH / INSTAGRAM_BROWSER_URL."
           );
           error.code = "IG_SESSION_PARAMS_MISSING";
           throw error;
@@ -129,6 +135,21 @@ async function connect(cookieData, sessionParams) {
       const info = await native.init();
       return { native, info };
     } catch (error) {
+      // A cached browser-param set can age out while the cookie remains valid.
+      // Refresh once on ambiguous/GraphQL validation failures, but never retry
+      // explicit login rejection, checkpoints, or account restrictions.
+      if ([
+        "IG_SESSION_CHECK_UNEXPECTED",
+        "IG_GRAPHQL_ERROR",
+        "IG_SESSION_PARAMS_MISSING"
+      ].includes(error.code)) {
+        const refreshed = await native.refreshSession();
+        if (refreshed && native.http.hasSessionParams()) {
+          const info = await native.init();
+          return { native, info };
+        }
+      }
+
       if (error.code !== "IG_TRANSIENT" || attempt >= TRANSIENT_RETRIES) throw error;
       const wait = Math.min(Math.max(error.retryAfterMs || 0, 30000 * 2 ** attempt), RETRY_MAX_WAIT_MS);
       logger.warn(
