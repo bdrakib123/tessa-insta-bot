@@ -54,8 +54,21 @@ jobs:
           node --check bot/login/login.js
           node -e "const h = require('@cexi/hoonica'); if (!h.InstaAPI || !h.InstaClient || !h.harvestSessionParams) process.exit(1); console.log('Hoonica exports OK')"
 
+      - name: Checkout Hoonica source tests
+        uses: actions/checkout@v4
+        with:
+          repository: bdrakib123/hoon-ica
+          ref: feature/automatic-session-harvesting
+          path: hoon-ica-source
+          persist-credentials: false
+
+      - name: Install Hoonica test dependencies
+        working-directory: hoon-ica-source
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Run Hoonica regression tests
-        run: npm test --prefix node_modules/@cexi/hoonica
+        working-directory: hoon-ica-source
+        run: npm test
 
       - name: Launch bundled Chromium
         run: |
