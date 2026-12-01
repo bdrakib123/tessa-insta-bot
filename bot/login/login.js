@@ -91,12 +91,18 @@ async function connect(cookieData, sessionParams) {
         // the package, not patched here. Applied on the native client so it is in
         // force before the first send.
         sendPacing: require("../pacing").resolveSendPacing(global.InstaBot.config),
-        // Reuse the Chromium instance started in Termux. Override this with
-        // INSTAGRAM_BROWSER_URL when the CDP endpoint is hosted elsewhere.
+        // Use an explicitly configured remote browser only when requested.
+        // Otherwise hoonica launches system Chromium or its bundled Render build.
         browserURL:
           process.env.INSTAGRAM_BROWSER_URL ||
           global.InstaBot.config.instagramAccount?.browserURL ||
-          "http://127.0.0.1:9222"
+          undefined,
+        browserExecutablePath:
+          process.env.CHROMIUM_PATH ||
+          process.env.PUPPETEER_EXECUTABLE_PATH ||
+          global.InstaBot.config.instagramAccount?.browserExecutablePath ||
+          undefined,
+        browserHeadless: true
       };
       if (sessionParams && Object.keys(sessionParams).length) {
         options.sessionParams = sessionParams;
@@ -118,7 +124,7 @@ async function connect(cookieData, sessionParams) {
         const harvested = await native.refreshSession();
         if (!harvested || !native.http.hasSessionParams()) {
           const error = new Error(
-            "Instagram browser session parameters could not be harvested. Check that Termux Chromium is running and INSTAGRAM_BROWSER_URL is reachable."
+            "Instagram browser session parameters could not be generated. Check the bundled Chromium runtime or configure CHROMIUM_PATH / INSTAGRAM_BROWSER_URL."
           );
           error.code = "IG_SESSION_PARAMS_MISSING";
           throw error;
