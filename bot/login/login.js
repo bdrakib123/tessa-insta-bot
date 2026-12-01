@@ -117,10 +117,10 @@ async function connect(cookieData, sessionParams) {
       throw error;
     }
     try {
-      // Load session params from disk first; if absent, harvest them from the
-      // already-running Termux Chromium through its remote-debugging endpoint.
+      // Load cached params first; if absent, hoonica launches local or bundled
+      // Chromium and harvests a fresh browser session automatically.
       if (typeof native.http?.hasSessionParams === "function" && !native.http.hasSessionParams()) {
-        logger.info("SESSION", "Browser session parameters missing; harvesting through Chromium CDP...");
+        logger.info("SESSION", "Browser session parameters missing; generating automatically...");
         const harvested = await native.refreshSession();
         if (!harvested || !native.http.hasSessionParams()) {
           const error = new Error(
