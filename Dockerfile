@@ -58,7 +58,7 @@ RUN npm install --omit=dev --legacy-peer-deps
 
 # Verify the bundled Chromium can actually launch in this image. This catches
 # missing shared libraries at build time instead of failing during Instagram login.
-RUN node -e 'const chromium = require("@sparticuz/chromium"); const puppeteer = require("puppeteer-core"); (async () => { const executablePath = await chromium.default.executablePath(); const browser = await puppeteer.launch({ executablePath, headless: chromium.default.headless, args: chromium.default.args }); const page = await browser.newPage(); await page.setContent("<title>chromium-smoke-test</title>"); console.log("Chromium launch OK:", await page.title()); await browser.close(); })().catch((error) => { console.error("Chromium smoke test failed:", error); process.exit(1); });'
+RUN node -e 'const chromiumModule = require("@sparticuz/chromium"); const chromium = chromiumModule.default || chromiumModule; const puppeteer = require("puppeteer-core"); (async () => { const executablePath = await chromium.executablePath(); const browser = await puppeteer.launch({ executablePath, headless: chromium.headless, args: chromium.args }); const page = await browser.newPage(); await page.setContent("<title>chromium-smoke-test</title>"); console.log("Chromium launch OK:", await page.title()); await browser.close(); })().catch((error) => { console.error("Chromium smoke test failed:", error); process.exit(1); });'
 
 COPY . .
 
