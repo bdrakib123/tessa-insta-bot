@@ -41,8 +41,6 @@ module.exports = {
 
     const checking = await message.reply("🔍 Checking system status...");
 
-    const start = Date.now();
-
     // ⏱️ uptime
     const uptime = process.uptime();
     const hours = Math.floor(uptime / 3600);
