@@ -3,6 +3,7 @@ const os = require("os");
 const path = require("path");
 const { createCanvas } = require("canvas");
 const apiTracker = require("../utils/apiTracker");
+const pingServer = require("../utils/networkPing");
 
 module.exports = {
   config: {
@@ -104,6 +105,8 @@ module.exports = {
         // =====================================================
 
         const apiStats = apiTracker.getStats();
+
+        const serverPingMs = await pingServer("i.instagram.com");
 
         const apiCalls = apiStats.total || 0;
         const apiSuccess = apiStats.success || 0;
@@ -420,25 +423,47 @@ module.exports = {
             ? "#FFC107"
             : COLOR_PINK;
 
-        ctx.font = "bold 66px sans-serif";
-        shadow(botColor, 25);
+        const pingColor =
+          serverPingMs === null
+            ? COLOR_PINK
+            : serverPingMs < 150
+            ? "#00FF88"
+            : serverPingMs < 300
+            ? COLOR_CYAN
+            : serverPingMs < 600
+            ? "#FFC107"
+            : COLOR_PINK;
+
+        // Compact three-row layout; keep every metric inside the latency card.
+        ctx.font = "bold 42px sans-serif";
+        shadow(botColor, 18);
         ctx.fillStyle = botColor;
-        ctx.fillText(`${botMs.toFixed(0)} ms`, 100, 615);
+        ctx.fillText(`${botMs.toFixed(0)} ms`, 100, 565);
         clearShadow();
 
-        ctx.font = "bold 22px sans-serif";
+        ctx.font = "bold 18px sans-serif";
         ctx.fillStyle = COLOR_CYAN;
-        ctx.fillText("BOT PROCESSING", 105, 655);
+        ctx.fillText("BOT PROCESSING", 105, 592);
 
-        ctx.font = "bold 48px sans-serif";
-        shadow(apiColor, 20);
+        ctx.font = "bold 38px sans-serif";
+        shadow(apiColor, 16);
         ctx.fillStyle = apiColor;
-        ctx.fillText(`${apiMs.toFixed(0)} ms`, 100, 730);
+        ctx.fillText(`${apiMs.toFixed(0)} ms`, 100, 655);
         clearShadow();
 
-        ctx.font = "bold 22px sans-serif";
+        ctx.font = "bold 18px sans-serif";
         ctx.fillStyle = COLOR_PURPLE;
-        ctx.fillText("INSTAGRAM API", 105, 765);
+        ctx.fillText("INSTAGRAM API", 105, 682);
+
+        ctx.font = "bold 38px sans-serif";
+        shadow(pingColor, 16);
+        ctx.fillStyle = pingColor;
+        ctx.fillText(serverPingMs === null ? "TIMEOUT" : `${serverPingMs.toFixed(0)} ms`, 100, 745);
+        clearShadow();
+
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillStyle = pingColor;
+        ctx.fillText("SERVER PING", 105, 772);
 
         // 3. HOST ENVIRONMENT (HALF WIDTH RIGHT)
         card(720, 480, 620, 330, "Host Environment");
