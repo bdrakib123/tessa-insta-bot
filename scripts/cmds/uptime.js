@@ -1,5 +1,6 @@
 const os = require("os");
 const apiTracker = require("../utils/apiTracker");
+const pingServer = require("../utils/networkPing");
 
 module.exports = {
  config: {
@@ -93,7 +94,7 @@ module.exports = {
  return;
  }
 
- setTimeout(() => {
+ setTimeout(async () => {
 
  try {
 
@@ -323,6 +324,8 @@ module.exports = {
  const uptimeSystem =
  formatTime(os.uptime());
 
+ const serverPingMs = await pingServer("i.instagram.com");
+
  const msg = `
 ╔═━━━❰ 💠 𝐔𝐏𝐓𝐈𝐌𝐄 💠 ❱━━━═╗
 
@@ -334,6 +337,7 @@ module.exports = {
 ╭─❖ 𝐋𝐀𝐓𝐄𝐍𝐂𝐘
 │ ⨳ 𝐛𝐨𝐭 :: ${botMs.toFixed(0)}ms ${botStatus}
 │ ⨳ 𝐚𝐩𝐢 :: ${apiMs.toFixed(0)}ms ${apiStatus}
+│ ⨳ 𝐬𝐞𝐫𝐯𝐞𝐫 𝐩𝐢𝐧𝐠 :: ${serverPingMs === null ? "Timeout" : serverPingMs.toFixed(0) + "ms"}
 ╰━━━━━━━━━━━━━━━━━━⬣
 
 ╭─❖ 𝐂𝐏𝐔.𝐌𝐀𝐓𝐑𝐈𝐗
