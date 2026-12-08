@@ -3,6 +3,7 @@ const path = require("path");
 const os = require("os");
 const { createCanvas, loadImage } = require("canvas");
 const moment = require("moment-timezone");
+const pingServer = require("../utils/networkPing");
 const { getStreamFromURL } = global.utils;
 
 
@@ -168,8 +169,16 @@ module.exports = {
       drawCircle(uptimeX, centerY + 30, 60, 75, "UPTIME", uptimeText, "#00ffcc");
       drawCircle(ramX, centerY - 40, 60, ramPercent, "RAM", `${ramPercent}%`, "#ff3366");
 
-      const ping = Date.now() - start;
-      drawCircle(ramX, centerY + 90, 50, 80, "PING", `${ping}ms`, "#ffff00");
+      const serverPingMs = await pingServer("i.instagram.com");
+      drawCircle(
+        ramX,
+        centerY + 90,
+        50,
+        80,
+        "SERVER PING",
+        serverPingMs === null ? "N/A" : `${serverPingMs.toFixed(0)}ms`,
+        "#ffff00"
+      );
 
       // Bot name
       ctx.textAlign = "left";
